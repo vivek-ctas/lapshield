@@ -10,8 +10,8 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Products", href: "/products" },
   { label: "Reviews", href: "/reviews" },
-  { label: "Blog", href: "/blog" },
   { label: "Contact", href: "/contact" },
+  { label: "Blog", href: "/blog" },
 ];
 
 const SOCIAL_LINKS = [
@@ -89,11 +89,11 @@ export default function Navigation() {
     >
       <div className="container-wide flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
-          {!logoError ? (
+          {!logoError && BRAND.logoUrl ? (
             <img
-              src="/logo.avif"
+              src={BRAND.logoUrl}
               alt={BRAND.name || "Lapshield"}
-              className="h-9 sm:h-10 w-auto max-w-[180px] block object-contain"
+              className="h-8 w-auto max-w-[165px] block object-contain brightness-0"
               onError={() => setLogoError(true)}
             />
           ) : (
@@ -106,28 +106,28 @@ export default function Navigation() {
           )}
         </Link>
 
-        <div className="hidden md:flex items-center gap-6">
-          <nav className="flex items-center gap-7">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                to={link.href}
-                className={`text-sm transition-colors duration-200 relative group ${
-                  isActive(link.href)
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+        <nav className="hidden md:flex items-center gap-7">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              to={link.href}
+              className={`text-sm transition-colors duration-200 relative group ${
+                isActive(link.href)
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {link.label}
+              <span
+                className={`absolute -bottom-0.5 left-0 h-px bg-primary transition-all duration-300 ${
+                  isActive(link.href) ? "w-full" : "w-0 group-hover:w-full"
                 }`}
-              >
-                {link.label}
-                <span
-                  className={`absolute -bottom-0.5 left-0 h-px bg-primary transition-all duration-300 ${
-                    isActive(link.href) ? "w-full" : "w-0 group-hover:w-full"
-                  }`}
-                />
-              </Link>
-            ))}
-          </nav>
+              />
+            </Link>
+          ))}
+        </nav>
 
+        <div className="hidden md:flex items-center gap-3 shrink-0">
           <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1.5">
             {SOCIAL_LINKS.map((s) => (
               <a
@@ -145,22 +145,14 @@ export default function Navigation() {
 
           <button
             onClick={openCart}
-            className="relative inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+            className="relative inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
             aria-label="Shopping bag"
           >
             <ShoppingBag size={16} />
-            <span>Cart</span>
-            <span className="ml-0.5 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">
+            <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">
               {cartCount}
             </span>
           </button>
-
-          <Link
-            to="/products"
-            className="text-sm font-semibold bg-primary text-white px-5 py-2.5 rounded-full hover:bg-primary/90 transition-all duration-200 hover:-translate-y-0.5"
-          >
-            Shop now
-          </Link>
         </div>
 
         <div className="md:hidden flex items-center gap-3">
@@ -201,13 +193,6 @@ export default function Navigation() {
                   {link.label}
                 </Link>
               ))}
-              <Link
-                to="/products"
-                onClick={() => setOpen(false)}
-                className="mt-2 text-center font-semibold bg-primary text-white px-5 py-3 rounded-full"
-              >
-                Shop now
-              </Link>
             </nav>
           </motion.div>
         )}

@@ -13,10 +13,10 @@ const __dirname = path.dirname(__filename);
 
 const run = async () => {
   const catalogPath = pathToFileURL(
-    path.resolve(__dirname, '../../../lapshield_website/src/data/catalog.ts'),
+    path.resolve(__dirname, './seed-data/catalog.ts'),
   ).href;
   const blogPath = pathToFileURL(
-    path.resolve(__dirname, '../../../lapshield_website/src/data/blog.ts'),
+    path.resolve(__dirname, './seed-data/blog.ts'),
   ).href;
 
   const {

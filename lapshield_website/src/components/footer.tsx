@@ -26,7 +26,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           <div className="md:col-span-5">
             <Link to="/" className="inline-flex items-center mb-5">
-              <img src="/logo.avif" alt={BRAND.name} className="h-10 w-auto object-contain brightness-0 invert" loading="lazy" />
+              <img src={BRAND.logoUrl} alt={BRAND.name} className="h-10 w-auto object-contain brightness-0 invert" loading="lazy" />
             </Link>
             <p className="text-slate-300 text-sm leading-7 max-w-md">
               {BRAND.tagline} Premium matte, privacy, anti-blue-light, and clear HD screen guards

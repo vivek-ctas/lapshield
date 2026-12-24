@@ -1,22 +1,64 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  BRAND as STATIC_BRAND,
-  HOME_GALLERY as STATIC_HOME_GALLERY,
-  INSTALL_STEPS as STATIC_INSTALL_STEPS,
-  PILLARS as STATIC_PILLARS,
-  PRODUCTS as STATIC_PRODUCTS,
-  REVIEWS as STATIC_REVIEWS,
-  STATS as STATIC_STATS,
-  WHATSAPP_DEFAULT_MESSAGE,
-  type Product,
-  type Review,
-} from './catalog';
-import { BLOG_ENTRIES as STATIC_BLOG } from './blog';
-
-export type BlogPost = (typeof STATIC_BLOG)[number];
 import { fetchWithTimeout, resolveImageUrl } from '@/lib/api';
 
 const CACHE_KEY = 'lapshield_site_bootstrap_v1';
+const WHATSAPP_DEFAULT_MESSAGE =
+  'Hello! Welcome to Lapshield. I would like help choosing a screen guard / bulk or custom cut inquiry.';
+
+export type Product = {
+  id: number | string;
+  slug: string;
+  name: string;
+  subtitle?: string;
+  ribbon?: string;
+  price: number;
+  image: string;
+  fullHtml?: string;
+  size: string;
+  type?: string;
+  description?: string;
+};
+
+export type Review = {
+  id: number | string;
+  quote: string;
+  author: string;
+  role: string;
+  rating: number;
+};
+
+export type BlogPost = {
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  readTime: string;
+  image: string;
+  content: string;
+};
+
+export type GalleryItem = {
+  id: string;
+  title: string;
+  image: string;
+};
+
+export type PillarItem = {
+  id: string;
+  title: string;
+  desc: string;
+};
+
+export type InstallStepItem = {
+  num: string;
+  title: string;
+  desc: string;
+};
+
+export type StatItem = {
+  value: string;
+  label: string;
+};
 
 export interface ShippingRule {
   free_shipping_min_items: number;
@@ -25,11 +67,11 @@ export interface ShippingRule {
 }
 
 export interface SiteSections {
-  home_gallery: typeof STATIC_HOME_GALLERY;
-  pillars: typeof STATIC_PILLARS;
-  install_steps: typeof STATIC_INSTALL_STEPS;
+  home_gallery: GalleryItem[];
+  pillars: PillarItem[];
+  install_steps: InstallStepItem[];
   reviews: Review[];
-  stats: typeof STATIC_STATS;
+  stats: StatItem[];
 }
 
 export interface SiteBrand {
@@ -55,6 +97,7 @@ interface SiteDataContextValue {
   brand: SiteBrand;
   shipping: ShippingRule;
   sections: SiteSections;
+  isLoading: boolean;
   isLive: boolean;
 }
 
@@ -65,8 +108,20 @@ const DEFAULT_SHIPPING: ShippingRule = {
 };
 
 const DEFAULT_BRAND: SiteBrand = {
-  ...STATIC_BRAND,
+  name: 'Lapshield',
+  tagline: 'Millimeter-exact laptop screen guards, factory-direct.',
+  email: 'lapshieldtechy@gmail.com',
+  phoneDisplay: '9519521212',
+  phoneHref: 'tel:+919519521212',
+  whatsappNumber: '919519521212',
+  website: 'www.lapshield.in',
   address: 'Hyderabad, Telangana, India',
+  logoUrl:
+    'https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=768,fit=crop/2SpwSwMzOzgJrLgJ/site-logo-copy-N6pAfa71bneHKv4a.png',
+  heroImage: '',
+  privacyImage: '',
+  blueLightImage: '',
+  clearImage: '',
   socialLinks: [
     { name: 'Facebook', href: 'https://www.facebook.com/' },
     { name: 'Instagram', href: 'https://www.instagram.com/' },
@@ -75,15 +130,15 @@ const DEFAULT_BRAND: SiteBrand = {
   ],
 };
 
-const DEFAULT_SECTIONS: SiteSections = {
-  home_gallery: STATIC_HOME_GALLERY,
-  pillars: STATIC_PILLARS,
-  install_steps: STATIC_INSTALL_STEPS,
-  reviews: STATIC_REVIEWS,
-  stats: STATIC_STATS,
+const EMPTY_SECTIONS: SiteSections = {
+  home_gallery: [],
+  pillars: [],
+  install_steps: [],
+  reviews: [],
+  stats: [],
 };
 
-function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive'> | null {
+function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive' | 'isLoading'> | null {
   if (!payload) return null;
   const b = payload.brand || {};
   const brand: SiteBrand = {
@@ -96,10 +151,10 @@ function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive'>
     website: b.website || DEFAULT_BRAND.website,
     address: b.address || DEFAULT_BRAND.address,
     logoUrl: resolveImageUrl(b.logo_url) || DEFAULT_BRAND.logoUrl,
-    heroImage: resolveImageUrl(b.hero_image) || DEFAULT_BRAND.heroImage,
-    privacyImage: resolveImageUrl(b.privacy_image) || DEFAULT_BRAND.privacyImage,
-    blueLightImage: resolveImageUrl(b.blue_light_image) || DEFAULT_BRAND.blueLightImage,
-    clearImage: resolveImageUrl(b.clear_image) || DEFAULT_BRAND.clearImage,
+    heroImage: resolveImageUrl(b.hero_image),
+    privacyImage: resolveImageUrl(b.privacy_image),
+    blueLightImage: resolveImageUrl(b.blue_light_image),
+    clearImage: resolveImageUrl(b.clear_image),
     socialLinks: Array.isArray(b.social_links) && b.social_links.length ? b.social_links : DEFAULT_BRAND.socialLinks,
   };
 
@@ -112,45 +167,40 @@ function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive'>
 
   const sec = payload.sections || {};
   const sections: SiteSections = {
-    home_gallery:
-      Array.isArray(sec.home_gallery) && sec.home_gallery.length
-        ? sec.home_gallery.map((item: any) => ({ ...item, image: resolveImageUrl(item.image) }))
-        : DEFAULT_SECTIONS.home_gallery,
-    pillars: Array.isArray(sec.pillars) && sec.pillars.length ? sec.pillars : DEFAULT_SECTIONS.pillars,
-    install_steps:
-      Array.isArray(sec.install_steps) && sec.install_steps.length
-        ? sec.install_steps
-        : DEFAULT_SECTIONS.install_steps,
-    reviews: Array.isArray(sec.reviews) && sec.reviews.length ? sec.reviews : DEFAULT_SECTIONS.reviews,
-    stats: Array.isArray(sec.stats) && sec.stats.length ? sec.stats : DEFAULT_SECTIONS.stats,
+    home_gallery: Array.isArray(sec.home_gallery)
+      ? sec.home_gallery.map((item: any) => ({ ...item, image: resolveImageUrl(item.image) }))
+      : [],
+    pillars: Array.isArray(sec.pillars) ? sec.pillars : [],
+    install_steps: Array.isArray(sec.install_steps) ? sec.install_steps : [],
+    reviews: Array.isArray(sec.reviews) ? sec.reviews : [],
+    stats: Array.isArray(sec.stats) ? sec.stats : [],
   };
 
-  const products: Product[] =
-    Array.isArray(payload.products) && payload.products.length
-      ? payload.products.map((p: any, idx: number) => ({
-          ...p,
-          id: p.id || idx + 1,
-          image: resolveImageUrl(p.image),
-        }))
-      : STATIC_PRODUCTS;
+  const products: Product[] = Array.isArray(payload.products)
+    ? payload.products.map((p: any, idx: number) => ({
+        ...p,
+        id: p.id || idx + 1,
+        image: resolveImageUrl(p.image),
+      }))
+    : [];
 
-  const blog: BlogPost[] =
-    Array.isArray(payload.blog) && payload.blog.length
-      ? payload.blog.map((post: any) => ({
-          ...post,
-          image: resolveImageUrl(post.image),
-        }))
-      : STATIC_BLOG;
+  const blog: BlogPost[] = Array.isArray(payload.blog)
+    ? payload.blog.map((post: any) => ({
+        ...post,
+        image: resolveImageUrl(post.image),
+      }))
+    : [];
 
   return { products, blog, brand, shipping, sections };
 }
 
 const SiteDataContext = createContext<SiteDataContextValue>({
-  products: STATIC_PRODUCTS,
-  blog: STATIC_BLOG,
+  products: [],
+  blog: [],
   brand: DEFAULT_BRAND,
   shipping: DEFAULT_SHIPPING,
-  sections: DEFAULT_SECTIONS,
+  sections: EMPTY_SECTIONS,
+  isLoading: true,
   isLive: false,
 });
 
@@ -160,29 +210,30 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
         const mapped = mapBootstrapToState(JSON.parse(cached));
-        if (mapped) return { ...mapped, isLive: true };
+        if (mapped) return { ...mapped, isLoading: false, isLive: true };
       }
     } catch {
       // ignore storage errors
     }
     return {
-      products: STATIC_PRODUCTS,
-      blog: STATIC_BLOG,
+      products: [],
+      blog: [],
       brand: DEFAULT_BRAND,
       shipping: DEFAULT_SHIPPING,
-      sections: DEFAULT_SECTIONS,
+      sections: EMPTY_SECTIONS,
+      isLoading: true,
       isLive: false,
     };
   });
 
   useEffect(() => {
     let active = true;
-    fetchWithTimeout<{ data: any }>('/public/bootstrap', {}, 4000)
+    fetchWithTimeout<{ data: any }>('/public/bootstrap', {}, 12000)
       .then((res) => {
         if (!active || !res?.data) return;
         const mapped = mapBootstrapToState(res.data);
         if (mapped) {
-          setState({ ...mapped, isLive: true });
+          setState({ ...mapped, isLoading: false, isLive: true });
           try {
             localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
           } catch {
@@ -191,7 +242,9 @@ export function SiteDataProvider({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {
-        // Silent fallback to static/cached data
+        if (active) {
+          setState((prev) => ({ ...prev, isLoading: false }));
+        }
       });
     return () => {
       active = false;

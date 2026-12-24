@@ -23,13 +23,19 @@ export default function HomeScreen() {
   const featured = PRODUCTS.slice(0, 4);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || HOME_GALLERY.length === 0) return;
     const timer = window.setInterval(() => setSlide((s) => (s + 1) % HOME_GALLERY.length), 3500);
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [paused, HOME_GALLERY.length]);
 
-  const prev = () => setSlide((s) => (s - 1 + HOME_GALLERY.length) % HOME_GALLERY.length);
-  const next = () => setSlide((s) => (s + 1) % HOME_GALLERY.length);
+  const prev = () => {
+    if (!HOME_GALLERY.length) return;
+    setSlide((s) => (s - 1 + HOME_GALLERY.length) % HOME_GALLERY.length);
+  };
+  const next = () => {
+    if (!HOME_GALLERY.length) return;
+    setSlide((s) => (s + 1) % HOME_GALLERY.length);
+  };
 
   return (
     <>
@@ -59,13 +65,17 @@ export default function HomeScreen() {
             <div className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
               <div className="rounded-3xl border border-border bg-white p-3 shadow-stripe-xl">
                 <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-muted">
-                  <img src={current.image} alt={current.title} className="absolute inset-0 h-full w-full object-contain p-4" />
+                  {current ? (
+                    <img src={current.image} alt={current.title} className="absolute inset-0 h-full w-full object-contain p-4" />
+                  ) : (
+                    <div className="absolute inset-0 animate-pulse bg-muted" />
+                  )}
                 </div>
                 <div className="flex items-center justify-between gap-4 px-2 pt-4 pb-1">
-                  <span className="text-sm font-semibold text-foreground">{current.title}</span>
+                  <span className="text-sm font-semibold text-foreground">{current?.title || "Loading..."}</span>
                   <div className="flex items-center gap-2">
                     <button onClick={prev} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border hover:border-primary/40 hover:text-primary" aria-label="Previous image"><ChevronLeft size={16} /></button>
-                    <span className="text-xs text-muted-foreground min-w-8 text-center">{slide + 1}/{HOME_GALLERY.length}</span>
+                    <span className="text-xs text-muted-foreground min-w-8 text-center">{HOME_GALLERY.length ? `${slide + 1}/${HOME_GALLERY.length}` : "—"}</span>
                     <button onClick={next} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border hover:border-primary/40 hover:text-primary" aria-label="Next image"><ChevronRight size={16} /></button>
                   </div>
                 </div>
