@@ -111,7 +111,7 @@ export const config = {
   clientUrl: envVars.CLIENT_URL as string,
   corsOrigins: ((envVars.CORS_ORIGINS as string) || '')
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   uploadsDir:
     (envVars.UPLOADS_DIR as string) || path.join(__dirname, '../../uploads'),
