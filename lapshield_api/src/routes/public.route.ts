@@ -63,7 +63,7 @@ router.get(
       sectionMap[s.key] = s.items || [];
     }
 
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Bootstrap data fetched successfully.',
@@ -82,7 +82,7 @@ router.get(
   '/products',
   catchAsync(async (_req: Request, res: Response) => {
     const products = await Product.find({ status: 1 }).sort({ sort_order: 1, created_at: 1 }).lean();
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Products fetched successfully.',
@@ -98,7 +98,7 @@ router.get(
     if (!product) {
       throw new ApiError(httpStatus.NOT_FOUND, 'Product not found');
     }
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Product fetched successfully.',
@@ -113,7 +113,7 @@ router.get(
     const posts = await BlogPost.find({ status: 1 })
       .sort({ published_at: -1, created_at: -1 })
       .lean();
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Blog posts fetched successfully.',
@@ -129,7 +129,7 @@ router.get(
     if (!post) {
       throw new ApiError(httpStatus.NOT_FOUND, 'Blog post not found');
     }
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Blog post fetched successfully.',

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, Truck, CheckCircle2, Ruler, ShoppingBag, Star } from "lucide-react";
-import { useProducts, useSections } from "@/data/site-data";
+import { mapApiProduct, Product, useSiteData } from "@/data/site-data";
+import { fetchWithTimeout } from "@/lib/api";
 import { useCart } from "@/cart";
 
 const PILLAR_ICONS = [Layers, Eye, ShieldCheck];
@@ -17,10 +18,33 @@ export default function HomeScreen() {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const { addToCart } = useCart();
-  const PRODUCTS = useProducts();
-  const { home_gallery: HOME_GALLERY, pillars: PILLARS, reviews: REVIEWS, stats: STATS, install_steps: INSTALL_STEPS } = useSections();
+  const { sections, refetch } = useSiteData();
+  const { home_gallery: HOME_GALLERY, pillars: PILLARS, reviews: REVIEWS, stats: STATS, install_steps: INSTALL_STEPS } = sections;
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState<string | null>(null);
+
+  const loadProducts = () => {
+    setProductsLoading(true);
+    setProductsError(null);
+    fetchWithTimeout<{ data: any[] }>("/public/products", { cache: "no-store" }, 12000)
+      .then((res) => {
+        setProducts(Array.isArray(res?.data) ? res.data.map((p, idx) => mapApiProduct(p, idx)) : []);
+        setProductsLoading(false);
+      })
+      .catch((err) => {
+        setProductsError(err instanceof Error ? err.message : "Failed to load products");
+        setProductsLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    refetch();
+    loadProducts();
+  }, []);
+
   const current = HOME_GALLERY[slide % Math.max(1, HOME_GALLERY.length)] || HOME_GALLERY[0];
-  const featured = PRODUCTS.slice(0, 4);
+  const featured = products.slice(0, 4);
 
   useEffect(() => {
     if (paused || HOME_GALLERY.length === 0) return;
@@ -112,12 +136,33 @@ export default function HomeScreen() {
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">Shop Popular <span className="text-primary">Screen Guards</span></h2>
             </div>
             <Link to="/products" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-              View all ({PRODUCTS.length}) <ArrowRight size={15} />
+              View all ({products.length}) <ArrowRight size={15} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            {featured.map((product) => (
+          {productsLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse">
+                  <div className="aspect-[4/3] bg-muted" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-4 bg-muted rounded w-3/4" />
+                    <div className="h-3 bg-muted rounded w-full" />
+                    <div className="h-8 bg-muted rounded w-1/2 mt-4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : productsError ? (
+            <div className="rounded-2xl border border-border bg-muted/30 p-8 text-center">
+              <p className="text-sm text-muted-foreground mb-4">{productsError}</p>
+              <button type="button" onClick={loadProducts} className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-xs font-semibold text-white">
+                Retry
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+              {featured.map((product) => (
               <article key={product.id} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
                 <Link to={`/products/${product.slug}`} className="block relative aspect-[4/3] bg-muted">
                   <img src={product.image} alt={product.name} className="absolute inset-0 h-full w-full object-contain p-4 group-hover:scale-[1.02] transition-transform duration-300" loading="lazy" />
@@ -141,6 +186,7 @@ export default function HomeScreen() {
               </article>
             ))}
           </div>
+          )}
         </div>
       </section>
 

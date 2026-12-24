@@ -1,9 +1,14 @@
+import { useEffect } from "react";
 import { Star, ShieldCheck, BadgeCheck } from "lucide-react";
-import { useBrand, useSections } from "@/data/site-data";
+import { useSiteData } from "@/data/site-data";
 
 export default function ReviewsScreen() {
-  const BRAND = useBrand();
-  const { reviews: REVIEWS } = useSections();
+  const { brand: BRAND, sections, isLoading, error, refetch } = useSiteData();
+  const REVIEWS = sections.reviews;
+
+  useEffect(() => {
+    refetch();
+  }, []);
   return (
     <div className="pt-28 pb-20">
       <div className="container-wide">
@@ -57,20 +62,40 @@ export default function ReviewsScreen() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {REVIEWS.map((review) => (
-            <article key={review.id} className="rounded-2xl border border-border bg-white p-7 shadow-sm">
-              <div className="flex gap-1 text-amber-400 mb-4">
-                {Array.from({ length: review.rating || 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
+        {isLoading && REVIEWS.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className="rounded-2xl border border-border bg-white p-7 shadow-sm animate-pulse space-y-3">
+                <div className="h-4 w-24 bg-muted rounded" />
+                <div className="h-4 w-full bg-muted rounded" />
+                <div className="h-4 w-5/6 bg-muted rounded" />
+                <div className="h-3 w-1/3 bg-muted rounded mt-6" />
               </div>
-              <p className="text-sm leading-7 text-muted-foreground">“{review.quote}”</p>
-              <div className="mt-6 pt-4 border-t border-border">
-                <p className="text-sm font-semibold text-foreground">{review.author}</p>
-                <p className="text-xs text-muted-foreground">{review.role}</p>
-              </div>
-            </article>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : error && REVIEWS.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-muted/30 p-10 text-center">
+            <p className="text-muted-foreground mb-4">{error}</p>
+            <button type="button" onClick={refetch} className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white">
+              Retry
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {REVIEWS.map((review) => (
+              <article key={review.id} className="rounded-2xl border border-border bg-white p-7 shadow-sm">
+                <div className="flex gap-1 text-amber-400 mb-4">
+                  {Array.from({ length: review.rating || 5 }).map((_, i) => <Star key={i} size={15} fill="currentColor" />)}
+                </div>
+                <p className="text-sm leading-7 text-muted-foreground">“{review.quote}”</p>
+                <div className="mt-6 pt-4 border-t border-border">
+                  <p className="text-sm font-semibold text-foreground">{review.author}</p>
+                  <p className="text-xs text-muted-foreground">{review.role}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         <div className="mt-12 rounded-3xl border border-border bg-white p-8 grid lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center shadow-sm">
           <div>

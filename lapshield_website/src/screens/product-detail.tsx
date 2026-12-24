@@ -1,21 +1,91 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
-import { useProducts, useWhatsAppUrl } from "@/data/site-data";
+import { mapApiProduct, Product, useWhatsAppUrl } from "@/data/site-data";
+import { fetchWithTimeout } from "@/lib/api";
 import { useCart } from "@/cart";
 
 export default function ProductDetailScreen({ slug }: { slug: string }) {
   const { addToCart } = useCart();
-  const PRODUCTS = useProducts();
   const buildWhatsAppUrl = useWhatsAppUrl();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [qty, setQty] = useState(1);
   const [page, setPage] = useState(1);
-  const product = PRODUCTS.find((p) => p.slug === slug);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    Promise.all([
+      fetchWithTimeout<{ data: any }>(`/public/products/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000),
+      fetchWithTimeout<{ data: any[] }>("/public/products", { cache: "no-store" }, 12000).catch(() => ({ data: [] })),
+    ])
+      .then(([detailRes, listRes]) => {
+        if (!active) return;
+        setProduct(detailRes?.data ? mapApiProduct(detailRes.data, 0) : null);
+        setAllProducts(
+          Array.isArray(listRes?.data) ? listRes.data.map((p, idx) => mapApiProduct(p, idx)) : []
+        );
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProduct(null);
+        setError(err instanceof Error ? err.message : "Failed to load product");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, reloadKey]);
+
   const perPage = 4;
-  const totalPages = Math.max(1, Math.ceil(PRODUCTS.length / perPage));
+  const totalPages = Math.max(1, Math.ceil(allProducts.length / perPage));
   const safePage = Math.min(page, totalPages);
-  const pagedProducts = PRODUCTS.slice((safePage - 1) * perPage, safePage * perPage);
+  const pagedProducts = allProducts.slice((safePage - 1) * perPage, safePage * perPage);
+
+  if (loading) {
+    return (
+      <div className="pt-28 pb-20 container-wide animate-pulse">
+        <div className="h-4 w-32 bg-muted rounded mb-8" />
+        <div className="grid lg:grid-cols-2 gap-10 items-start">
+          <div className="aspect-[4/3] rounded-3xl bg-muted" />
+          <div className="space-y-4">
+            <div className="h-4 w-28 bg-muted rounded" />
+            <div className="h-10 w-3/4 bg-muted rounded" />
+            <div className="h-5 w-full bg-muted rounded" />
+            <div className="h-8 w-36 bg-muted rounded mt-6" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="pt-32 pb-20 container-wide text-center">
+        <h1 className="font-display text-3xl font-bold text-foreground">Unable to load product</h1>
+        <p className="mt-3 text-muted-foreground">{error}</p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white"
+          >
+            Retry
+          </button>
+          <Link to="/products" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
+            Back to products
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (

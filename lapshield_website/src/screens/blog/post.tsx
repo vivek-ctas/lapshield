@@ -1,11 +1,69 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ArrowLeft } from "lucide-react";
-import { useBlog } from "@/data/site-data";
+import { BlogPost, mapApiBlogPost } from "@/data/site-data";
+import { fetchWithTimeout } from "@/lib/api";
 
 export default function BlogPostScreen({ slug }: { slug: string }) {
-  const BLOG_ENTRIES = useBlog();
-  const post = BLOG_ENTRIES.find((p) => p.slug === slug);
+  const [post, setPost] = useState<BlogPost | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    fetchWithTimeout<{ data: any }>(`/public/blog/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000)
+      .then((res) => {
+        if (!active) return;
+        setPost(res?.data ? mapApiBlogPost(res.data) : null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPost(null);
+        setError(err instanceof Error ? err.message : "Failed to load blog post");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, reloadKey]);
+
+  if (loading) {
+    return (
+      <div className="pt-28 pb-20 container-wide max-w-4xl animate-pulse">
+        <div className="h-4 w-28 bg-muted rounded mb-8" />
+        <div className="h-10 w-3/4 bg-muted rounded" />
+        <div className="h-5 w-1/2 bg-muted rounded mt-4" />
+        <div className="aspect-[16/9] rounded-3xl bg-muted mt-8" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="pt-32 pb-20 container-wide text-center">
+        <h1 className="font-display text-3xl font-bold text-foreground">Unable to load post</h1>
+        <p className="mt-3 text-muted-foreground">{error}</p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white"
+          >
+            Retry
+          </button>
+          <Link to="/blog" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
+            Back to blog
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (!post) {
     return (
       <div className="pt-32 pb-20 container-wide text-center">

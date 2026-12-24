@@ -9,7 +9,7 @@ import ContactScreen from "@/screens/contact";
 import CheckoutScreen from "@/screens/checkout";
 import BlogListScreen from "@/screens/blog";
 import BlogPostScreen from "@/screens/blog/post";
-import { useBlog, useProducts } from "@/data/site-data";
+import { useSiteData } from "@/data/site-data";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -38,8 +38,14 @@ function BlogPostRoute() {
 
 function RootSlugRoute() {
   const { slug = "" } = useParams();
-  const blog = useBlog();
-  const products = useProducts();
+  const { blog, products, isLoading } = useSiteData();
+  if (isLoading) {
+    return (
+      <div className="pt-32 pb-20 container-wide text-center text-muted-foreground">
+        Loading...
+      </div>
+    );
+  }
   if (blog.some((b) => b.slug === slug)) {
     return <BlogPostScreen slug={slug} />;
   }

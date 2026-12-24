@@ -1,25 +1,50 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Link } from "react-router-dom";
 import { Search, ChevronLeft, ChevronRight, ShoppingBag, ShieldCheck } from "lucide-react";
-import { useBrand, useProducts } from "@/data/site-data";
+import { mapApiProduct, Product, useBrand } from "@/data/site-data";
+import { fetchWithTimeout } from "@/lib/api";
 import { useCart } from "@/cart";
 
 const SIZE_FILTERS = ["ALL", "13.3", "13.6", "14.2", "15.3", "15.4", "16"];
 
 export default function ProductsScreen() {
   const { addToCart } = useCart();
-  const PRODUCTS = useProducts();
   const BRAND = useBrand();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [sizeFilter, setSizeFilter] = useState("ALL");
   const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(1);
 
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    fetchWithTimeout<{ data: any[] }>("/public/products", { cache: "no-store" }, 12000)
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data.map((p, idx) => mapApiProduct(p, idx)) : [];
+        setProducts(list);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load products");
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = PRODUCTS.filter((p) => {
+    let list = products.filter((p) => {
       const okSize = sizeFilter === "ALL" || p.size === sizeFilter;
       const okQuery = !q || p.name.toLowerCase().includes(q) || (p.subtitle || "").toLowerCase().includes(q) || String(p.size || "").includes(q);
       return okSize && okQuery;
@@ -28,7 +53,7 @@ export default function ProductsScreen() {
     if (sortBy === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
     if (sortBy === "name-asc") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [PRODUCTS, sizeFilter, query, sortBy]);
+  }, [products, sizeFilter, query, sortBy]);
 
   const perPage = 4;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
@@ -103,7 +128,31 @@ export default function ProductsScreen() {
           </div>
         </div>
 
-        {paged.length === 0 ? (
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse">
+                <div className="aspect-[4/3] bg-muted" />
+                <div className="p-5 space-y-3">
+                  <div className="h-4 bg-muted rounded w-3/4" />
+                  <div className="h-3 bg-muted rounded w-full" />
+                  <div className="h-8 bg-muted rounded w-1/2 mt-4" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-border bg-muted/30 p-12 text-center">
+            <p className="text-muted-foreground mb-5">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        ) : paged.length === 0 ? (
           <div className="rounded-2xl border border-border bg-muted/30 p-12 text-center">
             <p className="text-muted-foreground mb-5">
               Standard sizes don&apos;t fit your screen? No problem! We specialize in precision custom cuts.

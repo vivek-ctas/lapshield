@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { fetchWithTimeout, resolveImageUrl } from '@/lib/api';
 
-const CACHE_KEY = 'lapshield_site_bootstrap_v1';
 const WHATSAPP_DEFAULT_MESSAGE =
   'Hello! Welcome to Lapshield. I would like help choosing a screen guard / bulk or custom cut inquiry.';
 
@@ -99,35 +98,31 @@ interface SiteDataContextValue {
   sections: SiteSections;
   isLoading: boolean;
   isLive: boolean;
+  error: string | null;
+  refetch: () => void;
 }
 
-const DEFAULT_SHIPPING: ShippingRule = {
-  free_shipping_min_items: 3,
-  shipping_fee: 80,
-  method_label: 'Standard Shipping By Delhivery / Amazon / Shiprocket',
+const EMPTY_SHIPPING: ShippingRule = {
+  free_shipping_min_items: 0,
+  shipping_fee: 0,
+  method_label: '',
 };
 
-const DEFAULT_BRAND: SiteBrand = {
+const EMPTY_BRAND: SiteBrand = {
   name: 'Lapshield',
-  tagline: 'Millimeter-exact laptop screen guards, factory-direct.',
-  email: 'lapshieldtechy@gmail.com',
-  phoneDisplay: '9519521212',
-  phoneHref: 'tel:+919519521212',
-  whatsappNumber: '919519521212',
-  website: 'www.lapshield.in',
-  address: 'Hyderabad, Telangana, India',
-  logoUrl:
-    'https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=768,fit=crop/2SpwSwMzOzgJrLgJ/site-logo-copy-N6pAfa71bneHKv4a.png',
+  tagline: '',
+  email: '',
+  phoneDisplay: '',
+  phoneHref: '',
+  whatsappNumber: '',
+  website: '',
+  address: '',
+  logoUrl: '',
   heroImage: '',
   privacyImage: '',
   blueLightImage: '',
   clearImage: '',
-  socialLinks: [
-    { name: 'Facebook', href: 'https://www.facebook.com/' },
-    { name: 'Instagram', href: 'https://www.instagram.com/' },
-    { name: 'LinkedIn', href: 'https://www.linkedin.com/' },
-    { name: 'X', href: 'https://www.twitter.com/' },
-  ],
+  socialLinks: [],
 };
 
 const EMPTY_SECTIONS: SiteSections = {
@@ -138,31 +133,46 @@ const EMPTY_SECTIONS: SiteSections = {
   stats: [],
 };
 
-function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive' | 'isLoading'> | null {
+export function mapApiProduct(p: any, idx = 0): Product {
+  return {
+    ...p,
+    id: p.id || p._id || idx + 1,
+    image: resolveImageUrl(p.image),
+  };
+}
+
+export function mapApiBlogPost(post: any): BlogPost {
+  return {
+    ...post,
+    image: resolveImageUrl(post.image),
+  };
+}
+
+function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive' | 'isLoading' | 'error' | 'refetch'> | null {
   if (!payload) return null;
   const b = payload.brand || {};
   const brand: SiteBrand = {
-    name: b.name || DEFAULT_BRAND.name,
-    tagline: b.tagline || DEFAULT_BRAND.tagline,
-    email: b.email || DEFAULT_BRAND.email,
-    phoneDisplay: b.phone_display || DEFAULT_BRAND.phoneDisplay,
-    phoneHref: b.phone_href || DEFAULT_BRAND.phoneHref,
-    whatsappNumber: b.whatsapp_number || DEFAULT_BRAND.whatsappNumber,
-    website: b.website || DEFAULT_BRAND.website,
-    address: b.address || DEFAULT_BRAND.address,
-    logoUrl: resolveImageUrl(b.logo_url) || DEFAULT_BRAND.logoUrl,
+    name: b.name || EMPTY_BRAND.name,
+    tagline: b.tagline || '',
+    email: b.email || '',
+    phoneDisplay: b.phone_display || '',
+    phoneHref: b.phone_href || '',
+    whatsappNumber: b.whatsapp_number || '',
+    website: b.website || '',
+    address: b.address || '',
+    logoUrl: resolveImageUrl(b.logo_url),
     heroImage: resolveImageUrl(b.hero_image),
     privacyImage: resolveImageUrl(b.privacy_image),
     blueLightImage: resolveImageUrl(b.blue_light_image),
     clearImage: resolveImageUrl(b.clear_image),
-    socialLinks: Array.isArray(b.social_links) && b.social_links.length ? b.social_links : DEFAULT_BRAND.socialLinks,
+    socialLinks: Array.isArray(b.social_links) ? b.social_links : [],
   };
 
   const s = payload.shipping || {};
   const shipping: ShippingRule = {
-    free_shipping_min_items: Number(s.free_shipping_min_items) || DEFAULT_SHIPPING.free_shipping_min_items,
-    shipping_fee: s.shipping_fee !== undefined ? Number(s.shipping_fee) : DEFAULT_SHIPPING.shipping_fee,
-    method_label: s.method_label || DEFAULT_SHIPPING.method_label,
+    free_shipping_min_items: Number(s.free_shipping_min_items) || 0,
+    shipping_fee: s.shipping_fee !== undefined ? Number(s.shipping_fee) : 0,
+    method_label: s.method_label || '',
   };
 
   const sec = payload.sections || {};
@@ -177,18 +187,11 @@ function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive' 
   };
 
   const products: Product[] = Array.isArray(payload.products)
-    ? payload.products.map((p: any, idx: number) => ({
-        ...p,
-        id: p.id || idx + 1,
-        image: resolveImageUrl(p.image),
-      }))
+    ? payload.products.map((p: any, idx: number) => mapApiProduct(p, idx))
     : [];
 
   const blog: BlogPost[] = Array.isArray(payload.blog)
-    ? payload.blog.map((post: any) => ({
-        ...post,
-        image: resolveImageUrl(post.image),
-      }))
+    ? payload.blog.map((post: any) => mapApiBlogPost(post))
     : [];
 
   return { products, blog, brand, shipping, sections };
@@ -197,62 +200,67 @@ function mapBootstrapToState(payload: any): Omit<SiteDataContextValue, 'isLive' 
 const SiteDataContext = createContext<SiteDataContextValue>({
   products: [],
   blog: [],
-  brand: DEFAULT_BRAND,
-  shipping: DEFAULT_SHIPPING,
+  brand: EMPTY_BRAND,
+  shipping: EMPTY_SHIPPING,
   sections: EMPTY_SECTIONS,
   isLoading: true,
   isLive: false,
+  error: null,
+  refetch: () => {},
 });
 
 export function SiteDataProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<SiteDataContextValue>(() => {
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const mapped = mapBootstrapToState(JSON.parse(cached));
-        if (mapped) return { ...mapped, isLoading: false, isLive: true };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return {
-      products: [],
-      blog: [],
-      brand: DEFAULT_BRAND,
-      shipping: DEFAULT_SHIPPING,
-      sections: EMPTY_SECTIONS,
-      isLoading: true,
-      isLive: false,
-    };
+  const [state, setState] = useState<Omit<SiteDataContextValue, 'refetch'>>({
+    products: [],
+    blog: [],
+    brand: EMPTY_BRAND,
+    shipping: EMPTY_SHIPPING,
+    sections: EMPTY_SECTIONS,
+    isLoading: true,
+    isLive: false,
+    error: null,
   });
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    fetchWithTimeout<{ data: any }>('/public/bootstrap', {}, 12000)
+    setState((prev) => ({ ...prev, isLoading: true, error: null }));
+    fetchWithTimeout<{ data: any }>('/public/bootstrap', { cache: 'no-store' }, 12000)
       .then((res) => {
         if (!active || !res?.data) return;
         const mapped = mapBootstrapToState(res.data);
         if (mapped) {
-          setState({ ...mapped, isLoading: false, isLive: true });
-          try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify(res.data));
-          } catch {
-            // ignore storage quota errors
-          }
+          setState({ ...mapped, isLoading: false, isLive: true, error: null });
+        } else {
+          setState((prev) => ({ ...prev, isLoading: false, error: 'Invalid server response' }));
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
-          setState((prev) => ({ ...prev, isLoading: false }));
+          setState((prev) => ({
+            ...prev,
+            isLoading: false,
+            error: err instanceof Error ? err.message : 'Failed to load site data',
+          }));
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const value = useMemo(() => state, [state]);
+  const value = useMemo<SiteDataContextValue>(
+    () => ({
+      ...state,
+      refetch: () => setReloadKey((k) => k + 1),
+    }),
+    [state]
+  );
   return <SiteDataContext.Provider value={value}>{children}</SiteDataContext.Provider>;
+}
+
+export function useSiteData() {
+  return useContext(SiteDataContext);
 }
 
 export function useProducts() {
