@@ -25,10 +25,11 @@ export default function ProductsScreen() {
     let active = true;
     setLoading(true);
     setError(null);
-    fetchWithTimeout<{ data: any[] }>("/public/products", { cache: "no-store" }, 12000)
+    fetchWithTimeout<{ data: { products?: any[] } | any[] }>("/public/products", { cache: "no-store" }, 12000)
       .then((res) => {
         if (!active) return;
-        const list = Array.isArray(res?.data) ? res.data.map((p, idx) => mapApiProduct(p, idx)) : [];
+        const raw = Array.isArray(res?.data) ? res.data : res?.data?.products;
+        const list = Array.isArray(raw) ? raw.map((p, idx) => mapApiProduct(p, idx)) : [];
         setProducts(list);
         setLoading(false);
       })

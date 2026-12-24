@@ -15,10 +15,11 @@ export default function BlogPostScreen({ slug }: { slug: string }) {
     let active = true;
     setLoading(true);
     setError(null);
-    fetchWithTimeout<{ data: any }>(`/public/blog/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000)
+    fetchWithTimeout<{ data: { post?: any } | any }>(`/public/blog/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000)
       .then((res) => {
         if (!active) return;
-        setPost(res?.data ? mapApiBlogPost(res.data) : null);
+        const rawPost = res?.data?.post ?? res?.data;
+        setPost(rawPost ? mapApiBlogPost(rawPost) : null);
         setLoading(false);
       })
       .catch((err) => {

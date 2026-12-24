@@ -22,14 +22,16 @@ export default function ProductDetailScreen({ slug }: { slug: string }) {
     setLoading(true);
     setError(null);
     Promise.all([
-      fetchWithTimeout<{ data: any }>(`/public/products/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000),
-      fetchWithTimeout<{ data: any[] }>("/public/products", { cache: "no-store" }, 12000).catch(() => ({ data: [] })),
+      fetchWithTimeout<{ data: { product?: any } | any }>(`/public/products/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000),
+      fetchWithTimeout<{ data: { products?: any[] } | any[] }>("/public/products", { cache: "no-store" }, 12000).catch(() => ({ data: [] })),
     ])
       .then(([detailRes, listRes]) => {
         if (!active) return;
-        setProduct(detailRes?.data ? mapApiProduct(detailRes.data, 0) : null);
+        const rawProduct = detailRes?.data?.product ?? detailRes?.data;
+        const rawList = Array.isArray(listRes?.data) ? listRes.data : listRes?.data?.products;
+        setProduct(rawProduct ? mapApiProduct(rawProduct, 0) : null);
         setAllProducts(
-          Array.isArray(listRes?.data) ? listRes.data.map((p, idx) => mapApiProduct(p, idx)) : []
+          Array.isArray(rawList) ? rawList.map((p, idx) => mapApiProduct(p, idx)) : []
         );
         setLoading(false);
       })

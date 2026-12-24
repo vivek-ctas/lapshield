@@ -14,10 +14,11 @@ export default function BlogListScreen() {
     let active = true;
     setLoading(true);
     setError(null);
-    fetchWithTimeout<{ data: any[] }>("/public/blog", { cache: "no-store" }, 12000)
+    fetchWithTimeout<{ data: { posts?: any[] } | any[] }>("/public/blog", { cache: "no-store" }, 12000)
       .then((res) => {
         if (!active) return;
-        const list = Array.isArray(res?.data) ? res.data.map(mapApiBlogPost) : [];
+        const raw = Array.isArray(res?.data) ? res.data : res?.data?.posts;
+        const list = Array.isArray(raw) ? raw.map(mapApiBlogPost) : [];
         setPosts(list);
         setLoading(false);
       })
