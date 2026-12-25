@@ -1,4 +1,5 @@
 import type { EmailLayoutOptions } from './email.types.js';
+import { LAPSHIELD_EMAIL_LOGO_CID } from './email-logo.js';
 
 const escape = (value: string) =>
   String(value)
@@ -25,7 +26,7 @@ export const renderEmailLayout = (options: EmailLayoutOptions): string => {
     <div style="max-width:640px;margin:0 auto;padding:24px 16px;">
       <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
         <div style="padding:24px 24px 16px;border-bottom:1px solid #e5e7eb;background:#0f172a;color:#ffffff;">
-          <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#cbd5e1;">${appName}</p>
+          <img src="cid:${LAPSHIELD_EMAIL_LOGO_CID}" alt="${appName}" style="height:34px;width:auto;border-radius:6px;display:block;margin-bottom:12px;" />
           <h1 style="margin:0;font-size:24px;line-height:1.3;">${title}</h1>
           ${subtitle ? `<p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:#dbe4f0;">${subtitle}</p>` : ''}
         </div>

@@ -3,6 +3,7 @@ import config from '../config/config.js';
 import { logger } from '../config/logger.js';
 import { renderOtpEmail } from '../emails/auth-email.templates.js';
 import { DEFAULT_APP_NAME, DEFAULT_SUPPORT_EMAIL } from '../emails/email.constants.js';
+import { LAPSHIELD_EMAIL_LOGO_BASE64, LAPSHIELD_EMAIL_LOGO_CID } from '../emails/email-logo.js';
 
 let transporter: nodemailer.Transporter | null = null;
 
@@ -21,6 +22,18 @@ const consoleLog = (to: string, preview: string) => {
 };
 
 export type EmailDeliveryResult = { delivered: 'email' | 'console' | 'failed' };
+
+const buildLogoAttachments = (html: string) =>
+  html.includes(`cid:${LAPSHIELD_EMAIL_LOGO_CID}`)
+    ? [
+        {
+          filename: 'lapshield-logo.jpg',
+          content: Buffer.from(LAPSHIELD_EMAIL_LOGO_BASE64, 'base64'),
+          contentType: 'image/jpeg',
+          cid: LAPSHIELD_EMAIL_LOGO_CID,
+        },
+      ]
+    : [];
 
 export const deliverEmail = async (
   to: string,
@@ -42,6 +55,7 @@ export const deliverEmail = async (
       to,
       subject,
       html,
+      attachments: buildLogoAttachments(html),
     });
     return { delivered: 'email' };
   } catch (error: any) {
@@ -76,7 +90,13 @@ export const sendOtpEmail = async (to: string, otp: string): Promise<EmailDelive
   }
 
   try {
-    await getTransporter().sendMail({ from: config.email.from, to, subject, html });
+    await getTransporter().sendMail({
+      from: config.email.from,
+      to,
+      subject,
+      html,
+      attachments: buildLogoAttachments(html),
+    });
     return { delivered: 'email' };
   } catch (error: any) {
     logger.error(`Failed to send OTP email to ${to}: ${error.message}`);

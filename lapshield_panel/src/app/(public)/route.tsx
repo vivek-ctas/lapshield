@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Alert, Button, FormField, OtpInput } from '@/components/ui';
+import { Alert, Button, FormField, LapShieldLoaderSVG, OtpInput, useMinimumLoaderTime } from '@/components/ui';
 import { AuthShowcase } from '@/components/auth/AuthShowcase';
+import { getAccessToken } from '@/utils/apiFetch';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_LENGTH = 6;
@@ -53,6 +54,18 @@ export default function LoginPage() {
     const t = window.setInterval(() => setNowTick(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [cooldownSec]);
+
+  // Show the loader only while verifying an existing session on the login page;
+  // a fresh no-token visit must not flash it.
+  const showInitialLoader = useMinimumLoaderTime(isLoading && Boolean(getAccessToken()));
+
+  if (showInitialLoader) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F1F5F9] p-6">
+        <LapShieldLoaderSVG theme="light" label="ADMIN PANEL" className="h-64 sm:h-72 w-auto" />
+      </div>
+    );
+  }
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -144,30 +157,30 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060C18] flex items-center justify-center p-4 sm:p-6 lg:p-10">
-      <div className="w-full max-w-6xl rounded-3xl border border-slate-800/90 bg-[#0A1324] shadow-[0_25px_70px_-15px_rgba(0,0,0,0.75)] overflow-hidden grid lg:grid-cols-2">
+    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-4 sm:p-6 lg:p-10">
+      <div className="w-full max-w-6xl rounded-3xl border border-border bg-white shadow-[0_20px_60px_-15px_rgba(11,23,42,0.18)] overflow-hidden grid lg:grid-cols-2">
         {/* Left showcase */}
         <AuthShowcase />
 
         {/* Right auth card */}
-        <div className="relative flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-[#0B1426]">
+        <div className="relative flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-slate-50/70">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/3 right-1/4 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl"
+            className="pointer-events-none absolute top-1/3 right-1/4 h-64 w-64 rounded-full bg-[#2D4DE0]/10 blur-3xl"
           />
 
-          <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-800 bg-[#0E192E]/95 shadow-2xl overflow-hidden">
-            {/* Top Lapshield blue-cyan gradient accent bar */}
-            <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400" />
+          <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+            {/* Top Lapshield primary gradient accent bar */}
+            <div className="h-[3px] w-full bg-gradient-to-r from-[#2D4DE0] via-[#4C2CE8] to-[#38BDF8]" />
 
             <div className="p-6 sm:p-8">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-blue-400 mb-3">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-primary mb-3">
                 <ShieldCheck size={13} />
                 RBAC &amp; OTP ACCESS
               </div>
 
-              <h1 className="font-display text-2xl font-bold text-white">Welcome back</h1>
-              <p className="mt-1.5 text-sm text-slate-400 leading-relaxed">
+              <h1 className="font-display text-2xl font-bold text-foreground">Welcome back</h1>
+              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
                 {step === 'email'
                   ? 'Sign in with your authorized work email to receive a one-time OTP.'
                   : `Enter the ${OTP_LENGTH}-digit verification code sent to ${trimmedEmail}.`}
@@ -177,7 +190,7 @@ export default function LoginPage() {
                 <Alert
                   tone="error"
                   message={error}
-                  className="mt-5 bg-red-950/60 border-red-800/70 text-red-200"
+                  className="mt-5"
                 />
               )}
 
@@ -200,10 +213,10 @@ export default function LoginPage() {
                       onBlur={() => setEmailTouched(true)}
                       aria-invalid={showEmailError || undefined}
                       placeholder="you@lapshield.in"
-                      className={`w-full rounded-xl border bg-[#091120] px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none focus:ring-2 transition-all ${
+                      className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 transition-all ${
                         showEmailError
-                          ? 'border-red-500 focus:border-red-400 focus:ring-red-500/25'
-                          : 'border-slate-700/80 focus:border-blue-500 focus:ring-blue-500/25'
+                          ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+                          : 'border-input focus:border-primary focus:ring-primary/20'
                       }`}
                     />
                   </FormField>
@@ -212,7 +225,7 @@ export default function LoginPage() {
                     type="submit"
                     loading={submitting}
                     size="lg"
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl"
+                    className="w-full bg-gradient-to-r from-[#2D4DE0] to-[#4C2CE8] hover:opacity-95 text-white font-semibold rounded-xl shadow-sm"
                   >
                     Continue
                   </Button>
@@ -220,8 +233,8 @@ export default function LoginPage() {
               ) : (
                 <form onSubmit={handleVerifyOtp} noValidate className="mt-5 space-y-5">
                   {info && (
-                    <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-3 text-xs text-emerald-300">
-                      <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-emerald-400" />
+                    <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-xs text-emerald-800">
+                      <CheckCircle2 size={16} className="shrink-0 mt-0.5 text-emerald-600" />
                       <span>{info}</span>
                     </div>
                   )}
@@ -241,10 +254,10 @@ export default function LoginPage() {
                         disabled={submitting}
                         autoFocus
                         invalid={showOtpError}
-                        variant="dark"
+                        variant="light"
                       />
                     </FormField>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                       <span>Sent to {trimmedEmail}</span>
                       <span>Expires in 10 min</span>
                     </div>
@@ -255,13 +268,13 @@ export default function LoginPage() {
                     loading={submitting}
                     disabled={attemptsExceeded}
                     size="lg"
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold uppercase tracking-wide rounded-xl"
+                    className="w-full bg-gradient-to-r from-[#2D4DE0] to-[#4C2CE8] hover:opacity-95 text-white font-semibold uppercase tracking-wide rounded-xl shadow-sm"
                   >
                     Verify &amp; Login
                   </Button>
 
                   {attemptsExceeded && (
-                    <p className="text-xs text-amber-300 text-center -mt-1">
+                    <p className="text-xs text-amber-700 text-center -mt-1">
                       This code was locked after too many invalid attempts. Resend OTP to get a new code.
                     </p>
                   )}
@@ -278,7 +291,7 @@ export default function LoginPage() {
                         setError('');
                         void requestOtp(trimmedEmail, true);
                       }}
-                      className="rounded-xl border border-slate-700/80 bg-[#091120] px-3 py-2.5 text-xs font-medium text-slate-300 hover:border-blue-500/50 hover:text-white disabled:opacity-50 transition-colors"
+                      className="rounded-xl border border-border bg-white px-3 py-2.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary disabled:opacity-50 transition-colors"
                     >
                       {cooldownSec > 0 ? `Resend OTP (${cooldownSec}s)` : 'Resend OTP'}
                     </button>
@@ -297,7 +310,7 @@ export default function LoginPage() {
                         setOtpTouched(false);
                         setOtpSubmitted(false);
                       }}
-                      className="rounded-xl border border-slate-700/80 bg-[#091120] px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-blue-500/50 hover:text-white transition-colors"
+                      className="rounded-xl border border-border bg-white px-3 py-2.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
                     >
                       Use another email
                     </button>
@@ -305,7 +318,7 @@ export default function LoginPage() {
                 </form>
               )}
 
-              <div className="mt-6 border-t border-slate-800 pt-4 text-center text-[11px] text-slate-500">
+              <div className="mt-6 border-t border-border pt-4 text-center text-[11px] text-muted-foreground">
                 Role-based permissions &amp; authentication activity logged
               </div>
             </div>

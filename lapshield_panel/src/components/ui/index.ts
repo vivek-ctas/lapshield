@@ -24,3 +24,8 @@ export { DrawerSection } from './DrawerSection';
 export { DetailGrid, type DetailItem } from './DetailGrid';
 export { SortableHeader } from './SortableHeader';
 export { DateText } from './DateText';
+export {
+  LapShieldLoaderSVG,
+  useMinimumLoaderTime,
+  LAPSHIELD_LOADER_DURATION_MS,
+} from './LapShieldLoaderSVG';

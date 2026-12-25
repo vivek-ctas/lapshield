@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ChevronRight, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { navigationConfig } from '@/configs/navigationConfig';
-import { BrandLogo } from '@/components/ui';
+import { BrandLogo, LapShieldLoaderSVG, useMinimumLoaderTime } from '@/components/ui';
 import { ProfileDrawer } from '@/components/ProfileDrawer';
 
 export default function ControlPanelLayout() {
@@ -18,10 +18,12 @@ export default function ControlPanelLayout() {
     return () => window.removeEventListener('lapshield:open-profile', handler);
   }, []);
 
-  if (isLoading) {
+  const showLoader = useMinimumLoaderTime(isLoading);
+
+  if (showLoader) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <LapShieldLoaderSVG theme="light" label="ADMIN PANEL" className="h-64 sm:h-72 w-auto" />
       </div>
     );
   }

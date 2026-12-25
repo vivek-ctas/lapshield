@@ -35,13 +35,13 @@ export async function runEmailRetryCycle() {
     let html = '';
     if (type === 'confirmation') {
       subject = `Lapshield Order ${claimed.order_code} — Payment Instructions`;
-      html = renderOrderConfirmationEmail(claimed, settings.payment);
+      html = renderOrderConfirmationEmail(claimed, settings);
     } else if (type === 'payment_verified') {
       subject = `Payment Verified — Lapshield Order ${claimed.order_code}`;
-      html = renderPaymentVerifiedEmail(claimed);
+      html = renderPaymentVerifiedEmail(claimed, settings);
     } else {
       subject = `Order Shipped — Lapshield Order ${claimed.order_code}`;
-      html = renderOrderShippedEmail(claimed);
+      html = renderOrderShippedEmail(claimed, settings);
     }
 
     const res = await deliverEmail(

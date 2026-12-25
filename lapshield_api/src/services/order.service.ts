@@ -246,14 +246,7 @@ export const createPublicOrder = async (
     });
 
     // Fire emails after order is persisted (non-blocking)
-    const payInfo = settings.payment || {
-      upi_id: '8185047354@ybl',
-      payee_name: 'Lapshield Techy',
-      gpay_number: '8185047354',
-      phonepe_number: '8185047354',
-      instruction_text: '',
-    };
-    const confirmHtml = renderOrderConfirmationEmail(order, payInfo);
+    const confirmHtml = renderOrderConfirmationEmail(order, settings);
     void sendOrderEmailAndTrack(
       String(order._id),
       'confirmation',
@@ -265,7 +258,7 @@ export const createPublicOrder = async (
 
     const adminEmails = settings.notifications?.admin_emails || [];
     const panelUrl = `${config.clientUrl || 'http://localhost:5174'}/orders`;
-    const alertHtml = renderAdminOrderAlertEmail(order, panelUrl);
+    const alertHtml = renderAdminOrderAlertEmail(order, panelUrl, settings);
     for (const adminEmail of adminEmails) {
       void deliverEmail(
         adminEmail,
@@ -421,24 +414,27 @@ export const transitionOrderStatus = async (
     }
   }
 
-  if (payload.status === 'payment_verified') {
-    void sendOrderEmailAndTrack(
-      String(updated._id),
-      'payment_verified',
-      updated.customer.email,
-      `Payment Verified — Lapshield Order ${updated.order_code}`,
-      renderPaymentVerifiedEmail(updated),
-      `Payment verified for ${updated.order_code}`,
-    );
-  } else if (payload.status === 'shipped') {
-    void sendOrderEmailAndTrack(
-      String(updated._id),
-      'shipped',
-      updated.customer.email,
-      `Order Shipped — Lapshield Order ${updated.order_code}`,
-      renderOrderShippedEmail(updated),
-      `Order ${updated.order_code} shipped`,
-    );
+  if (payload.status === 'payment_verified' || payload.status === 'shipped') {
+    const settings = await settingsService.getSettings();
+    if (payload.status === 'payment_verified') {
+      void sendOrderEmailAndTrack(
+        String(updated._id),
+        'payment_verified',
+        updated.customer.email,
+        `Payment Verified — Lapshield Order ${updated.order_code}`,
+        renderPaymentVerifiedEmail(updated, settings),
+        `Payment verified for ${updated.order_code}`,
+      );
+    } else {
+      void sendOrderEmailAndTrack(
+        String(updated._id),
+        'shipped',
+        updated.customer.email,
+        `Order Shipped — Lapshield Order ${updated.order_code}`,
+        renderOrderShippedEmail(updated, settings),
+        `Order ${updated.order_code} shipped`,
+      );
+    }
   }
 
   return {
@@ -470,13 +466,13 @@ export const resendOrderEmail = async (
 
   if (type === 'confirmation') {
     subject = `Lapshield Order ${order.order_code} — Payment Instructions`;
-    html = renderOrderConfirmationEmail(order, settings.payment);
+    html = renderOrderConfirmationEmail(order, settings);
   } else if (type === 'payment_verified') {
     subject = `Payment Verified — Lapshield Order ${order.order_code}`;
-    html = renderPaymentVerifiedEmail(order);
+    html = renderPaymentVerifiedEmail(order, settings);
   } else {
     subject = `Order Shipped — Lapshield Order ${order.order_code}`;
-    html = renderOrderShippedEmail(order);
+    html = renderOrderShippedEmail(order, settings);
   }
 
   const sent = await sendOrderEmailAndTrack(

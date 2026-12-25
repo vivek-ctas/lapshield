@@ -6,7 +6,7 @@ import { BrandLogo } from '@/components/ui';
  */
 export function AuthShowcase() {
   return (
-    <div className="relative flex flex-col justify-between p-8 lg:p-10 bg-gradient-to-br from-[#070E1B] via-[#0B172A] to-[#0E2244] border-b lg:border-b-0 lg:border-r border-slate-800/80 overflow-hidden">
+    <div className="relative flex flex-col justify-between p-8 lg:p-10 bg-gradient-to-br from-[#0B172A] via-[#0F1D36] to-[#16284A] border-b lg:border-b-0 lg:border-r border-slate-800/40 overflow-hidden">
       {/* Subtle blueprint grid background */}
       <div
         aria-hidden="true"
@@ -48,8 +48,8 @@ export function AuthShowcase() {
                 <stop offset="100%" stopColor="#0B172A" stopOpacity="0" />
               </radialGradient>
               <linearGradient id="ls-shield-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2563EB" />
-                <stop offset="100%" stopColor="#1D4ED8" />
+                <stop offset="0%" stopColor="#2D4DE0" />
+                <stop offset="100%" stopColor="#4C2CE8" />
               </linearGradient>
             </defs>
 
