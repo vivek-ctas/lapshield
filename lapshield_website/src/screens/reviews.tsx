@@ -1,14 +1,16 @@
+"use client";
+
 import { useEffect } from "react";
 import { Star, ShieldCheck, BadgeCheck } from "lucide-react";
-import { useSiteData } from "@/data/site-data";
+import { useSiteSettings } from "@/components/site-settings/SiteSettingsProvider";
 
 export default function ReviewsScreen() {
-  const { brand: BRAND, sections, isLoading, error, refetch } = useSiteData();
+  const { brand: BRAND, sections, isLoading, error, refetch } = useSiteSettings();
   const REVIEWS = sections.reviews;
 
   useEffect(() => {
     refetch();
-  }, []);
+  }, [refetch]);
   return (
     <div className="pt-28 pb-20">
       <div className="container-wide">

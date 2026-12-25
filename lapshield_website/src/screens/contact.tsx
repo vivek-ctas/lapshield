@@ -1,8 +1,10 @@
+"use client";
+
 import { useState } from "react";
 import { Mail, Phone, MessageCircle, Send } from "lucide-react";
-import { useBrand, useWhatsAppUrl } from "@/data/site-data";
+import { useBrand, useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
 import { useCart } from "@/cart";
-import { fetchWithTimeout } from "@/lib/api";
+import { createPublicLead } from "@/services/leads.service";
 
 export default function ContactScreen() {
   const { showToast } = useCart();
@@ -19,15 +21,9 @@ export default function ContactScreen() {
     e.preventDefault();
     setLoading(true);
     try {
-      const data = await fetchWithTimeout<{ message?: string }>(
-        "/public/leads",
-        {
-          method: "POST",
-          body: JSON.stringify(form),
-        },
-        6000,
-      );
-      showToast(data?.message || "Inquiry submitted!");
+      const { error } = await createPublicLead(form);
+      if (error) throw new Error(error);
+      showToast("Inquiry submitted!");
       setForm({ name: "", email: "", message: "" });
     } catch {
       // Static frontend-only fallback: open mailto with prefilled inquiry

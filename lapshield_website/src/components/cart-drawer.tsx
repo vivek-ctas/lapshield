@@ -1,5 +1,7 @@
 
-import { Link } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
 import { X, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { useCart } from "@/cart";
 
@@ -27,7 +29,7 @@ export default function CartDrawer() {
           {items.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-muted-foreground">Your bag is empty.</p>
-              <Link to="/products" onClick={closeCart} className="inline-block mt-4 text-sm font-semibold text-primary hover:underline">
+              <Link href="/products" onClick={closeCart} className="inline-block mt-4 text-sm font-semibold text-primary hover:underline">
                 Browse products
               </Link>
             </div>
@@ -62,7 +64,7 @@ export default function CartDrawer() {
             <span className="font-semibold text-foreground">₹{subtotal.toFixed(2)}</span>
           </div>
           <Link
-            to="/checkout"
+            href="/checkout"
             onClick={closeCart}
             className={`block w-full text-center rounded-full px-5 py-3 text-sm font-semibold transition-colors ${
               items.length === 0 ? "bg-muted text-muted-foreground pointer-events-none" : "bg-primary text-white hover:bg-primary/90"

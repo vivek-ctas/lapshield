@@ -1,50 +1,26 @@
-import { useEffect, useState } from "react";
+"use client";
 
-import { Link } from "react-router-dom";
+import { useState } from "react";
+
+import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag } from "lucide-react";
-import { mapApiProduct, Product, useWhatsAppUrl } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import { useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
+import { useProductDetail } from "@/hooks/use-products";
 import { useCart } from "@/cart";
+import type { Product } from "@/types";
 
-export default function ProductDetailScreen({ slug }: { slug: string }) {
+export default function ProductDetailScreen({
+  slug,
+  initialProduct,
+}: {
+  slug: string;
+  initialProduct?: Product | null;
+}) {
   const { addToCart } = useCart();
   const buildWhatsAppUrl = useWhatsAppUrl();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { product, allProducts, loading, error, refetch } = useProductDetail(slug, initialProduct);
   const [qty, setQty] = useState(1);
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    Promise.all([
-      fetchWithTimeout<{ data: { product?: any } | any }>(`/public/products/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000),
-      fetchWithTimeout<{ data: { products?: any[] } | any[] }>("/public/products", { cache: "no-store" }, 12000).catch(() => ({ data: [] })),
-    ])
-      .then(([detailRes, listRes]) => {
-        if (!active) return;
-        const rawProduct = detailRes?.data?.product ?? detailRes?.data;
-        const rawList = Array.isArray(listRes?.data) ? listRes.data : listRes?.data?.products;
-        setProduct(rawProduct ? mapApiProduct(rawProduct, 0) : null);
-        setAllProducts(
-          Array.isArray(rawList) ? rawList.map((p, idx) => mapApiProduct(p, idx)) : []
-        );
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setProduct(null);
-        setError(err instanceof Error ? err.message : "Failed to load product");
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [slug, reloadKey]);
 
   const perPage = 4;
   const totalPages = Math.max(1, Math.ceil(allProducts.length / perPage));
@@ -76,12 +52,12 @@ export default function ProductDetailScreen({ slug }: { slug: string }) {
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
+            onClick={refetch}
             className="inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white"
           >
             Retry
           </button>
-          <Link to="/products" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
+          <Link href="/products" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
             Back to products
           </Link>
         </div>
@@ -94,7 +70,7 @@ export default function ProductDetailScreen({ slug }: { slug: string }) {
       <div className="pt-32 pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Product not found</h1>
         <p className="mt-3 text-muted-foreground">The product you&apos;re looking for doesn&apos;t exist.</p>
-        <Link to="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Back to products</Link>
+        <Link href="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Back to products</Link>
       </div>
     );
   }
@@ -108,7 +84,7 @@ export default function ProductDetailScreen({ slug }: { slug: string }) {
   return (
     <div className="pt-28 pb-20">
       <div className="container-wide">
-        <Link to="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8">
+        <Link href="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8">
           <ArrowLeft size={16} /> Back to products
         </Link>
 
@@ -163,12 +139,12 @@ export default function ProductDetailScreen({ slug }: { slug: string }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
               {pagedProducts.map((rp) => (
                 <article key={rp.id} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
-                  <Link to={`/products/${rp.slug}`} className="block relative aspect-[4/3] bg-muted">
+                  <Link href={`/products/${rp.slug}`} className="block relative aspect-[4/3] bg-muted">
                     <img src={rp.image} alt={rp.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" />
                     {rp.ribbon && <span className="absolute top-3 left-3 rounded-full bg-white/95 border border-border px-3 py-1 text-[11px] font-medium text-foreground">{rp.ribbon}</span>}
                   </Link>
                   <div className="p-5">
-                    <Link to={`/products/${rp.slug}`} className="block text-sm font-semibold text-foreground line-clamp-2 hover:text-primary">{rp.name}</Link>
+                    <Link href={`/products/${rp.slug}`} className="block text-sm font-semibold text-foreground line-clamp-2 hover:text-primary">{rp.name}</Link>
                     <div className="mt-3 flex items-center justify-between gap-3">
                       <span className="text-base font-bold text-foreground">₹{Number(rp.price).toFixed(2)}</span>
                       <button onClick={() => addToCart({ id: rp.id, slug: rp.slug, name: rp.name, price: rp.price, image: rp.image, size: rp.size, type: rp.type })} className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary/90">Add</button>

@@ -1,10 +1,12 @@
+"use client";
+
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 import { ArrowLeft, CheckCircle2, MessageCircle, Minus, Plus, Tag, Trash2 } from "lucide-react";
 import { useCart } from "@/cart";
-import { useBrand, useShipping, useWhatsAppUrl } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import { useBrand, useShipping, useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
+import { apiFetch } from "@/lib/api";
 
 const INDIAN_STATES = [
   "Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal",
@@ -80,7 +82,7 @@ export default function CheckoutScreen() {
     }
     setSubmitting(true);
     try {
-      const res = await fetchWithTimeout<{ data: OrderInfo }>(
+      const { data: res, error: apiError } = await apiFetch<{ data: OrderInfo }>(
         "/public/orders",
         {
           method: "POST",
@@ -114,6 +116,9 @@ export default function CheckoutScreen() {
         },
         8000,
       );
+      if (apiError) {
+        throw new Error(apiError);
+      }
       if (res?.data?.orderCode) {
         setOrderInfo(res.data);
         clearCart();
@@ -174,7 +179,7 @@ export default function CheckoutScreen() {
             </div>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               <a href={buildWhatsAppUrl(`Hi Lapshield! I just placed order ${orderInfo.orderCode} (₹${Number(orderInfo.total || 0).toFixed(2)}). Sharing PhonePe/GPay payment screenshot.`)} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">Share screenshot on WhatsApp</a>
-              <Link to="/products" className="inline-flex items-center rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary">Continue shopping</Link>
+              <Link href="/products" className="inline-flex items-center rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary">Continue shopping</Link>
             </div>
           </div>
         </div>
@@ -187,7 +192,7 @@ export default function CheckoutScreen() {
       <div className="pt-32 pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Your bag is empty</h1>
         <p className="mt-3 text-muted-foreground">Add a Lapshield screen guard to proceed to checkout.</p>
-        <Link to="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Browse products</Link>
+        <Link href="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Browse products</Link>
       </div>
     );
   }
@@ -195,7 +200,7 @@ export default function CheckoutScreen() {
   return (
     <div className="pt-28 pb-20">
       <div className="container-wide">
-        <Link to="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8"><ArrowLeft size={16} /> Return to store</Link>
+        <Link href="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8"><ArrowLeft size={16} /> Return to store</Link>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-8">Checkout</h1>
 
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] gap-8 items-start">

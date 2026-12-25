@@ -1,6 +1,9 @@
 export const API_BASE_URL =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
-  'http://localhost:3000/api';
+  (
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.API_URL ||
+    'http://localhost:3000/api'
+  ).replace(/\/+$/, '');
 
 export const API_ORIGIN = API_BASE_URL.replace(/\/api$/, '');
 
@@ -15,16 +18,17 @@ export function resolveImageUrl(url?: string | null): string {
   return `${API_ORIGIN}/${url}`;
 }
 
-export async function fetchWithTimeout<T = any>(
+export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit = {},
-  timeoutMs = 4000,
-): Promise<T> {
+  timeoutMs = 12000,
+): Promise<{ data: T | null; error: string | null }> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
     const res = await fetch(url, {
+      cache: 'no-store',
       ...options,
       signal: controller.signal,
       headers: {
@@ -33,12 +37,21 @@ export async function fetchWithTimeout<T = any>(
       },
     });
     const text = await res.text();
-    const data = text ? JSON.parse(text) : {};
+    const json = text ? JSON.parse(text) : null;
     if (!res.ok) {
-      throw new Error(data?.message || `HTTP ${res.status}`);
+      return {
+        data: null,
+        error: json?.message || `Request failed with status ${res.status}`,
+      };
     }
-    return data as T;
+    return { data: json as T, error: null };
+  } catch (err) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : 'Network error. Please check your connection and try again.';
+    return { data: null, error: message };
   } finally {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
   }
 }

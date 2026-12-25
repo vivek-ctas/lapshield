@@ -1,36 +1,11 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+"use client";
 
-import { BlogPost, mapApiBlogPost } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import Link from "next/link";
+import { useBlogList } from "@/hooks/use-blog";
+import type { BlogPost } from "@/types";
 
-export default function BlogListScreen() {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    fetchWithTimeout<{ data: { posts?: any[] } | any[] }>("/public/blog", { cache: "no-store" }, 12000)
-      .then((res) => {
-        if (!active) return;
-        const raw = Array.isArray(res?.data) ? res.data : res?.data?.posts;
-        const list = Array.isArray(raw) ? raw.map(mapApiBlogPost) : [];
-        setPosts(list);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load blog posts");
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [reloadKey]);
+export default function BlogListScreen({ initialPosts }: { initialPosts?: BlogPost[] }) {
+  const { posts, loading, error, refetch } = useBlogList(initialPosts);
 
   return (
     <div className="pt-28 pb-20">
@@ -59,7 +34,7 @@ export default function BlogListScreen() {
             <p className="text-muted-foreground mb-5">{error}</p>
             <button
               type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
+              onClick={refetch}
               className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
             >
               Retry
@@ -72,7 +47,7 @@ export default function BlogListScreen() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
             {posts.map((post) => (
-              <Link key={post.slug} to={`/blog/${post.slug}`} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
+              <Link key={post.slug} href={`/blog/${post.slug}`} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
                 <div className="relative aspect-[16/10] bg-muted">
                   <img src={post.image} alt={post.title} className="absolute inset-0 h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300" loading="lazy" />
                 </div>

@@ -1,37 +1,19 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
 
 import { ArrowLeft } from "lucide-react";
-import { BlogPost, mapApiBlogPost } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import { useBlogPostDetail } from "@/hooks/use-blog";
+import type { BlogPost } from "@/types";
 
-export default function BlogPostScreen({ slug }: { slug: string }) {
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    fetchWithTimeout<{ data: { post?: any } | any }>(`/public/blog/${encodeURIComponent(slug)}`, { cache: "no-store" }, 12000)
-      .then((res) => {
-        if (!active) return;
-        const rawPost = res?.data?.post ?? res?.data;
-        setPost(rawPost ? mapApiBlogPost(rawPost) : null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setPost(null);
-        setError(err instanceof Error ? err.message : "Failed to load blog post");
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [slug, reloadKey]);
+export default function BlogPostScreen({
+  slug,
+  initialPost,
+}: {
+  slug: string;
+  initialPost?: BlogPost | null;
+}) {
+  const { post, loading, error, refetch } = useBlogPostDetail(slug, initialPost);
 
   if (loading) {
     return (
@@ -52,12 +34,12 @@ export default function BlogPostScreen({ slug }: { slug: string }) {
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
+            onClick={refetch}
             className="inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white"
           >
             Retry
           </button>
-          <Link to="/blog" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
+          <Link href="/blog" className="inline-flex rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground">
             Back to blog
           </Link>
         </div>
@@ -69,7 +51,7 @@ export default function BlogPostScreen({ slug }: { slug: string }) {
     return (
       <div className="pt-32 pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Post not found</h1>
-        <Link to="/blog" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Back to blog</Link>
+        <Link href="/blog" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Back to blog</Link>
       </div>
     );
   }
@@ -77,7 +59,7 @@ export default function BlogPostScreen({ slug }: { slug: string }) {
   return (
     <div className="pt-28 pb-20">
       <div className="container-wide max-w-4xl">
-        <Link to="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8">
+        <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8">
           <ArrowLeft size={16} /> Back to blog
         </Link>
         <p className="section-label mb-3">Blog</p>

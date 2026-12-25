@@ -1,10 +1,13 @@
+"use client";
+
 import { useEffect, useState } from "react";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, Truck, CheckCircle2, Ruler, ShoppingBag, Star } from "lucide-react";
-import { mapApiProduct, Product, useSiteData } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import { useSiteSettings } from "@/components/site-settings/SiteSettingsProvider";
+import { useProductsList } from "@/hooks/use-products";
 import { useCart } from "@/cart";
+import type { Product } from "@/types";
 
 const PILLAR_ICONS = [Layers, Eye, ShieldCheck];
 const TRUST_ITEMS = [
@@ -14,35 +17,17 @@ const TRUST_ITEMS = [
   { icon: ShieldCheck, title: "Factory-Direct", desc: "9H+ unbreakable film" },
 ];
 
-export default function HomeScreen() {
+export default function HomeScreen({ initialProducts }: { initialProducts?: Product[] }) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const { addToCart } = useCart();
-  const { sections, refetch } = useSiteData();
+  const { sections, refetch } = useSiteSettings();
   const { home_gallery: HOME_GALLERY, pillars: PILLARS, reviews: REVIEWS, stats: STATS, install_steps: INSTALL_STEPS } = sections;
-  const [products, setProducts] = useState<Product[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
-  const [productsError, setProductsError] = useState<string | null>(null);
-
-  const loadProducts = () => {
-    setProductsLoading(true);
-    setProductsError(null);
-    fetchWithTimeout<{ data: { products?: any[] } | any[] }>("/public/products", { cache: "no-store" }, 12000)
-      .then((res) => {
-        const raw = Array.isArray(res?.data) ? res.data : res?.data?.products;
-        setProducts(Array.isArray(raw) ? raw.map((p, idx) => mapApiProduct(p, idx)) : []);
-        setProductsLoading(false);
-      })
-      .catch((err) => {
-        setProductsError(err instanceof Error ? err.message : "Failed to load products");
-        setProductsLoading(false);
-      });
-  };
+  const { products, loading: productsLoading, error: productsError, refetch: loadProducts } = useProductsList(initialProducts);
 
   useEffect(() => {
     refetch();
-    loadProducts();
-  }, []);
+  }, [refetch]);
 
   const current = HOME_GALLERY[slide % Math.max(1, HOME_GALLERY.length)] || HOME_GALLERY[0];
   const featured = products.slice(0, 4);
@@ -78,10 +63,10 @@ export default function HomeScreen() {
                 Built for zero glare, true color, and bubble-free installation.
               </p>
               <div className="mt-8 flex flex-wrap gap-4">
-                <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
+                <Link href="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
                   Shop All Screen Guards <ArrowRight size={16} />
                 </Link>
-                <Link to="/contact" className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-6 py-3.5 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary transition-colors">
+                <Link href="/contact" className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-6 py-3.5 text-sm font-semibold text-foreground hover:border-primary/40 hover:text-primary transition-colors">
                   Custom &amp; Bulk Orders
                 </Link>
               </div>
@@ -136,7 +121,7 @@ export default function HomeScreen() {
               <p className="section-label mb-3">Bestsellers</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">Shop Popular <span className="text-primary">Screen Guards</span></h2>
             </div>
-            <Link to="/products" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+            <Link href="/products" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
               View all ({products.length}) <ArrowRight size={15} />
             </Link>
           </div>
@@ -165,12 +150,12 @@ export default function HomeScreen() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
               {featured.map((product) => (
               <article key={product.id} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
-                <Link to={`/products/${product.slug}`} className="block relative aspect-[4/3] bg-muted">
+                <Link href={`/products/${product.slug}`} className="block relative aspect-[4/3] bg-muted">
                   <img src={product.image} alt={product.name} className="absolute inset-0 h-full w-full object-contain p-4 group-hover:scale-[1.02] transition-transform duration-300" loading="lazy" />
                   {product.ribbon && <span className="absolute top-3 left-3 rounded-full bg-white/95 border border-border px-3 py-1 text-[11px] font-medium text-foreground">{product.ribbon}</span>}
                 </Link>
                 <div className="p-5">
-                  <Link to={`/products/${product.slug}`} className="block">
+                  <Link href={`/products/${product.slug}`} className="block">
                     <h3 className="text-sm font-semibold text-foreground line-clamp-2 min-h-[40px] hover:text-primary transition-colors">{product.name}</h3>
                   </Link>
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2 min-h-[32px]">{product.subtitle}</p>
@@ -267,7 +252,7 @@ export default function HomeScreen() {
             ))}
           </div>
           <div className="mt-10 text-center">
-            <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
+            <Link href="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
               Shop All Screen Guards <ArrowRight size={16} />
             </Link>
           </div>
@@ -282,7 +267,7 @@ export default function HomeScreen() {
               <p className="section-label mb-3">Customer reviews</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">Trusted by <span className="text-primary">Laptop Users</span></h2>
             </div>
-            <Link to="/reviews" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">See all reviews <ArrowRight size={15} /></Link>
+            <Link href="/reviews" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">See all reviews <ArrowRight size={15} /></Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {REVIEWS.map((review) => (
@@ -312,10 +297,10 @@ export default function HomeScreen() {
               Select your laptop model and screen size for a custom-cut guard, shipped directly from our factory to your desk.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
+              <Link href="/products" className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors">
                 View All Products <ArrowRight size={16} />
               </Link>
-              <Link to="/contact" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
+              <Link href="/contact" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors">
                 Custom &amp; Bulk Orders
               </Link>
             </div>

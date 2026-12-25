@@ -1,17 +1,20 @@
-import { Link, useLocation } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/cart";
-import { useBrand } from "@/data/site-data";
+import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Products", href: "/products" },
-  { label: "Reviews", href: "/reviews" },
-  { label: "Contact", href: "/contact" },
-  { label: "Blog", href: "/blog" },
+  { label: "Products", href: "/laptop-screen-protector" },
+  { label: "Reviews", href: "/laptop-privacy-screen-reviews-or-real-customer-ratings" },
+  { label: "Contact", href: "/laptop-privacy-screen-guard" },
+  { label: "Blog", href: "/blog-list" },
 ];
 
 const SOCIAL_LINKS = [
@@ -59,7 +62,7 @@ export default function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
-  const { pathname } = useLocation();
+  const pathname = usePathname() || "/";
   const { cartCount, openCart } = useCart();
   const BRAND = useBrand();
 
@@ -67,8 +70,18 @@ export default function Navigation() {
     setLogoError(false);
   }, [BRAND.logoUrl]);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (pathname.startsWith(href)) return true;
+    // Keep nav highlighting when browsing canonical/alias routes.
+    const aliases: Record<string, string[]> = {
+      "/laptop-screen-protector": ["/products"],
+      "/laptop-privacy-screen-reviews-or-real-customer-ratings": ["/reviews"],
+      "/laptop-privacy-screen-guard": ["/contact"],
+      "/blog-list": ["/blog"],
+    };
+    return (aliases[href] || []).some((p) => pathname.startsWith(p));
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
@@ -88,7 +101,7 @@ export default function Navigation() {
       }`}
     >
       <div className="container-wide flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
+        <Link href="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
           {!logoError && BRAND.logoUrl ? (
             <img
               src={BRAND.logoUrl}
@@ -110,7 +123,7 @@ export default function Navigation() {
           {navLinks.map((link) => (
             <Link
               key={link.href}
-              to={link.href}
+              href={link.href}
               className={`text-sm transition-colors duration-200 relative group ${
                 isActive(link.href)
                   ? "text-primary font-semibold"
@@ -184,7 +197,7 @@ export default function Navigation() {
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
-                  to={link.href}
+                  href={link.href}
                   onClick={() => setOpen(false)}
                   className={`text-sm transition-colors ${
                     isActive(link.href) ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"

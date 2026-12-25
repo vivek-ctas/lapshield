@@ -1,47 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+"use client";
 
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+
+import Link from "next/link";
 import { Search, ChevronLeft, ChevronRight, ShoppingBag, ShieldCheck } from "lucide-react";
-import { mapApiProduct, Product, useBrand } from "@/data/site-data";
-import { fetchWithTimeout } from "@/lib/api";
+import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
+import { useProductsList } from "@/hooks/use-products";
 import { useCart } from "@/cart";
+import type { Product } from "@/types";
 
 const SIZE_FILTERS = ["ALL", "13.3", "13.6", "14.2", "15.3", "15.4", "16"];
 
-export default function ProductsScreen() {
+export default function ProductsScreen({ initialProducts }: { initialProducts?: Product[] }) {
   const { addToCart } = useCart();
   const BRAND = useBrand();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { products, loading, error, refetch } = useProductsList(initialProducts);
   const [sizeFilter, setSizeFilter] = useState("ALL");
   const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("default");
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    fetchWithTimeout<{ data: { products?: any[] } | any[] }>("/public/products", { cache: "no-store" }, 12000)
-      .then((res) => {
-        if (!active) return;
-        const raw = Array.isArray(res?.data) ? res.data : res?.data?.products;
-        const list = Array.isArray(raw) ? raw.map((p, idx) => mapApiProduct(p, idx)) : [];
-        setProducts(list);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load products");
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [reloadKey]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -52,7 +30,6 @@ export default function ProductsScreen() {
     });
     if (sortBy === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
     if (sortBy === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
-    if (sortBy === "name-asc") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
   }, [products, sizeFilter, query, sortBy]);
 
@@ -124,7 +101,6 @@ export default function ProductsScreen() {
               <option value="default">Sort: Default</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
-              <option value="name-asc">Name: A to Z</option>
             </select>
           </div>
         </div>
@@ -147,7 +123,7 @@ export default function ProductsScreen() {
             <p className="text-muted-foreground mb-5">{error}</p>
             <button
               type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
+              onClick={refetch}
               className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
             >
               Retry
@@ -159,7 +135,7 @@ export default function ProductsScreen() {
               Standard sizes don&apos;t fit your screen? No problem! We specialize in precision custom cuts.
             </p>
             <Link
-              to="/contact"
+              href="/contact"
               className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 transition-colors"
             >
               Send Sizing Inquiry
@@ -169,12 +145,12 @@ export default function ProductsScreen() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {paged.map((product) => (
               <article key={product.id} className="group rounded-2xl border border-border bg-white overflow-hidden hover:shadow-stripe-xl transition-shadow">
-                <Link to={`/products/${product.slug}`} className="block relative aspect-[4/3] bg-muted">
+                <Link href={`/products/${product.slug}`} className="block relative aspect-[4/3] bg-muted">
                   <img src={product.image} alt={product.name} className="absolute inset-0 h-full w-full object-contain p-4 group-hover:scale-[1.02] transition-transform duration-300" loading="lazy" />
                   {product.ribbon && <span className="absolute top-3 left-3 rounded-full bg-white/95 border border-border px-3 py-1 text-[11px] font-medium text-foreground">{product.ribbon}</span>}
                 </Link>
                 <div className="p-5">
-                  <Link to={`/products/${product.slug}`} className="block">
+                  <Link href={`/products/${product.slug}`} className="block">
                     <h3 className="text-sm font-semibold text-foreground line-clamp-2 min-h-[40px] hover:text-primary transition-colors">{product.name}</h3>
                   </Link>
                   <p className="mt-2 text-xs text-muted-foreground line-clamp-2 min-h-[32px]">{product.subtitle}</p>
