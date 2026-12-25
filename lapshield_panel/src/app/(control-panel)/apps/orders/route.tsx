@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Eye, Filter, RefreshCw, Search, ShoppingBag, X } from 'lucide-react';
+import { Download, Eye, Filter, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -131,15 +131,6 @@ export default function OrdersRoute() {
                 })}
               </select>
             </div>
-            {(search || statusFilter !== 'all') && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex h-[34px] items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-semibold text-blue-200 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                <X size={12} /> Clear
-              </button>
-            )}
           </div>
         }
       />
@@ -162,7 +153,7 @@ export default function OrdersRoute() {
             <tr>
               <SortableHeader
                 label="Order"
-                field="created_at"
+                field="order_code"
                 sortBy={sortBy}
                 onSort={(next) => {
                   setSortBy(next);
@@ -179,10 +170,28 @@ export default function OrdersRoute() {
                   setPage(1);
                 }}
               />
-              <th className="px-4 py-3.5">Items &amp; State</th>
+              <SortableHeader
+                label="Email"
+                field="customer.email"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <th className="px-4 py-3">Items &amp; State</th>
               <SortableHeader
                 label="Total"
                 field="total"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <SortableHeader
+                label="Date"
+                field="created_at"
                 sortBy={sortBy}
                 onSort={(next) => {
                   setSortBy(next);
@@ -207,15 +216,15 @@ export default function OrdersRoute() {
                   setPage(1);
                 }}
               />
-              <th className="px-5 py-3.5 text-right">Actions</th>
+              <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {isLoading ? (
-              <TableSkeletonRows columns={7} rows={8} />
+              <TableSkeletonRows columns={9} rows={8} />
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={9}>
                   <EmptyState
                     title="No orders found"
                     description={
@@ -242,43 +251,75 @@ export default function OrdersRoute() {
                     onClick={() => setSelected(order)}
                     className="hover:bg-blue-50/40 transition-colors cursor-pointer"
                   >
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <p className="font-mono text-xs font-bold text-primary">{order.order_code}</p>
+                    <td className="px-5 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold text-primary">
+                          {order.order_code}
+                        </span>
                         <CopyButton value={order.order_code} label="order code" iconOnly />
                       </div>
-                      <DateText value={order.created_at} showTime className="block text-xs" />
                     </td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-foreground">{order.customer.name}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{order.customer.phone}</p>
-                      {order.customer.email && (
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <p className="text-xs text-muted-foreground truncate max-w-[180px]">{order.customer.email}</p>
-                          <CopyButton value={order.customer.email} label="email" iconOnly className="h-5 w-5 shrink-0" />
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <p className="text-xs font-semibold text-foreground leading-tight">
+                        {order.customer.name}
+                      </p>
+                      <div
+                        className="mt-0.5 inline-flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span className="text-[11px] text-muted-foreground font-mono">
+                          {order.customer.phone}
+                        </span>
+                        {order.customer.phone && (
+                          <CopyButton
+                            value={order.customer.phone}
+                            label="phone"
+                            iconOnly
+                            className="h-4 w-4"
+                          />
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      {order.customer.email ? (
+                        <div className="inline-flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs text-muted-foreground truncate max-w-[190px]">
+                            {order.customer.email}
+                          </span>
+                          <CopyButton
+                            value={order.customer.email}
+                            label="email"
+                            iconOnly
+                            className="h-5 w-5 shrink-0"
+                          />
                         </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
                       <span className="font-medium text-foreground">{units} unit(s)</span> ·{' '}
                       {order.shipping_address.state}
                     </td>
-                    <td className="px-4 py-3.5 font-semibold text-foreground">
+                    <td className="px-4 py-2.5 text-xs font-semibold text-foreground whitespace-nowrap">
                       ₹{Number(order.total).toFixed(2)}
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <DateText value={order.created_at} showTime inline />
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <StatusBadge
                         label={order.payment?.status === 'verified' ? 'Verified' : 'Pending'}
                         tone={order.payment?.status === 'verified' ? 'success' : 'warning'}
                       />
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <StatusBadge
                         label={order.status.replace('_', ' ')}
                         tone={STATUS_TONE[order.status]}
                       />
                     </td>
-                    <td className="px-5 py-3.5 text-right">
+                    <td className="px-5 py-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={(e) => {

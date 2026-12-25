@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
-  X,
   Filter,
   Mail,
   MessageCircle,
@@ -192,15 +191,6 @@ export default function LeadsRoute() {
                 <option value="closed">Closed</option>
               </select>
             </div>
-            {(search || statusFilter !== 'all') && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex h-[34px] items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-semibold text-blue-200 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                <X size={12} /> Clear
-              </button>
-            )}
           </div>
         }
         actions={

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Filter, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
+import { Filter, Pencil, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -315,15 +315,6 @@ export default function UsersRoute() {
                 <option value="0">Inactive</option>
               </select>
             </div>
-            {activeFilters > 0 && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex h-[34px] items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-semibold text-blue-200 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                <X size={12} /> Clear
-              </button>
-            )}
           </div>
         }
       />

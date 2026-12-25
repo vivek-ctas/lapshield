@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -153,15 +153,6 @@ export default function ProductsRoute() {
                 <option value="0">Drafts</option>
               </select>
             </div>
-            {(search || statusFilter !== 'all') && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex h-[34px] items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-semibold text-blue-200 hover:bg-white/20 hover:text-white transition-colors"
-              >
-                <X size={12} /> Clear
-              </button>
-            )}
           </div>
         }
       />

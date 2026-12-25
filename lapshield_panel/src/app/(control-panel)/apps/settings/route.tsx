@@ -38,8 +38,23 @@ export default function SettingsRoute() {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const sanitizeBrand = (brand: any) => {
+      const { _id, id, ...rest } = brand || {};
+      return {
+        ...rest,
+        social_links: Array.isArray(rest.social_links)
+          ? rest.social_links.map((link: any) => ({
+              name: String(link?.name ?? ''),
+              href: String(link?.href ?? ''),
+            }))
+          : [],
+      };
+    };
+
+    const brandPayload = sanitizeBrand(form.brand);
+
     const payloadBySection: Record<SectionSaveKey, Record<string, any>> = {
-      brand: { brand: form.brand },
+      brand: { brand: brandPayload },
       shipping: {
         shipping: {
           free_shipping_min_items: Number(form.shipping.free_shipping_min_items),
@@ -53,7 +68,7 @@ export default function SettingsRoute() {
         orders: { unpaid_expiry_hours: Number(form.orders?.unpaid_expiry_hours || 0) },
       },
       all: {
-        brand: form.brand,
+        brand: brandPayload,
         shipping: {
           free_shipping_min_items: Number(form.shipping.free_shipping_min_items),
           shipping_fee: Number(form.shipping.shipping_fee),

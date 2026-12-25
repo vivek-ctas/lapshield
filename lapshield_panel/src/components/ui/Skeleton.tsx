@@ -121,3 +121,50 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
     </div>
   );
 }
+
+/** Reusable chart/panel skeleton using the shared Skeleton primitive. */
+export function ChartSkeleton({ height = 'h-64' }: { height?: string }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading chart"
+      className="rounded-2xl border border-border bg-white p-5 space-y-4"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton variant="text" className="h-4 w-36" />
+          <Skeleton variant="text" className="h-3 w-48" />
+        </div>
+        <Skeleton variant="card" className="h-8 w-24 rounded-lg" />
+      </div>
+      <Skeleton variant="card" className={clsx('w-full rounded-xl', height)} />
+    </div>
+  );
+}
+
+/** Reusable snapshot list card skeleton. */
+export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading list"
+      className="rounded-2xl border border-border bg-white p-5 space-y-4"
+    >
+      <div className="flex items-center justify-between">
+        <Skeleton variant="text" className="h-4 w-32" />
+        <Skeleton variant="text" className="h-3 w-14" />
+      </div>
+      <div className="space-y-3">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center justify-between gap-3 border-b border-border/60 pb-2.5 last:border-0 last:pb-0">
+            <div className="space-y-1.5 flex-1">
+              <Skeleton variant="text" className="h-3.5 w-3/5" />
+              <Skeleton variant="text" className="h-3 w-2/5" />
+            </div>
+            <Skeleton variant="text" className="h-4 w-16" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Edit2, Layers, Plus, Star, Trash2, Upload } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BarChart3,
+  Image as ImageIcon,
+  Layers,
+  ListOrdered,
+  MessageSquareQuote,
+  Pencil,
+  Plus,
+  ShieldCheck,
+  Star,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   Alert,
   Button,
@@ -27,6 +41,14 @@ interface FieldDef {
   defaultValue: any;
   required?: boolean;
 }
+
+const SECTION_ICONS: Record<SectionKey, React.ReactNode> = {
+  home_gallery: <ImageIcon size={14} />,
+  pillars: <ShieldCheck size={14} />,
+  install_steps: <ListOrdered size={14} />,
+  reviews: <MessageSquareQuote size={14} />,
+  stats: <BarChart3 size={14} />,
+};
 
 const SECTION_CONFIG: Record<SectionKey, { label: string; fields: FieldDef[] }> = {
   home_gallery: {
@@ -239,15 +261,17 @@ export default function ContentRoute() {
         filters={
           <div className="w-full flex items-center justify-between gap-3">
             <Tabs
+              variant="dark"
               label="Site content sections"
               value={activeKey}
               onChange={(id) => setActiveKey(id as SectionKey)}
               tabs={(Object.keys(SECTION_CONFIG) as SectionKey[]).map((key) => ({
                 id: key,
                 label: SECTION_CONFIG[key].label,
+                icon: SECTION_ICONS[key],
               }))}
             />
-            <span className="hidden sm:inline text-xs text-slate-300 shrink-0">
+            <span className="hidden sm:inline rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-200 shrink-0">
               {items.length} item(s)
             </span>
           </div>
@@ -359,8 +383,9 @@ export default function ContentRoute() {
                     type="button"
                     onClick={() => handleMove(idx, -1)}
                     disabled={idx === 0 || saving}
-                    className="rounded-lg p-1 text-muted-foreground hover:bg-white hover:text-foreground disabled:opacity-30"
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
                     title="Move up"
+                    aria-label="Move item up"
                   >
                     <ArrowUp size={13} />
                   </button>
@@ -368,8 +393,9 @@ export default function ContentRoute() {
                     type="button"
                     onClick={() => handleMove(idx, 1)}
                     disabled={idx === items.length - 1 || saving}
-                    className="rounded-lg p-1 text-muted-foreground hover:bg-white hover:text-foreground disabled:opacity-30"
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
                     title="Move down"
+                    aria-label="Move item down"
                   >
                     <ArrowDown size={13} />
                   </button>
@@ -378,17 +404,20 @@ export default function ContentRoute() {
                   <button
                     type="button"
                     onClick={() => openEditDrawer(idx)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary"
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
+                    title="Edit item"
+                    aria-label="Edit item"
                   >
-                    <Edit2 size={12} /> Edit
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteIndex(idx)}
-                    className="rounded-lg border border-border bg-white p-1 text-muted-foreground hover:border-red-200 hover:bg-red-50 hover:text-destructive"
-                    title="Delete"
+                    className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-destructive transition-colors hover:bg-red-50"
+                    title="Delete item"
+                    aria-label="Delete item"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </div>
