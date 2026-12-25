@@ -9,8 +9,8 @@ export const sendOtp = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const verifyOtp = catchAsync(async (req: Request, res: Response) => {
-  const { email, otp } = req.body;
-  const result = await authService.verifyOtpAndLogin(email, otp);
+  const { email, otp, challengeId } = req.body;
+  const result = await authService.verifyOtpAndLogin(email, otp, challengeId);
   res.status(result.status).json(result);
 });
 

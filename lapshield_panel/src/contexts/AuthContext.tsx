@@ -32,8 +32,8 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   hasRight: (right?: string) => boolean;
-  sendOtp: (email: string) => Promise<{ message: string; cooldownSeconds?: number }>;
-  verifyOtp: (email: string, otp: string) => Promise<void>;
+  sendOtp: (email: string) => Promise<{ message: string; cooldownSeconds?: number; challengeId?: string }>;
+  verifyOtp: (email: string, otp: string, challengeId: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
 }
@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sendOtp = async (email: string) => {
     const res = await apiFetch<{
       message: string;
-      data?: { cooldownSeconds?: number };
+      data?: { cooldownSeconds?: number; challengeId?: string };
     }>('/auth/send-otp', {
       method: 'POST',
       skipAuth: true,
@@ -84,10 +84,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {
       message: res.message || 'OTP sent successfully to your registered email.',
       cooldownSeconds: res.data?.cooldownSeconds,
+      challengeId: res.data?.challengeId,
     };
   };
 
-  const verifyOtp = async (email: string, otp: string) => {
+  const verifyOtp = async (email: string, otp: string, challengeId: string) => {
     const res = await apiFetch<{
       data: {
         user: PanelUser;
@@ -96,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }>('/auth/verify-otp', {
       method: 'POST',
       skipAuth: true,
-      body: JSON.stringify({ email, otp }),
+      body: JSON.stringify({ email, otp, challengeId }),
     });
     const { access_token, refresh_token } = res.data.tokens;
     if (!access_token || !refresh_token) {

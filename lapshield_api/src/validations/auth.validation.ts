@@ -10,6 +10,7 @@ export const verifyOtp = {
   body: Joi.object().keys({
     email: Joi.string().required().email(),
     otp: Joi.string().length(6).required(),
+    challengeId: Joi.string().trim().max(200),
   }),
 };
 

@@ -58,18 +58,21 @@ export const sendOtpEmail = async (to: string, otp: string): Promise<EmailDelive
   const subject = `Your ${DEFAULT_APP_NAME} verification code`;
   const html = renderOtpEmail({
     otp,
-    expiryMinutes: 5,
+    expiryMinutes: 10,
     appName: DEFAULT_APP_NAME,
     supportEmail: DEFAULT_SUPPORT_EMAIL,
   });
 
+  // Never log OTP secrets. In non-production test runs we allow a console "delivery"
+  // without exposing the code; real environments must use SMTP.
   if (isTestEnv()) {
-    consoleLog(to, `OTP for ${to}: ${otp}`);
+    logger.info(`[EMAIL-TEST] OTP email would be sent to ${to}`);
     return { delivered: 'console' };
   }
+
   if (!isSmtpConfigured()) {
-    consoleLog(to, `OTP for ${to}: ${otp}`);
-    return { delivered: 'console' };
+    logger.error(`SMTP is not configured. Cannot send OTP email to ${to}.`);
+    return { delivered: 'failed' };
   }
 
   try {
@@ -77,10 +80,6 @@ export const sendOtpEmail = async (to: string, otp: string): Promise<EmailDelive
     return { delivered: 'email' };
   } catch (error: any) {
     logger.error(`Failed to send OTP email to ${to}: ${error.message}`);
-    if (config.env !== 'production') {
-      consoleLog(to, `OTP for ${to}: ${otp}`);
-      return { delivered: 'console' };
-    }
     return { delivered: 'failed' };
   }
 };

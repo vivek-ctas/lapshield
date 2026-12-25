@@ -7,7 +7,7 @@ import { AuthShowcase } from '@/components/auth/AuthShowcase';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_LENGTH = 6;
-const DEFAULT_COOLDOWN_SECONDS = 30;
+const DEFAULT_COOLDOWN_SECONDS = 60;
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [challengeId, setChallengeId] = useState('');
   const [cooldown, setCooldown] = useState<{ email: string; until: number } | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +28,7 @@ export default function LoginPage() {
   const [emailSubmitted, setEmailSubmitted] = useState(false);
   const [otpTouched, setOtpTouched] = useState(false);
   const [otpSubmitted, setOtpSubmitted] = useState(false);
+  const [attemptsExceeded, setAttemptsExceeded] = useState(false);
 
   const trimmedEmail = email.trim();
   const normalizedEmail = trimmedEmail.toLowerCase();
@@ -80,6 +82,8 @@ export default function LoginPage() {
       setOtp('');
       setOtpTouched(false);
       setOtpSubmitted(false);
+      setAttemptsExceeded(false);
+      setChallengeId(res.challengeId || '');
       setInfo(res.message || (isResend ? `New OTP sent to ${trimmed}` : `OTP sent to ${trimmed}`));
       startCooldown(res.cooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS, trimmed);
       return true;
@@ -111,12 +115,29 @@ export default function LoginPage() {
       setError(otpValidationError);
       return;
     }
+    if (!challengeId) {
+      setError('OTP session is missing. Please resend OTP.');
+      return;
+    }
+    if (attemptsExceeded) {
+      setError('Too many invalid attempts. Please resend OTP to continue.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
-      await verifyOtp(trimmedEmail, otp);
+      await verifyOtp(trimmedEmail, otp, challengeId);
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Invalid or expired code.'));
+      const msg = errorMessage(err, 'Invalid or expired code.');
+      const isMaxAttempts =
+        /too many invalid attempts|maximum attempts|too many attempts/i.test(msg);
+      if (isMaxAttempts) {
+        setAttemptsExceeded(true);
+        setChallengeId('');
+        setError('Too many invalid attempts. This OTP is no longer valid. Please resend OTP.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -225,18 +246,25 @@ export default function LoginPage() {
                     </FormField>
                     <div className="flex items-center justify-between text-[11px] text-slate-400">
                       <span>Sent to {trimmedEmail}</span>
-                      <span>Expires in 5 min</span>
+                      <span>Expires in 10 min</span>
                     </div>
                   </div>
 
                   <Button
                     type="submit"
                     loading={submitting}
+                    disabled={attemptsExceeded}
                     size="lg"
                     className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold uppercase tracking-wide rounded-xl"
                   >
                     Verify &amp; Login
                   </Button>
+
+                  {attemptsExceeded && (
+                    <p className="text-xs text-amber-300 text-center -mt-1">
+                      This code was locked after too many invalid attempts. Resend OTP to get a new code.
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <button
@@ -245,6 +273,9 @@ export default function LoginPage() {
                       onClick={() => {
                         setOtpTouched(false);
                         setOtpSubmitted(false);
+                        setAttemptsExceeded(false);
+                        setChallengeId('');
+                        setError('');
                         void requestOtp(trimmedEmail, true);
                       }}
                       className="rounded-xl border border-slate-700/80 bg-[#091120] px-3 py-2.5 text-xs font-medium text-slate-300 hover:border-blue-500/50 hover:text-white disabled:opacity-50 transition-colors"
@@ -259,6 +290,8 @@ export default function LoginPage() {
                         setOtp('');
                         setError('');
                         setInfo('');
+                        setChallengeId('');
+                        setAttemptsExceeded(false);
                         setEmailTouched(false);
                         setEmailSubmitted(false);
                         setOtpTouched(false);
