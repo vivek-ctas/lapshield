@@ -1,16 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchBlogPostBySlug, fetchBlogPosts } from '@/services/blog.service';
 import type { BlogPost } from '@/types';
 
 export function useBlogList(initialPosts?: BlogPost[]) {
   const [posts, setPosts] = useState<BlogPost[]>(initialPosts ?? []);
-  const [loading, setLoading] = useState(!initialPosts);
+  const [loading, setLoading] = useState(initialPosts === undefined);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const skipInitial = useRef(initialPosts !== undefined);
 
   useEffect(() => {
+    if (skipInitial.current && reloadKey === 0) return;
     let active = true;
     setLoading(true);
     setError(null);
@@ -34,11 +36,13 @@ export function useBlogList(initialPosts?: BlogPost[]) {
 
 export function useBlogPostDetail(slug: string, initialPost?: BlogPost | null) {
   const [post, setPost] = useState<BlogPost | null>(initialPost ?? null);
-  const [loading, setLoading] = useState(!initialPost);
+  const [loading, setLoading] = useState(initialPost === undefined);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const skipInitial = useRef(initialPost !== undefined);
 
   useEffect(() => {
+    if (skipInitial.current && reloadKey === 0) return;
     let active = true;
     setLoading(true);
     setError(null);

@@ -1,16 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProductBySlug, fetchProducts } from '@/services/products.service';
 import type { Product } from '@/types';
 
 export function useProductsList(initialProducts?: Product[]) {
   const [products, setProducts] = useState<Product[]>(initialProducts ?? []);
-  const [loading, setLoading] = useState(!initialProducts);
+  const [loading, setLoading] = useState(initialProducts === undefined);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const skipInitial = useRef(initialProducts !== undefined);
 
   useEffect(() => {
+    if (skipInitial.current && reloadKey === 0) return;
     let active = true;
     setLoading(true);
     setError(null);
@@ -35,20 +37,28 @@ export function useProductsList(initialProducts?: Product[]) {
 export function useProductDetail(slug: string, initialProduct?: Product | null) {
   const [product, setProduct] = useState<Product | null>(initialProduct ?? null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(!initialProduct);
+  const [loading, setLoading] = useState(initialProduct === undefined);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const skipInitial = useRef(initialProduct !== undefined);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
+    const isInitial = skipInitial.current && reloadKey === 0;
+    // When SSR provided the product, refresh related products in background
+    // without flashing the main product skeleton.
+    if (!isInitial) {
+      setLoading(true);
+      setError(null);
+    }
     Promise.all([fetchProductBySlug(slug), fetchProducts()]).then(
       ([detailRes, listRes]) => {
         if (!active) return;
         if (detailRes.error && !detailRes.product) {
-          setProduct(null);
-          setError(detailRes.error);
+          if (!isInitial) {
+            setProduct(null);
+            setError(detailRes.error);
+          }
         } else {
           setProduct(detailRes.product);
         }
