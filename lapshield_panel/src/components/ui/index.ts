@@ -17,3 +17,4 @@ export { Switch } from './Switch';
 export { DrawerSection } from './DrawerSection';
 export { DetailGrid, type DetailItem } from './DetailGrid';
 export { SortableHeader } from './SortableHeader';
+export { DateText } from './DateText';

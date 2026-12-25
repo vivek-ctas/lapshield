@@ -3,6 +3,7 @@ import { Upload, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Drawer, FormField, Switch, inputClass } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
+import { clsx } from 'clsx';
 import {
   createProduct,
   updateProduct,
@@ -10,6 +11,16 @@ import {
   type AdminProduct,
   type ProductImage,
 } from '../api/products.api';
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
 
 export function ProductDrawer({
   open,
@@ -38,6 +49,8 @@ export function ProductDrawer({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (product) {
@@ -67,7 +80,19 @@ export function ProductDrawer({
     }
     setImageUrlInput('');
     setError('');
+    setTouched({});
+    setSubmitted(false);
   }, [product, open]);
+
+  const nameTrim = name.trim();
+  const slugTrim = slug.trim();
+  const sizeTrim = size.trim();
+  const priceNum = Number(price);
+  const priceError = price === '' || Number.isNaN(priceNum) ? 'Price is required.' : priceNum < 0 ? 'Price cannot be negative.' : '';
+  const nameError = !nameTrim ? 'Product name is required.' : nameTrim.length < 2 ? 'Name must be at least 2 characters.' : '';
+  const sizeError = !sizeTrim ? 'Screen size is required.' : '';
+  const slugError = slugTrim && !SLUG_RE.test(slugTrim) ? 'Slug can contain lowercase letters, numbers, and hyphens only.' : '';
+  const show = (key: string) => submitted || !!touched[key];
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,16 +119,18 @@ export function ProductDrawer({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setError('');
+    if (nameError || priceError || sizeError || slugError) return;
     setSaving(true);
     try {
       const payload: Partial<AdminProduct> = {
-        name: name.trim(),
-        ...(slug.trim() ? { slug: slug.trim() } : {}),
+        name: nameTrim,
+        ...(slugTrim ? { slug: slugTrim } : {}),
         subtitle: subtitle.trim(),
         ribbon: ribbon.trim(),
-        price: Number(price),
-        size: size.trim(),
+        price: priceNum,
+        size: sizeTrim,
         product_type: productType.trim(),
         full_html: fullHtml,
         is_available: isAvailable,
@@ -137,25 +164,48 @@ export function ProductDrawer({
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="product-form" loading={saving}>
+          <Button type="submit" form="product-form" loading={saving} disabled={saving}>
             {product ? 'Save Changes' : 'Create Product'}
           </Button>
         </>
       }
     >
-      <form id="product-form" onSubmit={handleSubmit} className="space-y-4">
+      <form id="product-form" noValidate onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error" message={error} />}
 
-        <FormField label="Product Name" required>
-          <input value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} placeholder="e.g. MacBook Pro 14.2 Inch Privacy Screen Guard" />
+        <FormField label="Product Name" required error={show('name') ? nameError : undefined}>
+          <input
+            value={name}
+            onChange={(e) => { setName(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+            aria-invalid={show('name') && !!nameError}
+            className={controlClass(show('name') && !!nameError)}
+            placeholder="e.g. MacBook Pro 14.2 Inch Privacy Screen Guard"
+          />
         </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Price (₹)" required>
-            <input type="number" min="0" step="1" value={price} onChange={(e) => setPrice(e.target.value)} required className={inputClass} />
+          <FormField label="Price (₹)" required error={show('price') ? priceError : undefined}>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={price}
+              onChange={(e) => { setPrice(e.target.value); if (error) setError(''); }}
+              onBlur={() => setTouched((t) => ({ ...t, price: true }))}
+              aria-invalid={show('price') && !!priceError}
+              className={controlClass(show('price') && !!priceError)}
+            />
           </FormField>
-          <FormField label="Screen Size (inches)" required>
-            <input value={size} onChange={(e) => setSize(e.target.value)} required className={inputClass} placeholder="14.2" />
+          <FormField label="Screen Size (inches)" required error={show('size') ? sizeError : undefined}>
+            <input
+              value={size}
+              onChange={(e) => { setSize(e.target.value); if (error) setError(''); }}
+              onBlur={() => setTouched((t) => ({ ...t, size: true }))}
+              aria-invalid={show('size') && !!sizeError}
+              className={controlClass(show('size') && !!sizeError)}
+              placeholder="14.2"
+            />
           </FormField>
         </div>
 
@@ -180,8 +230,16 @@ export function ProductDrawer({
         <FormField
           label="URL Slug"
           hint={product ? 'Changing a published slug will break existing product links.' : 'Leave blank to auto-generate from product name.'}
+          error={show('slug') ? slugError : undefined}
         >
-          <input value={slug} onChange={(e) => setSlug(e.target.value)} className={`${inputClass} font-mono text-xs`} placeholder="auto-generated-from-name" />
+          <input
+            value={slug}
+            onChange={(e) => { setSlug(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+            aria-invalid={show('slug') && !!slugError}
+            className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+            placeholder="auto-generated-from-name"
+          />
         </FormField>
 
         <div className="space-y-2">
@@ -199,7 +257,7 @@ export function ProductDrawer({
                 placeholder="Or paste image URL..."
                 className={`${inputClass} py-2 text-xs`}
               />
-              <Button variant="outline" size="sm" onClick={handleAddImageUrl}>
+              <Button type="button" variant="outline" size="sm" onClick={handleAddImageUrl}>
                 <Plus size={14} /> Add
               </Button>
             </div>

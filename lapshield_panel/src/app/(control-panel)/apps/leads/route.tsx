@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
-  ArrowUpDown,
   X,
-  Eye,
   Filter,
   Mail,
   MessageCircle,
@@ -18,6 +16,7 @@ import {
   Button,
   ConfirmDialog,
   CopyButton,
+  DateText,
   DetailGrid,
   Drawer,
   DrawerSection,
@@ -32,7 +31,7 @@ import {
 } from '@/components/ui';
 import { apiFetch } from '@/utils/apiFetch';
 import { useToast } from '@/contexts/ToastContext';
-import { formatDate } from '@/lib/dateTime';
+import { formatDateTime } from '@/lib/dateTime';
 
 type LeadStatus = 'new' | 'contacted' | 'closed';
 
@@ -79,6 +78,7 @@ export default function LeadsRoute() {
     ],
     queryFn: async () => {
       const qs = new URLSearchParams();
+      if (debouncedQ) qs.set('q', debouncedQ);
       if (statusFilter !== 'all') qs.set('status', statusFilter);
       qs.set('page', String(page));
       qs.set('limit', String(limit));
@@ -146,25 +146,10 @@ export default function LeadsRoute() {
   }
 
   function handleRefresh() {
+    const alreadyClear = !search && statusFilter === 'all' && page === 1;
     clearFilters();
+    if (alreadyClear) void refetch();
   }
-
-  const leadsSorted = leads.sort((a, b) => {
-    const [aField, aDir] = String(sortBy).split(':');
-    const [bField, bDir] = String(sortBy).split(':');
-    if (aField === bField) return 0;
-    let aVal: any = a[aField as keyof AdminLead];
-    let bVal: any = b[bField as keyof AdminLead];
-    // Simple comparison for date/status
-    if (aField === 'created_at') {
-      aVal = new Date(aVal).getTime();
-      bVal = new Date(bVal).getTime();
-    }
-    if (typeof aVal === 'number' && typeof bVal === 'number') {
-      return aDir === 'desc' ? aVal - bVal : bVal - aVal;
-    }
-    return 0;
-  });
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4">
@@ -173,23 +158,24 @@ export default function LeadsRoute() {
         title="Enquiries"
         subtitle="Custom sizing and enterprise bulk order enquiries from the website"
         searchControl={
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
             <input
               type="text"
+              aria-label="Search enquiries"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
               placeholder="Search name, email, message..."
-              className="w-full rounded-xl border border-white/20 bg-white/10 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-300/80 outline-none focus:bg-white/15 focus:border-blue-400 transition-colors sm:h-[38px] sm:text-xs"
+              className="h-10 w-full rounded-xl border border-white/20 bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-slate-300/80 outline-none focus:bg-white/15 focus:border-blue-400 transition-colors sm:h-[38px] sm:text-xs"
             />
           </div>
         }
         filters={
-          <div className="flex flex-col gap-2">
-            <div className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
               <Filter size={13} className="text-blue-300" />
               <select
                 aria-label="Filter by enquiry status"
@@ -232,11 +218,10 @@ export default function LeadsRoute() {
 
       {error && <Alert tone="error" message={(error as Error).message} />}
 
-      {/* Email column is sortable; Status column is not sortable (plain <th>) */}
       <TableShell
-        page={data?.page}
-        totalPages={data?.total_pages}
-        totalResults={data?.total_results}
+        page={isLoading ? undefined : data?.page}
+        totalPages={isLoading ? undefined : data?.total_pages}
+        totalResults={isLoading ? undefined : data?.total_results}
         limit={limit}
         onLimitChange={(nextLimit) => {
           setLimit(nextLimit);
@@ -245,10 +230,10 @@ export default function LeadsRoute() {
         onPageChange={setPage}
       >
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
             <tr>
               <SortableHeader
-                label="Name"
+                label="Customer"
                 field="name"
                 sortBy={sortBy}
                 onSort={(next) => {
@@ -265,91 +250,212 @@ export default function LeadsRoute() {
                   setSortBy(next);
                   setPage(1);
                 }}
-                className="px-5"
               />
-              <th className="px-4 py-3.5">Status</th>
+              <SortableHeader
+                label="Time"
+                field="created_at"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <th className="px-4 py-3.5">Message</th>
+              <SortableHeader
+                label="Status"
+                field="status"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
               <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {isLoading ? (
-              <TableSkeletonRows columns={5} rows={8} />
+              <TableSkeletonRows columns={6} rows={8} />
             ) : leads.length === 0 ? (
-              <EmptyState
-                title="No enquiries found"
-                description="Customer enquiries from the Contact page will appear here."
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSearch('');
-                      setStatusFilter('all');
-                      setPage(1);
-                    }}
-                  >
-                    Reset Filters
-                  </Button>
-                }
-              />
-            ) : leadsSorted.map((lead) => (
-              <tr
-                key={lead.id}
-                onClick={() => openLead(lead)}
-                className="hover:bg-blue-50/40 transition-colors cursor-pointer"
-              >
-                <td className="px-5 py-3.5">
-                  <p className="font-medium text-foreground">{lead.name}</p>
-                  <p className="text-xs text-muted-foreground">{lead.email}</p>
-                </td>
-                <td className="px-4 py-3.5">
-                  {lead.created_at ? formatDate(lead.created_at) : '—'}
-                </td>
-                <td className="px-4 py-3.5">
-                  <StatusBadge label={lead.status} tone={LEAD_TONE[lead.status]} />
-                </td>
-                <td className="px-5 py-3.5">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openLead(lead);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-transparent bg-transparent text-primary transition-colors hover:bg-accent hover:text-primary"
-                      title="View & update"
-                    >
-                      <Eye size={13} /> View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleting(lead);
-                      }}
-                      className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-destructive transition-colors hover:bg-red-50 disabled:opacity-40 disabled:pointer-events-none"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                    {/* Mailto redirect action for the particular email */}
-                    {lead.email && (
-                      <a
-                        href={`mailto:${lead.email}?subject=${encodeURIComponent('Re: Lapshield Screen Guard Inquiry')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-transparent bg-transparent text-primary transition-colors hover:bg-accent hover:text-primary"
-                        title="Reply to email"
-                      >
-                        <Mail size={13} /> Reply
-                      </a>
-                    )}
-                  </div>
+              <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    title="No enquiries found"
+                    description={
+                      search || statusFilter !== 'all'
+                        ? 'Try adjusting your search or status filter.'
+                        : 'Customer enquiries from the Contact page will appear here.'
+                    }
+                    action={
+                      search || statusFilter !== 'all' ? (
+                        <Button variant="outline" onClick={clearFilters}>
+                          Reset Filters
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 </td>
               </tr>
-            ))}
+            ) : (
+              leads.map((lead) => (
+                <tr
+                  key={lead.id}
+                  onClick={() => openLead(lead)}
+                  className="hover:bg-blue-50/40 transition-colors cursor-pointer"
+                >
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    <p className="font-medium text-foreground">{lead.name}</p>
+                    {lead.phone && (
+                      <p className="text-xs text-muted-foreground">{lead.phone}</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="inline-flex items-center gap-2">
+                      <span className="text-sm text-foreground">{lead.email}</span>
+                      <CopyButton value={lead.email} label="email" iconOnly />
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <DateText value={lead.created_at} showTime />
+                  </td>
+                  <td className="px-4 py-3.5 max-w-xs">
+                    <p className="text-xs text-muted-foreground line-clamp-2">
+                      {lead.message || '—'}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <StatusBadge label={lead.status} tone={LEAD_TONE[lead.status]} />
+                  </td>
+                  <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                    <div className="inline-flex items-center justify-end gap-2">
+                      {lead.email && (
+                        <a
+                          href={`mailto:${lead.email}?subject=${encodeURIComponent('Re: Lapshield Screen Guard Inquiry')}`}
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
+                          title="Reply via email"
+                          aria-label={`Reply to ${lead.email}`}
+                        >
+                          <Mail size={14} />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(lead)}
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-destructive transition-colors hover:bg-red-50"
+                        title="Delete enquiry"
+                        aria-label={`Delete enquiry from ${lead.name}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </TableShell>
+
+      <Drawer
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        title={selected ? selected.name : 'Enquiry'}
+        subtitle={selected ? `${selected.email}${selected.created_at ? ` · ${formatDateTime(selected.created_at)}` : ''}` : ''}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setSelected(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="lead-form" loading={saving} disabled={saving}>
+              Save changes
+            </Button>
+          </>
+        }
+      >
+        {selected && (
+          <form id="lead-form" onSubmit={handleSaveLead} className="space-y-4">
+            <DrawerSection title="Customer Details">
+              <DetailGrid
+                items={[
+                  { label: 'Name', value: selected.name },
+                  {
+                    label: 'Email',
+                    value: (
+                      <span className="inline-flex items-center gap-1.5">
+                        {selected.email}
+                        <CopyButton value={selected.email} label="email" iconOnly />
+                      </span>
+                    ),
+                  },
+                  { label: 'Phone', value: selected.phone || '—' },
+                  { label: 'Source', value: selected.source || 'contact-page' },
+                ]}
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selected.email && (
+                  <a
+                    href={`mailto:${selected.email}?subject=${encodeURIComponent('Re: Lapshield Screen Guard Inquiry')}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-accent"
+                  >
+                    <Mail size={13} /> Reply via Email
+                  </a>
+                )}
+                {selected.phone && (
+                  <a
+                    href={`https://wa.me/${selected.phone.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <MessageCircle size={13} /> WhatsApp
+                  </a>
+                )}
+              </div>
+            </DrawerSection>
+
+            <DrawerSection title="Enquiry Message">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                {selected.message || '—'}
+              </p>
+            </DrawerSection>
+
+            <DrawerSection title="Status & Notes">
+              <div className="space-y-3.5">
+                <FormField label="Status">
+                  <select
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as LeadStatus)}
+                    className={inputClass}
+                  >
+                    <option value="new">New</option>
+                    <option value="contacted">Contacted</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </FormField>
+                <FormField label="Admin Note">
+                  <textarea
+                    rows={3}
+                    value={editNote}
+                    onChange={(e) => setEditNote(e.target.value)}
+                    placeholder="Internal follow-up notes..."
+                    className={inputClass}
+                  />
+                </FormField>
+              </div>
+            </DrawerSection>
+          </form>
+        )}
+      </Drawer>
+
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        onConfirm={handleDelete}
+        loading={deleteLoading}
+        title="Delete enquiry?"
+        message={`Delete enquiry from ${deleting?.name || deleting?.email}?`}
+        confirmLabel="Delete"
+      />
     </div>
   );
 }

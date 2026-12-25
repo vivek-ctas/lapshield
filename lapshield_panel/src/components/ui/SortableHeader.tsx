@@ -26,7 +26,7 @@ export function SortableHeader({
         type="button"
         onClick={() => onSort(`${field}:${nextDir}`)}
         className={clsx(
-          'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide transition-colors hover:text-primary',
+          'inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide transition-colors hover:text-primary',
           isActive ? 'text-primary' : 'text-slate-600',
         )}
       >

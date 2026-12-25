@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
+import { Filter, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
 import {
   Alert,
   Button,
   ConfirmDialog,
   CopyButton,
+  DateText,
   Drawer,
   DrawerSection,
   EmptyState,
@@ -70,6 +71,7 @@ export default function UsersRoute() {
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
   const [sortBy, setSortBy] = useState('created_at:desc');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -105,11 +107,12 @@ export default function UsersRoute() {
   const showEmailError = drawerMode === 'create' && (submitted || touched.email) && !emailValid;
 
   const usersQuery = useQuery({
-    queryKey: ['admin-users', { q: debouncedQ, roleFilter, sortBy, page, limit }],
+    queryKey: ['admin-users', { q: debouncedQ, roleFilter, statusFilter, sortBy, page, limit }],
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (debouncedQ) qs.set('q', debouncedQ);
       if (roleFilter !== 'all') qs.set('role', roleFilter);
+      if (statusFilter !== 'all') qs.set('status', statusFilter);
       qs.set('sortBy', sortBy);
       qs.set('page', String(page));
       qs.set('limit', String(limit));
@@ -121,19 +124,22 @@ export default function UsersRoute() {
 
   const data = usersQuery.data;
   const users = data?.results || [];
-  const activeFilters = Number(Boolean(debouncedQ)) + Number(roleFilter !== 'all');
+  const activeFilters =
+    Number(Boolean(debouncedQ)) + Number(roleFilter !== 'all') + Number(statusFilter !== 'all');
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-users'] });
 
   const clearFilters = () => {
     setSearch('');
     setRoleFilter('all');
+    setStatusFilter('all');
     setPage(1);
   };
 
   const handleRefresh = () => {
+    const alreadyClear = !search && roleFilter === 'all' && statusFilter === 'all' && page === 1;
     clearFilters();
-    void usersQuery.refetch();
+    if (alreadyClear) void usersQuery.refetch();
   };
 
   const handleToggleStatus = async (u: AdminUser) => {
@@ -274,7 +280,8 @@ export default function UsersRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
+              <Filter size={13} className="text-blue-300" />
               <select
                 aria-label="Filter by role"
                 value={roleFilter}
@@ -290,6 +297,22 @@ export default function UsersRoute() {
                     {opt.value === 'ADMIN' ? 'Admin' : 'Staff'}
                   </option>
                 ))}
+              </select>
+            </div>
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
+              <Filter size={13} className="text-blue-300" />
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | '1' | '0');
+                  setPage(1);
+                }}
+                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
+              >
+                <option value="all">All Statuses</option>
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
               </select>
             </div>
             {activeFilters > 0 && (
@@ -317,7 +340,7 @@ export default function UsersRoute() {
         onPageChange={setPage}
       >
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
               <tr>
                 <SortableHeader
                   label="Name"
@@ -347,16 +370,33 @@ export default function UsersRoute() {
                     setPage(1);
                   }}
                 />
-                <th className="px-4 py-3.5">Status</th>
+                <SortableHeader
+                  label="Status"
+                  field="status"
+                  sortBy={sortBy}
+                  onSort={(next) => {
+                    setSortBy(next);
+                    setPage(1);
+                  }}
+                />
+                <SortableHeader
+                  label="Created"
+                  field="created_at"
+                  sortBy={sortBy}
+                  onSort={(next) => {
+                    setSortBy(next);
+                    setPage(1);
+                  }}
+                />
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {usersQuery.isLoading ? (
-                <TableSkeletonRows columns={5} rows={8} />
+                <TableSkeletonRows columns={6} rows={8} />
               ) : usersQuery.isError ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <EmptyState
                       title="Failed to load users"
                       description={errorMessage(usersQuery.error, 'Something went wrong.')}
@@ -366,7 +406,7 @@ export default function UsersRoute() {
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <EmptyState
                       title="No users found"
                       description={
@@ -429,6 +469,9 @@ export default function UsersRoute() {
                           ariaLabel={`Set ${u.name} ${u.status === 1 ? 'inactive' : 'active'}`}
                         />
                       </span>
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <DateText value={u.created_at} showTime />
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">

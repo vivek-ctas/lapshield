@@ -16,3 +16,21 @@ export function formatDate(value?: string | number | Date | null, fallback = 'â€
   if (!d) return fallback;
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
+
+/**
+ * Formats time as 24-hour `HH:MM:SS`.
+ */
+export function formatTime(value?: string | number | Date | null, fallback = ''): string {
+  const d = toValidDate(value);
+  if (!d) return fallback;
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+/**
+ * Formats a date value as 24-hour `DD/MM/YYYY, HH:MM:SS`.
+ */
+export function formatDateTime(value?: string | number | Date | null, fallback = 'â€”'): string {
+  const d = toValidDate(value);
+  if (!d) return fallback;
+  return `${formatDate(d)}, ${formatTime(d)}`;
+}

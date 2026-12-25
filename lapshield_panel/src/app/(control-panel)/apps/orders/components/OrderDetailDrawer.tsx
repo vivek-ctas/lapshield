@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
+import { formatDateTime } from '@/lib/dateTime';
 import {
   resendOrderEmail,
   transitionOrderStatus,
@@ -56,6 +57,10 @@ export function OrderDetailDrawer({
   const [adminNote, setAdminNote] = useState('');
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [payTouched, setPayTouched] = useState<Record<string, boolean>>({});
+  const [paySubmitted, setPaySubmitted] = useState(false);
+  const [shipTouched, setShipTouched] = useState<Record<string, boolean>>({});
+  const [shipSubmitted, setShipSubmitted] = useState(false);
 
   useEffect(() => {
     if (!order) return;
@@ -69,6 +74,10 @@ export function OrderDetailDrawer({
     setTrackingUrl(order.tracking?.tracking_url || '');
     setShipNote('');
     setAdminNote(order.admin_note || '');
+    setPayTouched({});
+    setPaySubmitted(false);
+    setShipTouched({});
+    setShipSubmitted(false);
   }, [order, open]);
 
   if (!order) return null;
@@ -84,14 +93,33 @@ export function OrderDetailDrawer({
     .filter(Boolean)
     .join('\n');
 
+  const paidAmountNum = Number(paidAmount);
+  const paidAmountError =
+    paidAmount === '' || Number.isNaN(paidAmountNum)
+      ? 'Paid amount is required.'
+      : paidAmountNum < 0
+        ? 'Paid amount cannot be negative.'
+        : '';
+  const amountMismatch = !paidAmountError && paidAmountNum !== Number(order.total);
+  const mismatchError = amountMismatch && !confirmMismatch ? 'Confirm the amount mismatch to continue.' : '';
+  const showPay = (k: string) => paySubmitted || !!payTouched[k];
+
+  const trackingUrlTrim = trackingUrl.trim();
+  const trackingUrlError = trackingUrlTrim && !/^https?:\/\/.+/i.test(trackingUrlTrim)
+    ? 'Enter a valid URL starting with http:// or https://'
+    : '';
+  const showShip = (k: string) => shipSubmitted || !!shipTouched[k];
+
   const handleVerifyPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPaySubmitted(true);
+    if (paidAmountError || mismatchError) return;
     setBusy(true);
     try {
       const updated = await transitionOrderStatus(order.id, {
         status: 'payment_verified',
         utr: utr.trim(),
-        paid_amount: Number(paidAmount),
+        paid_amount: paidAmountNum,
         confirm_mismatch: confirmMismatch,
         note: payNote.trim(),
       });
@@ -106,6 +134,8 @@ export function OrderDetailDrawer({
 
   const handleMarkShipped = async (e: React.FormEvent) => {
     e.preventDefault();
+    setShipSubmitted(true);
+    if (trackingUrlError) return;
     setBusy(true);
     try {
       const updated = await transitionOrderStatus(order.id, {
@@ -190,7 +220,6 @@ export function OrderDetailDrawer({
   const phoneDigits = order.customer.phone.replace(/\D/g, '');
   const waMsg = `Hi ${order.customer.name}, update on your Lapshield order ${order.order_code} (₹${order.total.toFixed(2)}): status is ${order.status.replace('_', ' ')}.`;
   const waUrl = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(waMsg)}`;
-  const amountMismatch = Number(paidAmount) !== Number(order.total);
 
   const steps: Array<{ key: OrderStatus; label: string }> = [
     { key: 'pending_payment', label: 'Order Placed' },
@@ -216,7 +245,7 @@ export function OrderDetailDrawer({
         open={open}
         onClose={onClose}
         title={order.order_code}
-        subtitle={`Placed on ${new Date(order.created_at).toLocaleString()}`}
+        subtitle={`Placed on ${formatDateTime(order.created_at)}`}
         maxWidth="max-w-2xl"
         toolbar={
           <Tabs
@@ -349,20 +378,33 @@ export function OrderDetailDrawer({
                   title="Verify UPI Payment"
                   description="Match the UPI transaction against the order code and confirm paid amount."
                 >
-                  <form onSubmit={handleVerifyPayment} className="space-y-3">
+                  <form noValidate onSubmit={handleVerifyPayment} className="space-y-3">
                     <div className="grid sm:grid-cols-2 gap-3">
                       <FormField label="UTR / Reference Number">
                         <input value={utr} onChange={(e) => setUtr(e.target.value)} className={inputClass} placeholder="e.g. 435812345678" />
                       </FormField>
-                      <FormField label="Paid Amount (₹)" required>
-                        <input type="number" step="0.01" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} required className={inputClass} />
+                      <FormField label="Paid Amount (₹)" required error={showPay('paidAmount') ? paidAmountError : undefined}>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={paidAmount}
+                          onChange={(e) => setPaidAmount(e.target.value)}
+                          onBlur={() => setPayTouched((p) => ({ ...p, paidAmount: true }))}
+                          aria-invalid={showPay('paidAmount') && !!paidAmountError}
+                          className={inputClass}
+                          placeholder="0.00"
+                        />
                       </FormField>
                     </div>
                     {amountMismatch && (
-                      <label className="flex items-center gap-2 text-xs text-amber-800 cursor-pointer">
-                        <input type="checkbox" checked={confirmMismatch} onChange={(e) => setConfirmMismatch(e.target.checked)} />
-                        Paid amount differs from order total (₹{order.total}). Confirm mismatch.
-                      </label>
+                      <div className="space-y-1">
+                        <label className="flex items-center gap-2 text-xs text-amber-800 cursor-pointer">
+                          <input type="checkbox" checked={confirmMismatch} onChange={(e) => setConfirmMismatch(e.target.checked)} />
+                          Paid amount differs from order total (₹{order.total}). Confirm mismatch.
+                        </label>
+                        {mismatchError && paySubmitted && <p className="text-xs text-destructive">{mismatchError}</p>}
+                      </div>
                     )}
                     <FormField label="Verification Note">
                       <input value={payNote} onChange={(e) => setPayNote(e.target.value)} className={inputClass} placeholder="Optional note" />
@@ -371,7 +413,7 @@ export function OrderDetailDrawer({
                       <Button type="submit" loading={busy}>
                         Verify Payment
                       </Button>
-                      <Button variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
+                      <Button type="button" variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
                         Cancel Order
                       </Button>
                     </div>
@@ -384,7 +426,7 @@ export function OrderDetailDrawer({
                   title="Mark as Shipped"
                   description="Add courier and tracking details to notify the customer."
                 >
-                  <form onSubmit={handleMarkShipped} className="space-y-3">
+                  <form noValidate onSubmit={handleMarkShipped} className="space-y-3">
                     <div className="grid sm:grid-cols-2 gap-3">
                       <FormField label="Courier">
                         <input value={courier} onChange={(e) => setCourier(e.target.value)} className={inputClass} placeholder="Delhivery / BlueDart" />
@@ -393,8 +435,16 @@ export function OrderDetailDrawer({
                         <input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} className={inputClass} placeholder="AWB / Tracking ID" />
                       </FormField>
                     </div>
-                    <FormField label="Tracking URL">
-                      <input type="url" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} className={inputClass} placeholder="https://..." />
+                    <FormField label="Tracking URL" error={showShip('trackingUrl') ? trackingUrlError : undefined}>
+                      <input
+                        type="url"
+                        value={trackingUrl}
+                        onChange={(e) => setTrackingUrl(e.target.value)}
+                        onBlur={() => setShipTouched((s) => ({ ...s, trackingUrl: true }))}
+                        aria-invalid={showShip('trackingUrl') && !!trackingUrlError}
+                        className={inputClass}
+                        placeholder="https://..."
+                      />
                     </FormField>
                     <FormField label="Shipping Note">
                       <input value={shipNote} onChange={(e) => setShipNote(e.target.value)} className={inputClass} placeholder="Optional note" />
@@ -403,7 +453,7 @@ export function OrderDetailDrawer({
                       <Button type="submit" loading={busy}>
                         Mark Shipped
                       </Button>
-                      <Button variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
+                      <Button type="button" variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
                         Cancel Order
                       </Button>
                     </div>
@@ -473,7 +523,7 @@ export function OrderDetailDrawer({
                         {h.by && <p className="text-[11px] text-muted-foreground">by {h.by}</p>}
                       </div>
                       <span className="text-muted-foreground whitespace-nowrap">
-                        {new Date(h.at).toLocaleString()}
+                        {formatDateTime(h.at)}
                       </span>
                     </div>
                   ))}

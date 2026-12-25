@@ -83,6 +83,9 @@ export default function ContentRoute() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin-content'],
@@ -98,6 +101,8 @@ export default function ContentRoute() {
   }, [data, activeKey]);
 
   const cfg = SECTION_CONFIG[activeKey];
+  const controlClass = (invalid = false) =>
+    `${inputClass} ${invalid ? 'border-destructive focus:border-destructive focus:ring-destructive/20' : 'border-input focus:border-primary focus:ring-primary/20'}`;
 
   const persistItems = async (nextItems: any[], successMsg: string) => {
     setSaving(true);
@@ -124,22 +129,56 @@ export default function ContentRoute() {
     }
     setDraft(blank);
     setEditIndex(null);
+    setTouched({});
+    setSubmitted(false);
+    setFormError('');
     setDrawerOpen(true);
   };
 
   const openEditDrawer = (idx: number) => {
     setDraft(JSON.parse(JSON.stringify(items[idx] || {})));
     setEditIndex(idx);
+    setTouched({});
+    setSubmitted(false);
+    setFormError('');
     setDrawerOpen(true);
+  };
+
+  const fieldError = (f: FieldDef): string => {
+    const val = draft[f.key];
+    if (!f.required) return '';
+    if (f.type === 'number') {
+      if (val === '' || val === null || val === undefined || Number.isNaN(Number(val))) return `${f.label} is required.`;
+      if (f.key === 'rating' && (Number(val) < 1 || Number(val) > 5)) return 'Rating must be between 1 and 5.';
+      return '';
+    }
+    const s = String(val ?? '').trim();
+    if (!s) return `${f.label} is required.`;
+    if (f.type === 'image') {
+      if (!(s.startsWith('/') || /^https?:\/\//i.test(s))) return 'Enter a valid image URL or /uploads/... path.';
+    }
+    return '';
   };
 
   const handleSaveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    setFormError('');
+    const hasError = cfg.fields.some((f) => fieldError(f));
+    if (hasError) {
+      setFormError('Please fix the highlighted fields.');
+      return;
+    }
     const next = [...items];
+    const normalized = { ...draft };
+    for (const f of cfg.fields) {
+      if (f.type === 'number') normalized[f.key] = Number(normalized[f.key]);
+      else if (typeof normalized[f.key] === 'string') normalized[f.key] = normalized[f.key].trim();
+    }
     if (editIndex === null) {
-      next.push(draft);
+      next.push(normalized);
     } else {
-      next[editIndex] = draft;
+      next[editIndex] = normalized;
     }
     try {
       await persistItems(
@@ -148,7 +187,7 @@ export default function ContentRoute() {
       );
       setDrawerOpen(false);
     } catch {
-      // error already shown in drawer
+      // error toast shown by persistItems
     }
   };
 
@@ -375,26 +414,31 @@ export default function ContentRoute() {
           </>
         }
       >
-        <form id="content-item-form" onSubmit={handleSaveDraft} className="space-y-4">
-
-          {cfg.fields.map((f) => (
-            <FormField key={f.key} label={f.label} required={f.required}>
+        <form id="content-item-form" noValidate onSubmit={handleSaveDraft} className="space-y-4">
+          {formError && <Alert tone="error" message={formError} />}
+          {cfg.fields.map((f) => {
+            const err = fieldError(f);
+            const showErr = (submitted || touched[f.key]) && !!err;
+            return (
+            <FormField key={f.key} label={f.label} required={f.required} error={showErr ? err : undefined}>
               {f.type === 'textarea' ? (
                 <textarea
                   rows={4}
-                  required={f.required}
                   value={draft[f.key] ?? ''}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                  className={inputClass}
+                  onChange={(e) => { setDraft((prev) => ({ ...prev, [f.key]: e.target.value })); if (formError) setFormError(''); }}
+                  onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                  aria-invalid={showErr || undefined}
+                  className={controlClass(showErr)}
                 />
               ) : f.type === 'image' ? (
                 <div className="space-y-2">
                   <div className="flex gap-2">
                     <input
-                      required={f.required}
                       value={draft[f.key] ?? ''}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                      className={inputClass}
+                      onChange={(e) => { setDraft((prev) => ({ ...prev, [f.key]: e.target.value })); if (formError) setFormError(''); }}
+                      onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                      aria-invalid={showErr || undefined}
+                      className={controlClass(showErr)}
                       placeholder="https://... or /uploads/..."
                     />
                     <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium hover:border-primary/40">
@@ -419,21 +463,23 @@ export default function ContentRoute() {
               ) : (
                 <input
                   type={f.type}
-                  required={f.required}
                   min={f.key === 'rating' ? 1 : undefined}
                   max={f.key === 'rating' ? 5 : undefined}
                   value={draft[f.key] ?? ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setDraft((prev) => ({
                       ...prev,
-                      [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value,
-                    }))
-                  }
-                  className={inputClass}
+                      [f.key]: f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value,
+                    }));
+                    if (formError) setFormError('');
+                  }}
+                  onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                  aria-invalid={showErr || undefined}
+                  className={controlClass(showErr)}
                 />
               )}
             </FormField>
-          ))}
+          );})}
         </form>
       </Drawer>
 

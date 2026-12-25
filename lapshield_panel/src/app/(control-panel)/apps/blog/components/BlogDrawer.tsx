@@ -5,6 +5,28 @@ import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
 import { uploadImage } from '../../products/api/products.api';
 import { createBlogPost, updateBlogPost, type AdminBlogPost } from '../api/blog.api';
+import { clsx } from 'clsx';
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
+
+function isValidImageUrl(value: string): boolean {
+  if (!value) return false;
+  if (value.startsWith('/')) return true;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 export function BlogDrawer({
   open,
@@ -29,6 +51,8 @@ export function BlogDrawer({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (post) {
@@ -51,7 +75,23 @@ export function BlogDrawer({
       setStatus(1);
     }
     setError('');
+    setTouched({});
+    setSubmitted(false);
   }, [post, open]);
+
+  const titleTrim = title.trim();
+  const slugTrim = slug.trim();
+  const excerptTrim = excerpt.trim();
+  const coverTrim = coverImage.trim();
+  const contentTrim = content.trim();
+
+  const titleError = !titleTrim ? 'Title is required.' : titleTrim.length < 2 ? 'Title must be at least 2 characters.' : '';
+  const slugError = slugTrim && !SLUG_RE.test(slugTrim) ? 'Slug can contain lowercase letters, numbers, and hyphens only.' : '';
+  const excerptError = !excerptTrim ? 'Excerpt is required.' : excerptTrim.length < 2 ? 'Excerpt must be at least 2 characters.' : '';
+  const coverError = !coverTrim ? 'Cover image is required.' : !isValidImageUrl(coverTrim) ? 'Enter a valid image URL or /uploads/... path.' : '';
+  const contentError = !contentTrim ? 'Content is required.' : '';
+
+  const show = (key: string) => submitted || !!touched[key];
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,6 +101,7 @@ export function BlogDrawer({
     try {
       const url = await uploadImage(file);
       setCoverImage(url);
+      setTouched((t) => ({ ...t, cover_image: true }));
     } catch (err: any) {
       setError(err?.message || 'Cover upload failed');
     } finally {
@@ -71,17 +112,19 @@ export function BlogDrawer({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setError('');
+    if (titleError || slugError || excerptError || coverError || contentError) return;
     setSaving(true);
     try {
       const payload: Partial<AdminBlogPost> = {
-        title: title.trim(),
-        ...(slug.trim() ? { slug: slug.trim() } : {}),
-        excerpt: excerpt.trim(),
-        cover_image: coverImage.trim(),
+        title: titleTrim,
+        ...(slugTrim ? { slug: slugTrim } : {}),
+        excerpt: excerptTrim,
+        cover_image: coverTrim,
         content,
-        author: author.trim(),
-        read_time: readTime.trim(),
+        author: author.trim() || 'Lapshield Team',
+        read_time: readTime.trim() || '2 min read',
         status,
       };
       if (post) {
@@ -89,7 +132,7 @@ export function BlogDrawer({
         toast.success('Blog post updated.');
       } else {
         await createBlogPost(payload);
-        toast.success('Blog post published.');
+        toast.success(status === 1 ? 'Blog post published.' : 'Blog post saved as draft.');
       }
       onSaved();
       onClose();
@@ -111,31 +154,60 @@ export function BlogDrawer({
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" form="blog-form" loading={saving}>
-            {post ? 'Save Changes' : 'Publish Post'}
+          <Button type="submit" form="blog-form" loading={saving} disabled={saving}>
+            {post ? 'Save Changes' : status === 1 ? 'Publish Post' : 'Save Draft'}
           </Button>
         </>
       }
     >
-      <form id="blog-form" onSubmit={handleSubmit} className="space-y-4">
+      <form id="blog-form" noValidate onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error" message={error} />}
 
-        <FormField label="Title" required>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className={inputClass} placeholder="How to Choose a Laptop Privacy Screen" />
+        <FormField label="Title" required error={show('title') ? titleError : undefined}>
+          <input
+            value={title}
+            onChange={(e) => { setTitle(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+            aria-invalid={show('title') && !!titleError}
+            className={controlClass(show('title') && !!titleError)}
+            placeholder="How to Choose a Laptop Privacy Screen"
+          />
         </FormField>
 
-        <FormField label="URL Slug" hint="Leave blank to auto-generate from title.">
-          <input value={slug} onChange={(e) => setSlug(e.target.value)} className={`${inputClass} font-mono text-xs`} placeholder="how-to-choose-privacy-screen" />
+        <FormField label="URL Slug" hint="Leave blank to auto-generate from title." error={show('slug') ? slugError : undefined}>
+          <input
+            value={slug}
+            onChange={(e) => { setSlug(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+            aria-invalid={show('slug') && !!slugError}
+            className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+            placeholder="how-to-choose-privacy-screen"
+          />
         </FormField>
 
-        <FormField label="Excerpt / Description" required>
-          <textarea value={excerpt} onChange={(e) => setExcerpt(e.target.value)} required rows={2} className={inputClass} placeholder="Short summary shown on the blog listing..." />
+        <FormField label="Excerpt / Description" required error={show('excerpt') ? excerptError : undefined}>
+          <textarea
+            value={excerpt}
+            onChange={(e) => { setExcerpt(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, excerpt: true }))}
+            aria-invalid={show('excerpt') && !!excerptError}
+            rows={2}
+            className={controlClass(show('excerpt') && !!excerptError)}
+            placeholder="Short summary shown on the blog listing..."
+          />
         </FormField>
 
-        <FormField label="Cover Image URL" required>
+        <FormField label="Cover Image URL" required error={show('cover_image') ? coverError : undefined}>
           <div className="space-y-2">
             <div className="flex gap-2">
-              <input value={coverImage} onChange={(e) => setCoverImage(e.target.value)} required className={inputClass} placeholder="https://... or /uploads/..." />
+              <input
+                value={coverImage}
+                onChange={(e) => { setCoverImage(e.target.value); if (error) setError(''); }}
+                onBlur={() => setTouched((t) => ({ ...t, cover_image: true }))}
+                aria-invalid={show('cover_image') && !!coverError}
+                className={controlClass(show('cover_image') && !!coverError)}
+                placeholder="https://... or /uploads/..."
+              />
               <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary">
                 <Upload size={14} />
                 {uploading ? '...' : 'Upload'}
@@ -148,8 +220,16 @@ export function BlogDrawer({
           </div>
         </FormField>
 
-        <FormField label="Content" required>
-          <textarea value={content} onChange={(e) => setContent(e.target.value)} required rows={8} className={inputClass} placeholder="Write the full article content..." />
+        <FormField label="Content" required error={show('content') ? contentError : undefined}>
+          <textarea
+            value={content}
+            onChange={(e) => { setContent(e.target.value); if (error) setError(''); }}
+            onBlur={() => setTouched((t) => ({ ...t, content: true }))}
+            aria-invalid={show('content') && !!contentError}
+            rows={8}
+            className={controlClass(show('content') && !!contentError)}
+            placeholder="Write the full article content..."
+          />
         </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
