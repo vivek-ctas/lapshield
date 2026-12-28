@@ -17,7 +17,20 @@ export interface AdminProduct {
   price: number;
   compare_at_price?: number | null;
   size: string;
+  screen_size?: number;
   product_type?: string;
+  is_privacy?: boolean;
+  device_type?: 'laptop' | 'tablet' | 'mobile';
+  brand?: string;
+  device_name?: string;
+  series?: string;
+  model_numbers?: string[];
+  model_years?: number[];
+  aspect_ratio?: string;
+  finish?: string;
+  search_keywords?: string[];
+  category_overrides?: string[];
+  category_ids?: string[];
   images: ProductImage[];
   is_available: boolean;
   track_stock: boolean;
@@ -32,6 +45,7 @@ export interface AdminProduct {
 export async function listProducts(params: {
   search?: string;
   status?: string;
+  needs_details?: boolean;
   sortBy?: string;
   page?: number;
   limit?: number;
@@ -39,6 +53,7 @@ export async function listProducts(params: {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
   if (params.status !== undefined && params.status !== 'all') qs.set('status', params.status);
+  if (params.needs_details) qs.set('needs_details', 'true');
   if (params.sortBy) qs.set('sortBy', params.sortBy);
   if (params.page) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
@@ -49,8 +64,87 @@ export async function listProducts(params: {
       limit: number;
       total_pages: number;
       total_results: number;
+      needsDetailsCount?: number;
     };
   }>(`/products?${qs.toString()}`);
+  return res.data;
+}
+
+export async function createBrand(input: { name: string; aliases?: string[] }) {
+  const res = await apiFetch<{ data: { brand: { id: string; name: string; slug: string } } }>(
+    '/brands',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+  return res.data.brand;
+}
+
+export interface AdminCategoryOption {
+  id: string;
+  name: string;
+  slug: string;
+  parent_id: string | null;
+  level: number;
+  status: number;
+  rule: {
+    device_type?: 'laptop' | 'tablet' | 'mobile' | null;
+    brand?: string | null;
+    privacy?: boolean | null;
+    other?: boolean;
+  };
+}
+
+export async function listAdminCategories() {
+  const res = await apiFetch<{ data: { categories: AdminCategoryOption[] } }>('/categories');
+  return res.data.categories;
+}
+
+export async function getProductOptions() {
+  const res = await apiFetch<{
+    data: {
+      device_types: string[];
+      product_types: string[];
+      aspect_ratios: string[];
+      finish_types: string[];
+      brands: Array<{ id: string; name: string; slug: string }>;
+      devices: string[];
+      series: string[];
+    };
+  }>('/meta/product-options');
+  return res.data;
+}
+
+export async function downloadProductsCsv() {
+  const { API_BASE_URL } = await import('@/utils/api');
+  const { getAccessToken } = await import('@/utils/apiFetch');
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE_URL}/products/export`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Failed to export products CSV');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'lapshield-products.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function importProductsCsv(csv: string, dryRun = true) {
+  const res = await apiFetch<{
+    message: string;
+    data: {
+      dry_run: boolean;
+      updated: number;
+      preview: Array<{ row: number; slug: string; name: string; status: string; error?: string }>;
+    };
+  }>(`/products/import?dry_run=${dryRun ? 'true' : 'false'}`, {
+    method: 'POST',
+    body: JSON.stringify({ csv }),
+  });
   return res.data;
 }
 

@@ -8,7 +8,7 @@ export default function BlogListScreen({ initialPosts }: { initialPosts?: BlogPo
   const { posts, loading, error, refetch } = useBlogList(initialPosts);
 
   return (
-    <div className="pt-28 pb-20">
+    <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide">
         <div className="max-w-3xl mx-auto text-center mb-12">
           <p className="section-label mb-3">Lapshield blog</p>

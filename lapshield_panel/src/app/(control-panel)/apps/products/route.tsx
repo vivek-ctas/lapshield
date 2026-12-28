@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Download, Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
 import {
   Alert,
   Button,
   ConfirmDialog,
+  Drawer,
   EmptyState,
   ListingHeader,
   SortableHeader,
@@ -12,12 +13,15 @@ import {
   Switch,
   TableShell,
   TableSkeletonRows,
+  inputClass,
 } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   deleteProduct,
+  downloadProductsCsv,
+  importProductsCsv,
   listProducts,
   updateProductStatus,
   type AdminProduct,
@@ -29,6 +33,7 @@ export default function ProductsRoute() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
+  const [needsDetails, setNeedsDetails] = useState(false);
   const [sortBy, setSortBy] = useState('sort_order:asc,created_at:desc');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -37,23 +42,59 @@ export default function ProductsRoute() {
   const [deleting, setDeleting] = useState<AdminProduct | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [importPreview, setImportPreview] = useState<Array<{ row: number; slug: string; name: string; status: string; error?: string }> | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['admin-products', { search: debouncedQ, statusFilter, sortBy, page, limit }],
-    queryFn: () => listProducts({ search: debouncedQ, status: statusFilter, sortBy, page, limit }),
+    queryKey: ['admin-products', { search: debouncedQ, statusFilter, needsDetails, sortBy, page, limit }],
+    queryFn: () =>
+      listProducts({ search: debouncedQ, status: statusFilter, needs_details: needsDetails, sortBy, page, limit }),
     placeholderData: keepPreviousData,
   });
 
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('all');
+    setNeedsDetails(false);
     setPage(1);
   };
 
+  const handlePreviewCsv = async () => {
+    if (!csvText.trim()) return;
+    setImporting(true);
+    try {
+      const res = await importProductsCsv(csvText, true);
+      setImportPreview(res.preview);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to preview CSV.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleApplyCsv = async () => {
+    if (!csvText.trim()) return;
+    setImporting(true);
+    try {
+      const res = await importProductsCsv(csvText, false);
+      toast.success(`Imported ${res.updated} product(s).`);
+      setImportOpen(false);
+      setCsvText('');
+      setImportPreview(null);
+      invalidate();
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to import CSV.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const handleRefresh = () => {
-    const alreadyClear = !search && statusFilter === 'all' && page === 1;
+    const alreadyClear = !search && statusFilter === 'all' && !needsDetails && page === 1;
     clearFilters();
     if (alreadyClear) void refetch();
   };
@@ -99,6 +140,19 @@ export default function ProductsRoute() {
         subtitle="Manage screen guards, pricing, availability, and publish status"
         actions={
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void downloadProductsCsv()}>
+              <Download size={14} /> Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setImportPreview(null);
+                setImportOpen(true);
+              }}
+            >
+              <Upload size={14} /> Import CSV
+            </Button>
             <button
               type="button"
               title="Refresh"
@@ -153,6 +207,25 @@ export default function ProductsRoute() {
                 <option value="0">Drafts</option>
               </select>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNeedsDetails((prev) => !prev);
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                needsDetails
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-white/20 bg-white/10 text-slate-200 hover:bg-white/20'
+              }`}
+            >
+              Needs Details
+              {data?.needsDetailsCount !== undefined && (
+                <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px] font-bold">
+                  {data.needsDetailsCount}
+                </span>
+              )}
+            </button>
           </div>
         }
       />
@@ -182,6 +255,15 @@ export default function ProductsRoute() {
                   setPage(1);
                 }}
                 className="px-5"
+              />
+              <SortableHeader
+                label="Brand / Device"
+                field="brand"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
               />
               <SortableHeader
                 label="Size / Type"
@@ -224,10 +306,10 @@ export default function ProductsRoute() {
           </thead>
           <tbody className="divide-y divide-border">
             {isLoading ? (
-              <TableSkeletonRows columns={6} rows={8} />
+              <TableSkeletonRows columns={7} rows={8} />
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <EmptyState
                     title="No products found"
                     description="Add your first screen guard or adjust your search filters."
@@ -265,6 +347,16 @@ export default function ProductsRoute() {
                         <p className="text-xs text-muted-foreground font-mono truncate">{p.slug}</p>
                       </div>
                     </div>
+                  </td>
+                  <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                    {p.brand ? (
+                      <>
+                        <span className="font-medium text-foreground">{p.brand}</span>
+                        {p.device_name ? ` · ${p.device_name}` : ''}
+                      </>
+                    ) : (
+                      <span className="text-amber-600 font-medium">Needs details</span>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">{p.size}&quot;</span> · {p.product_type || 'PRIVACY'}
@@ -334,6 +426,70 @@ export default function ProductsRoute() {
         message={`Are you sure you want to delete "${deleting?.name}"? Existing orders will keep their snapshot.`}
         confirmLabel="Delete"
       />
+
+      <Drawer
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Bulk Import Products CSV"
+        subtitle="Export CSV first, fill brand / device / model numbers, then preview & apply"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(false)}>
+              Close
+            </Button>
+            <Button variant="outline" onClick={handlePreviewCsv} loading={importing}>
+              Preview Dry-Run
+            </Button>
+            <Button
+              onClick={handleApplyCsv}
+              loading={importing}
+              disabled={!importPreview || importPreview.every((r) => r.status === 'error')}
+            >
+              Apply Import
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              file.text().then((txt) => {
+                setCsvText(txt);
+                setImportPreview(null);
+              });
+            }}
+            className="text-xs"
+          />
+          <textarea
+            rows={8}
+            value={csvText}
+            onChange={(e) => {
+              setCsvText(e.target.value);
+              setImportPreview(null);
+            }}
+            placeholder="Paste exported CSV content here..."
+            className={`${inputClass} font-mono text-xs`}
+          />
+          {importPreview && (
+            <div className="rounded-xl border border-border bg-white p-3 max-h-60 overflow-y-auto space-y-1.5 text-xs">
+              {importPreview.map((r) => (
+                <div key={r.row} className="flex items-center justify-between gap-2 border-b border-border/50 pb-1">
+                  <span className="font-mono truncate">
+                    Row {r.row}: {r.slug}
+                  </span>
+                  <span className={r.status === 'error' ? 'text-destructive font-semibold' : 'text-emerald-600 font-semibold'}>
+                    {r.error || 'Ready'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Drawer>
     </div>
   );
 }

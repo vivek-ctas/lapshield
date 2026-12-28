@@ -40,7 +40,7 @@ export default function ContactScreen() {
   };
 
   return (
-    <div className="pt-28 pb-20">
+    <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide">
         <div className="grid lg:grid-cols-2 gap-10 items-center rounded-3xl border border-border bg-muted/30 p-8 lg:p-10 mb-14">
           <div>
@@ -68,7 +68,7 @@ export default function ContactScreen() {
           </div>
         </div>
 
-        <div id="sizing-form" className="grid lg:grid-cols-5 gap-8 items-start">
+        <div id="sizing-form" className="grid lg:grid-cols-5 gap-8 items-start scroll-mt-[calc(var(--header-h)+1rem)]">
           <div className="lg:col-span-2 space-y-4">
             <div className="rounded-2xl border border-border bg-white p-6">
               <p className="section-label mb-2">Dedicated Assistance</p>

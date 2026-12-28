@@ -10,6 +10,9 @@ import { blogRouter } from './blog.route.js';
 import { orderRouter } from './order.route.js';
 import { dashboardRouter } from './dashboard.route.js';
 import { leadRouter } from './lead.route.js';
+import { categoryRouter } from './category.route.js';
+import { brandRouter } from './brand.route.js';
+import { metaRouter } from './meta.route.js';
 
 export const PUBLIC_PATHS = ['/auth', '/health', '/public'];
 
@@ -26,6 +29,9 @@ router.use('/blog', blogRouter);
 router.use('/orders', orderRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/leads', leadRouter);
+router.use('/categories', categoryRouter);
+router.use('/brands', brandRouter);
+router.use('/meta', metaRouter);
 
 router.get('/health', (_req, res) => {
   res.status(200).json({

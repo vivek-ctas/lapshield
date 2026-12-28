@@ -25,6 +25,12 @@ export async function apiFetch<T = unknown>(
 ): Promise<{ data: T | null; error: string | null }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
   try {
     const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
     const res = await fetch(url, {
@@ -53,5 +59,6 @@ export async function apiFetch<T = unknown>(
     return { data: null, error: message };
   } finally {
     clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }

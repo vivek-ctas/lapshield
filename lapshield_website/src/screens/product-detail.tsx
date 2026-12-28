@@ -29,7 +29,7 @@ export default function ProductDetailScreen({
 
   if (loading) {
     return (
-      <div className="pt-28 pb-20 container-wide animate-pulse">
+      <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20 container-wide animate-pulse">
         <div className="h-4 w-32 bg-muted rounded mb-8" />
         <div className="grid lg:grid-cols-2 gap-10 items-start">
           <div className="aspect-[4/3] rounded-3xl bg-muted" />
@@ -46,7 +46,7 @@ export default function ProductDetailScreen({
 
   if (error) {
     return (
-      <div className="pt-32 pb-20 container-wide text-center">
+      <div className="pt-[calc(var(--header-h)+2rem)] pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Unable to load product</h1>
         <p className="mt-3 text-muted-foreground">{error}</p>
         <div className="mt-6 flex items-center justify-center gap-3">
@@ -67,7 +67,7 @@ export default function ProductDetailScreen({
 
   if (!product) {
     return (
-      <div className="pt-32 pb-20 container-wide text-center">
+      <div className="pt-[calc(var(--header-h)+2rem)] pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Product not found</h1>
         <p className="mt-3 text-muted-foreground">The product you&apos;re looking for doesn&apos;t exist.</p>
         <Link href="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Back to products</Link>
@@ -82,7 +82,7 @@ export default function ProductDetailScreen({
   };
 
   return (
-    <div className="pt-28 pb-20">
+    <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide">
         <Link href="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8">
           <ArrowLeft size={16} /> Back to products

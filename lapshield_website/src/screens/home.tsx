@@ -50,7 +50,7 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
   return (
     <>
       {/* Hero */}
-      <section className="pt-32 pb-16 bg-muted/40">
+      <section className="pt-[calc(var(--header-h)+2rem)] pb-16 bg-muted/40">
         <div className="container-wide">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>

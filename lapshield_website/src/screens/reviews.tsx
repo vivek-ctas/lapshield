@@ -12,7 +12,7 @@ export default function ReviewsScreen() {
     refetch();
   }, [refetch]);
   return (
-    <div className="pt-28 pb-20">
+    <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide">
         <div className="grid lg:grid-cols-2 gap-10 items-center rounded-3xl border border-border bg-muted/30 p-8 lg:p-10 mb-14">
           <div>
@@ -57,7 +57,7 @@ export default function ReviewsScreen() {
           })}
         </div>
 
-        <div id="review-cards" className="mb-8">
+        <div id="review-cards" className="mb-8 scroll-mt-[calc(var(--header-h)+1rem)]">
           <p className="section-label mb-2">Real Feedback</p>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
             Clarity You Can <span className="text-primary">Trust</span>

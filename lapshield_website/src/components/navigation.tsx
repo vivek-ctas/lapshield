@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
+import { ChevronDown, Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/cart";
 import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
+import { fetchCategoryTree } from "@/services/categories.service";
+import type { CategoryNode } from "@/types";
+import SearchBar from "./SearchBar";
 
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Products", href: "/laptop-screen-protector" },
   { label: "Reviews", href: "/laptop-privacy-screen-reviews-or-real-customer-ratings" },
   { label: "Contact", href: "/laptop-privacy-screen-guard" },
-  { label: "Blog", href: "/blog-list" },
+  { label: "Blog", href: "/blog" },
 ];
 
 const SOCIAL_LINKS = [
@@ -60,8 +63,13 @@ const SOCIAL_LINKS = [
 
 export default function Navigation() {
   const [scrolled, setScrolled] = useState(false);
+  const [hideNavRow, setHideNavRow] = useState(false);
   const [open, setOpen] = useState(false);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [logoError, setLogoError] = useState(false);
+  const lastYRef = useRef(0);
+  const headerRef = useRef<HTMLElement>(null);
   const pathname = usePathname() || "/";
   const { cartCount, openCart } = useCart();
   const BRAND = useBrand();
@@ -70,78 +78,107 @@ export default function Navigation() {
     setLogoError(false);
   }, [BRAND.logoUrl]);
 
+  useEffect(() => {
+    fetchCategoryTree().then(({ categories: tree }) => {
+      setCategories(tree);
+    });
+  }, []);
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
-    if (pathname.startsWith(href)) return true;
-    // Keep nav highlighting when browsing canonical/alias routes.
     const aliases: Record<string, string[]> = {
       "/laptop-screen-protector": ["/products"],
       "/laptop-privacy-screen-reviews-or-real-customer-ratings": ["/reviews"],
       "/laptop-privacy-screen-guard": ["/contact"],
-      "/blog-list": ["/blog"],
+      "/blog": ["/blog-list"],
     };
-    return (aliases[href] || []).some((p) => pathname.startsWith(p));
+    return pathname.startsWith(href) || (aliases[href]?.some((a) => pathname.startsWith(a)) ?? false);
   };
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 30);
+      if (y > 140 && y > lastYRef.current + 6) {
+        setHideNavRow(true);
+      } else if (y < lastYRef.current - 6 || y <= 80) {
+        setHideNavRow(false);
+      }
+      lastYRef.current = y;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Keep --header-h in sync with the real header height (varies by breakpoint, mobile menu,
+  // and desktop nav-row auto-hide on scroll) so page padding, sticky panels and scroll-mt stay clear.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const sync = () => {
+      document.documentElement.style.setProperty("--header-h", `${Math.ceil(el.offsetHeight)}px`);
+    };
+    sync();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(sync);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+
+  const groups = categories.flatMap((main) => main.children || []);
+
   return (
     <motion.header
+      ref={headerRef}
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 py-3 ${
+      transition={{ duration: 0.4 }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-white/95 backdrop-blur-xl border-b border-border shadow-stripe-xl"
-          : "bg-white/90 backdrop-blur-md border-b border-border/80 shadow-stripe"
+          : "bg-white/95 backdrop-blur-md border-b border-border/80 shadow-stripe"
       }`}
     >
-      <div className="container-wide flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
-          {!logoError && BRAND.logoUrl ? (
-            <img
-              src={BRAND.logoUrl}
-              alt={BRAND.name || "Lapshield"}
-              className="h-8 w-auto max-w-[165px] block object-contain brightness-0"
-              onError={() => setLogoError(true)}
-            />
-          ) : (
-            <span className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-foreground">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
-                <ShieldCheck size={17} />
-              </span>
-              {BRAND.name || "Lapshield"}
-            </span>
-          )}
-        </Link>
+      {/* Row 1: Sticky Top Bar */}
+      <div className="container-wide py-2.5 flex items-center justify-between gap-3 sm:gap-5">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            onClick={() => setOpen(!open)}
+            className="sm:hidden text-foreground p-1.5 -ml-1.5"
+            aria-label="Toggle menu"
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
 
-        <nav className="hidden md:flex items-center gap-7">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`text-sm transition-colors duration-200 relative group ${
-                isActive(link.href)
-                  ? "text-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {link.label}
-              <span
-                className={`absolute -bottom-0.5 left-0 h-px bg-primary transition-all duration-300 ${
-                  isActive(link.href) ? "w-full" : "w-0 group-hover:w-full"
-                }`}
+          <Link href="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
+            {!logoError && BRAND.logoUrl ? (
+              <img
+                src={BRAND.logoUrl}
+                alt={BRAND.name || "Lapshield"}
+                className="h-8 w-auto max-w-[155px] block object-contain brightness-0"
+                onError={() => setLogoError(true)}
               />
-            </Link>
-          ))}
-        </nav>
+            ) : (
+              <span className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-foreground">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
+                  <ShieldCheck size={17} />
+                </span>
+                {BRAND.name || "Lapshield"}
+              </span>
+            )}
+          </Link>
+        </div>
 
-        <div className="hidden md:flex items-center gap-3 shrink-0">
-          <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1.5">
+        {/* Tablet & Desktop wide top search bar */}
+        <div className="hidden sm:block flex-1 min-w-0 lg:min-w-[480px] max-w-[720px]">
+          <SearchBar />
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-1">
             {SOCIAL_LINKS.map((s) => (
               <a
                 key={s.name}
@@ -149,7 +186,7 @@ export default function Navigation() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={s.name}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-white hover:text-primary transition-colors"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-white hover:text-primary transition-colors"
               >
                 {s.icon}
               </a>
@@ -158,7 +195,7 @@ export default function Navigation() {
 
           <button
             onClick={openCart}
-            className="relative inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+            className="relative inline-flex items-center gap-2 rounded-full border border-border px-3 sm:px-3.5 py-2 text-sm font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
             aria-label="Shopping bag"
           >
             <ShoppingBag size={16} />
@@ -166,34 +203,119 @@ export default function Navigation() {
               {cartCount}
             </span>
           </button>
-        </div>
 
-        <div className="md:hidden flex items-center gap-3">
           <button
-            onClick={openCart}
-            className="relative inline-flex items-center justify-center rounded-full border border-border p-2.5 text-foreground"
-            aria-label="Shopping bag"
+            onClick={() => setOpen(!open)}
+            className="hidden sm:inline-flex lg:hidden text-foreground p-1.5"
+            aria-label="Toggle menu"
           >
-            <ShoppingBag size={18} />
-            <span className="absolute -top-1 -right-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
-              {cartCount}
-            </span>
-          </button>
-          <button onClick={() => setOpen(!open)} className="text-foreground" aria-label="Toggle menu">
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
+      {/* Mobile sticky search bar (Row 2 on phones < 640px) */}
+      <div className="sm:hidden border-t border-border/60 px-4 py-2 bg-white/95">
+        <SearchBar mobileMode />
+      </div>
+
+      {/* Desktop Row 2: Centered Navigation + Categories Mega-Menu */}
+      <div
+        className={`hidden lg:block border-t border-border/60 transition-all duration-200 ${
+          hideNavRow ? "max-h-0 overflow-hidden opacity-0 border-t-0" : "max-h-16 opacity-100"
+        }`}
+      >
+        <nav className="container-wide flex items-center justify-center gap-8 py-2.5 relative">
+          {navLinks.map((link) => {
+            if (link.label === "Products" && groups.length > 0) {
+              return (
+                <div
+                  key={link.href}
+                  className="relative"
+                  onMouseEnter={() => setCatMenuOpen(true)}
+                  onMouseLeave={() => setCatMenuOpen(false)}
+                >
+                  <Link
+                    href={link.href}
+                    className={`inline-flex items-center gap-1 text-sm transition-colors duration-200 relative ${
+                      isActive(link.href)
+                        ? "text-primary font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {link.label}
+                    <ChevronDown size={14} />
+                  </Link>
+
+                  {catMenuOpen && (
+                    <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-[65]">
+                      <div className="w-[680px] rounded-2xl border border-border bg-white p-5 shadow-stripe-xl grid grid-cols-2 gap-5">
+                        {groups.map((grp) => (
+                          <div key={grp.id}>
+                            <Link
+                              href={`/products?category=${encodeURIComponent(grp.slug)}`}
+                              onClick={() => setCatMenuOpen(false)}
+                              className="text-xs font-bold uppercase tracking-wider text-primary hover:underline"
+                            >
+                              {grp.name}
+                            </Link>
+                            <ul className="mt-2 space-y-1.5">
+                              {(grp.children || []).map((sub) => (
+                                <li key={sub.id}>
+                                  <Link
+                                    href={`/products?category=${encodeURIComponent(sub.slug)}`}
+                                    onClick={() => setCatMenuOpen(false)}
+                                    className="flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors"
+                                  >
+                                    <span>{sub.name}</span>
+                                    <span className="text-[11px] text-muted-foreground/70">
+                                      ({sub.product_count})
+                                    </span>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`text-sm transition-colors duration-200 relative group ${
+                  isActive(link.href)
+                    ? "text-primary font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {link.label}
+                <span
+                  className={`absolute -bottom-0.5 left-0 h-px bg-primary transition-all duration-300 ${
+                    isActive(link.href) ? "w-full" : "w-0 group-hover:w-full"
+                  }`}
+                />
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Mobile / Tablet Drawer Menu */}
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white/95 backdrop-blur-xl border-t border-border px-6 py-6"
+            className="lg:hidden bg-white/95 backdrop-blur-xl border-t border-border px-6 py-5 max-h-[75vh] overflow-y-auto"
           >
-            <nav className="flex flex-col gap-5">
+            <nav className="flex flex-col gap-4">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -206,6 +328,36 @@ export default function Navigation() {
                   {link.label}
                 </Link>
               ))}
+              {groups.length > 0 && (
+                <div className="pt-3 border-t border-border space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Categories
+                  </p>
+                  {groups.map((grp) => (
+                    <div key={grp.id} className="space-y-1">
+                      <Link
+                        href={`/products?category=${encodeURIComponent(grp.slug)}`}
+                        onClick={() => setOpen(false)}
+                        className="block text-xs font-semibold text-primary"
+                      >
+                        {grp.name}
+                      </Link>
+                      <div className="flex flex-wrap gap-1.5 pl-2">
+                        {(grp.children || []).map((sub) => (
+                          <Link
+                            key={sub.id}
+                            href={`/products?category=${encodeURIComponent(sub.slug)}`}
+                            onClick={() => setOpen(false)}
+                            className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+                          >
+                            {sub.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </nav>
           </motion.div>
         )}

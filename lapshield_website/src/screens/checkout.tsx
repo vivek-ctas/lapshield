@@ -143,7 +143,7 @@ export default function CheckoutScreen() {
 
   if (orderInfo) {
     return (
-      <div className="pt-28 pb-20">
+      <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
         <div className="container-wide max-w-3xl">
           <div className="rounded-3xl border border-border bg-white p-8 sm:p-10 text-center">
             <CheckCircle2 size={52} className="mx-auto text-green-500 mb-4" />
@@ -189,7 +189,7 @@ export default function CheckoutScreen() {
 
   if (!items.length) {
     return (
-      <div className="pt-32 pb-20 container-wide text-center">
+      <div className="pt-[calc(var(--header-h)+2rem)] pb-20 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Your bag is empty</h1>
         <p className="mt-3 text-muted-foreground">Add a Lapshield screen guard to proceed to checkout.</p>
         <Link href="/products" className="inline-flex mt-6 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white">Browse products</Link>
@@ -198,7 +198,7 @@ export default function CheckoutScreen() {
   }
 
   return (
-    <div className="pt-28 pb-20">
+    <div className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide">
         <Link href="/products" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline mb-8"><ArrowLeft size={16} /> Return to store</Link>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground mb-8">Checkout</h1>

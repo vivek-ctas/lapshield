@@ -11,6 +11,9 @@ router
   .get(auth('manageProducts'), productController.getProducts)
   .post(auth('manageProducts'), validate(productValidation.createProduct), productController.createProduct);
 
+router.get('/export', auth('manageProducts'), productController.exportProducts);
+router.post('/import', auth('manageProducts'), productController.importProducts);
+
 router.patch(
   '/reorder',
   auth('manageProducts'),

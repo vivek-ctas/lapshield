@@ -9,7 +9,7 @@ export const metadata: Metadata = buildMetadata({
 
 export default function PrivacyPage() {
   return (
-    <main className="pt-28 pb-20">
+    <main className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
       <div className="container-wide max-w-3xl">
         <h1 className="font-display text-4xl font-bold text-foreground mb-6">Privacy Policy</h1>
         <p className="text-muted-foreground leading-7">

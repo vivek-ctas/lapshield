@@ -23,7 +23,23 @@ export interface IProduct extends Document {
   price: number;
   compare_at_price?: number;
   size: string;
+  screen_size?: number;
   product_type?: string;
+  is_privacy: boolean;
+  device_type?: 'laptop' | 'tablet' | 'mobile';
+  brand_id?: mongoose.Types.ObjectId | null;
+  brand?: string;
+  device_name?: string;
+  series?: string;
+  model_numbers: string[];
+  model_years: number[];
+  aspect_ratio?: string;
+  finish?: string;
+  search_keywords: string[];
+  category_overrides: mongoose.Types.ObjectId[];
+  category_ids: mongoose.Types.ObjectId[];
+  search_text?: string;
+  search_tokens: string[];
   images: IProductImage[];
   features: string[];
   specs: IProductSpec[];
@@ -55,7 +71,23 @@ const productSchema = new Schema<IProduct, IProductModel>(
     price: { type: Number, required: true, min: 0 },
     compare_at_price: { type: Number, min: 0 },
     size: { type: String, required: true, trim: true, default: '14.2' },
+    screen_size: { type: Number, min: 1 },
     product_type: { type: String, trim: true, default: 'PRIVACY' },
+    is_privacy: { type: Boolean, default: false },
+    device_type: { type: String, enum: ['laptop', 'tablet', 'mobile'], default: 'laptop' },
+    brand_id: { type: Schema.Types.ObjectId, ref: 'tbl_brand', default: null },
+    brand: { type: String, trim: true, default: '' },
+    device_name: { type: String, trim: true, default: '' },
+    series: { type: String, trim: true, default: '' },
+    model_numbers: { type: [String], default: [] },
+    model_years: { type: [Number], default: [] },
+    aspect_ratio: { type: String, trim: true, default: '' },
+    finish: { type: String, trim: true, default: '' },
+    search_keywords: { type: [String], default: [] },
+    category_overrides: { type: [Schema.Types.ObjectId], ref: 'tbl_category', default: [] },
+    category_ids: { type: [Schema.Types.ObjectId], ref: 'tbl_category', default: [] },
+    search_text: { type: String, default: '' },
+    search_tokens: { type: [String], default: [] },
     images: {
       type: [
         {
@@ -91,5 +123,9 @@ productSchema.plugin(toJSON);
 productSchema.plugin(paginate);
 
 productSchema.index({ status: 1, sort_order: 1 });
+productSchema.index({ status: 1, brand: 1 });
+productSchema.index({ status: 1, device_type: 1, screen_size: 1 });
+productSchema.index({ status: 1, category_ids: 1 });
+productSchema.index({ status: 1, price: 1 });
 
 export const Product = mongoose.model<IProduct, IProductModel>('tbl_product', productSchema);

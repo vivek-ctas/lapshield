@@ -7,6 +7,8 @@ import ControlPanelLayout from './app/(control-panel)/route';
 import DashboardRoute from './app/(control-panel)/apps/dashboard/route';
 import OrdersRoute from './app/(control-panel)/apps/orders/route';
 import ProductsRoute from './app/(control-panel)/apps/products/route';
+import CategoriesRoute from './app/(control-panel)/apps/categories/route';
+import BrandsRoute from './app/(control-panel)/apps/brands/route';
 import BlogRoute from './app/(control-panel)/apps/blog/route';
 import LeadsRoute from './app/(control-panel)/apps/leads/route';
 import ContentRoute from './app/(control-panel)/apps/content/route';
@@ -32,6 +34,8 @@ const router = createBrowserRouter([
       { path: 'dashboard', element: <DashboardRoute /> },
       { path: 'orders', element: <OrdersRoute /> },
       { path: 'products', element: <ProductsRoute /> },
+      { path: 'categories', element: <CategoriesRoute /> },
+      { path: 'brands', element: <BrandsRoute /> },
       { path: 'blog', element: <BlogRoute /> },
       { path: 'leads', element: <LeadsRoute /> },
       { path: 'content', element: <ContentRoute /> },

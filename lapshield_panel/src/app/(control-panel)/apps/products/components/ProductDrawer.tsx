@@ -1,16 +1,115 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Upload, Plus, Trash2 } from 'lucide-react';
-import { Alert, Button, Drawer, FormField, Switch, inputClass } from '@/components/ui';
+import { Alert, Button, Drawer, DrawerSection, FormField, Switch, inputClass } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
 import { clsx } from 'clsx';
 import {
+  createBrand,
   createProduct,
+  getProductOptions,
+  listAdminCategories,
   updateProduct,
   uploadImage,
+  type AdminCategoryOption,
   type AdminProduct,
   type ProductImage,
 } from '../api/products.api';
+import { TagInput } from './TagInput';
+
+const normalizeModelNumberTag = (raw: string): string | null => {
+  const clean = raw.trim().toUpperCase().replace(/[\s\-_]+/g, '');
+  return clean || null;
+};
+
+const normalizeYearTag = (raw: string): string | null => {
+  const n = Number(raw.trim());
+  return Number.isInteger(n) && n >= 1990 && n <= 2100 ? String(n) : null;
+};
+
+const normalizeKeywordTag = (raw: string): string | null => raw.trim() || null;
+
+/**
+ * Client-side mirror of server computeProductCategoryIds (§3.4 / §5 "appears in" preview).
+ * Only used for instant preview; the server always recomputes authoritative category_ids on save.
+ */
+function computePreviewCategoryIds(
+  product: {
+    device_type: string;
+    brand: string;
+    is_privacy: boolean;
+    category_overrides: string[];
+  },
+  categories: AdminCategoryOption[],
+): Set<string> {
+  const active = categories.filter((c) => c.status === 1);
+  const byId = new Map(active.map((c) => [c.id, c]));
+  const childrenByParent = new Map<string, AdminCategoryOption[]>();
+  for (const cat of active) {
+    const key = cat.parent_id || 'root';
+    const arr = childrenByParent.get(key) || [];
+    arr.push(cat);
+    childrenByParent.set(key, arr);
+  }
+
+  const pDevice = (product.device_type || '').toLowerCase();
+  const pBrand = (product.brand || '').trim().toLowerCase();
+  const pPrivacy = product.is_privacy;
+  const matched = new Set<string>();
+
+  const addWithAncestors = (catId: string) => {
+    let curr: AdminCategoryOption | undefined = byId.get(catId);
+    let guard = 0;
+    while (curr && guard < 5) {
+      matched.add(curr.id);
+      curr = curr.parent_id ? byId.get(curr.parent_id) : undefined;
+      guard += 1;
+    }
+  };
+
+  for (const cat of active) {
+    const rule = cat.rule || {};
+    const hasExplicitRule =
+      Boolean(rule.device_type) ||
+      Boolean(rule.brand) ||
+      (rule.privacy !== null && rule.privacy !== undefined) ||
+      Boolean(rule.other);
+
+    if (cat.level === 0 && !hasExplicitRule) {
+      matched.add(cat.id);
+      continue;
+    }
+
+    if (rule.device_type && rule.device_type !== pDevice) continue;
+    if (rule.privacy !== null && rule.privacy !== undefined && rule.privacy !== pPrivacy) continue;
+
+    if (rule.other) {
+      if (!pDevice) continue;
+      const siblings = childrenByParent.get(cat.parent_id || 'root') || [];
+      const siblingBrands = new Set(
+        siblings
+          .filter((s) => s.id !== cat.id && s.rule?.brand)
+          .map((s) => String(s.rule.brand).trim().toLowerCase()),
+      );
+      if (pBrand && siblingBrands.has(pBrand)) continue;
+      addWithAncestors(cat.id);
+      continue;
+    }
+
+    if (rule.brand) {
+      if (!pBrand || pBrand !== rule.brand.trim().toLowerCase()) continue;
+    }
+
+    if (hasExplicitRule) addWithAncestors(cat.id);
+  }
+
+  for (const overrideId of product.category_overrides || []) {
+    if (byId.has(overrideId)) addWithAncestors(overrideId);
+  }
+
+  return matched;
+}
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -41,6 +140,20 @@ export function ProductDrawer({
   const [price, setPrice] = useState('1299');
   const [size, setSize] = useState('14.2');
   const [productType, setProductType] = useState('PRIVACY');
+  const [deviceType, setDeviceType] = useState<'laptop' | 'tablet' | 'mobile'>('laptop');
+  const [brand, setBrand] = useState('');
+  const [deviceName, setDeviceName] = useState('');
+  const [series, setSeries] = useState('');
+  const [modelNumbers, setModelNumbers] = useState<string[]>([]);
+  const [modelYears, setModelYears] = useState<string[]>([]);
+  const [aspectRatio, setAspectRatio] = useState('');
+  const [finish, setFinish] = useState('');
+  const [keywords, setKeywords] = useState<string[]>([]);
+  const [categoryOverrides, setCategoryOverrides] = useState<string[]>([]);
+  const [overridePickerOpen, setOverridePickerOpen] = useState(false);
+  const [inlineBrandOpen, setInlineBrandOpen] = useState(false);
+  const [newBrandName, setNewBrandName] = useState('');
+  const [addingBrand, setAddingBrand] = useState(false);
   const [fullHtml, setFullHtml] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [status, setStatus] = useState<number>(1);
@@ -52,6 +165,18 @@ export function ProductDrawer({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
 
+  const optionsQuery = useQuery({
+    queryKey: ['product-options'],
+    queryFn: getProductOptions,
+    enabled: open,
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['admin-categories'],
+    queryFn: listAdminCategories,
+    enabled: open,
+  });
+
   useEffect(() => {
     if (product) {
       setName(product.name || '');
@@ -61,6 +186,16 @@ export function ProductDrawer({
       setPrice(String(product.price ?? 0));
       setSize(product.size || '14.2');
       setProductType(product.product_type || 'PRIVACY');
+      setDeviceType(product.device_type || 'laptop');
+      setBrand(product.brand || '');
+      setDeviceName(product.device_name || '');
+      setSeries(product.series || '');
+      setModelNumbers(product.model_numbers || []);
+      setModelYears((product.model_years || []).map(String));
+      setAspectRatio(product.aspect_ratio || '');
+      setFinish(product.finish || '');
+      setKeywords(product.search_keywords || []);
+      setCategoryOverrides(product.category_overrides || []);
       setFullHtml(product.full_html || product.description || '');
       setIsAvailable(product.is_available ?? true);
       setStatus(product.status ?? 1);
@@ -73,16 +208,45 @@ export function ProductDrawer({
       setPrice('1299');
       setSize('14.2');
       setProductType('PRIVACY');
+      setDeviceType('laptop');
+      setBrand('');
+      setDeviceName('');
+      setSeries('');
+      setModelNumbers([]);
+      setModelYears([]);
+      setAspectRatio('');
+      setFinish('');
+      setKeywords([]);
+      setCategoryOverrides([]);
       setFullHtml('');
       setIsAvailable(true);
       setStatus(1);
       setImages([]);
     }
     setImageUrlInput('');
+    setInlineBrandOpen(false);
+    setNewBrandName('');
+    setOverridePickerOpen(false);
     setError('');
     setTouched({});
     setSubmitted(false);
   }, [product, open]);
+
+  const previewCategories = useMemo(() => {
+    const cats = categoriesQuery.data || [];
+    const ids = computePreviewCategoryIds(
+      {
+        device_type: deviceType,
+        brand,
+        is_privacy: productType === 'PRIVACY',
+        category_overrides: categoryOverrides,
+      },
+      cats,
+    );
+    return cats
+      .filter((c) => c.status === 1 && ids.has(c.id))
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  }, [categoriesQuery.data, deviceType, brand, productType, categoryOverrides]);
 
   const nameTrim = name.trim();
   const slugTrim = slug.trim();
@@ -132,6 +296,16 @@ export function ProductDrawer({
         price: priceNum,
         size: sizeTrim,
         product_type: productType.trim(),
+        device_type: deviceType,
+        brand: brand.trim(),
+        device_name: deviceName.trim(),
+        series: series.trim(),
+        model_numbers: modelNumbers,
+        model_years: modelYears.map(Number),
+        aspect_ratio: aspectRatio,
+        finish,
+        search_keywords: keywords,
+        category_overrides: categoryOverrides,
         full_html: fullHtml,
         is_available: isAvailable,
         status,
@@ -175,6 +349,7 @@ export function ProductDrawer({
 
         <FormField label="Product Name" required error={show('name') ? nameError : undefined}>
           <input
+            aria-label="Product name"
             value={name}
             onChange={(e) => { setName(e.target.value); if (error) setError(''); }}
             onBlur={() => setTouched((t) => ({ ...t, name: true }))}
@@ -187,6 +362,7 @@ export function ProductDrawer({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="Price (₹)" required error={show('price') ? priceError : undefined}>
             <input
+              aria-label="Product price"
               type="number"
               min="0"
               step="1"
@@ -199,6 +375,7 @@ export function ProductDrawer({
           </FormField>
           <FormField label="Screen Size (inches)" required error={show('size') ? sizeError : undefined}>
             <input
+              aria-label="Screen size"
               value={size}
               onChange={(e) => { setSize(e.target.value); if (error) setError(''); }}
               onBlur={() => setTouched((t) => ({ ...t, size: true }))}
@@ -210,21 +387,246 @@ export function ProductDrawer({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Type">
-            <select value={productType} onChange={(e) => setProductType(e.target.value)} className={inputClass}>
-              <option value="PRIVACY">PRIVACY</option>
-              <option value="MATTE">MATTE</option>
-              <option value="BLUE_LIGHT">BLUE_LIGHT</option>
-              <option value="CLEAR">CLEAR</option>
+          <FormField label="Type" hint={productType === 'PRIVACY' ? 'Privacy filter: Yes (derived)' : 'Privacy filter: No (derived)'}>
+            <select aria-label="Product type" value={productType} onChange={(e) => setProductType(e.target.value)} className={inputClass}>
+              {(optionsQuery.data?.product_types || ['PRIVACY', 'SCREEN_PROTECTOR', 'MATTE', 'GLOSSY', 'BLUE_LIGHT', 'CLEAR']).map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
             </select>
           </FormField>
           <FormField label="Ribbon Tag">
-            <input value={ribbon} onChange={(e) => setRibbon(e.target.value)} className={inputClass} placeholder="Best Seller" />
+            <input aria-label="Ribbon tag" value={ribbon} onChange={(e) => setRibbon(e.target.value)} className={inputClass} placeholder="Best Seller" />
           </FormField>
         </div>
 
+        <DrawerSection title="Device & Compatibility">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Device Type">
+                <select
+                  aria-label="Device type"
+                  value={deviceType}
+                  onChange={(e) => setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')}
+                  className={inputClass}
+                >
+                  <option value="laptop">Laptop</option>
+                  <option value="tablet">Tablet</option>
+                  <option value="mobile">Mobile</option>
+                </select>
+              </FormField>
+              <FormField label="Brand">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Product brand"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">Select Brand</option>
+                    {(optionsQuery.data?.brands || []).map((b) => (
+                      <option key={b.id} value={b.name}>{b.name}</option>
+                    ))}
+                    {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
+                      <option value={brand}>{brand}</option>
+                    )}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setInlineBrandOpen((v) => !v)}
+                    aria-label="Add new brand"
+                    title="Add new brand"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-primary hover:bg-accent"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+                {inlineBrandOpen && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newBrandName}
+                      onChange={(e) => setNewBrandName(e.target.value)}
+                      placeholder="New brand name"
+                      aria-label="New brand name"
+                      className={inputClass}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={addingBrand}
+                      disabled={addingBrand || !newBrandName.trim()}
+                      onClick={async () => {
+                        const clean = newBrandName.trim();
+                        if (!clean) return;
+                        setAddingBrand(true);
+                        setError('');
+                        try {
+                          const created = await createBrand({ name: clean });
+                          await optionsQuery.refetch();
+                          setBrand(created.name);
+                          setNewBrandName('');
+                          setInlineBrandOpen(false);
+                          toast.success(`Brand "${created.name}" added.`);
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Failed to create brand');
+                        } finally {
+                          setAddingBrand(false);
+                        }
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                )}
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Device Name">
+                <input
+                  aria-label="Device name"
+                  list="device-suggestions"
+                  value={deviceName}
+                  onChange={(e) => setDeviceName(e.target.value)}
+                  placeholder="MacBook Pro, Dell XPS..."
+                  className={inputClass}
+                />
+                <datalist id="device-suggestions">
+                  {(optionsQuery.data?.devices || []).map((d) => (
+                    <option key={d} value={d} />
+                  ))}
+                </datalist>
+              </FormField>
+              <FormField label="Laptop Series">
+                <input
+                  aria-label="Laptop series"
+                  list="series-suggestions"
+                  value={series}
+                  onChange={(e) => setSeries(e.target.value)}
+                  placeholder="ThinkPad, IdeaPad, Inspiron..."
+                  className={inputClass}
+                />
+                <datalist id="series-suggestions">
+                  {(optionsQuery.data?.series || []).map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Model Numbers" hint="Press Enter or comma to add (e.g. A-3114 → A3114)">
+                <TagInput
+                  ariaLabel="Model numbers tag input"
+                  values={modelNumbers}
+                  onChange={setModelNumbers}
+                  normalize={normalizeModelNumberTag}
+                  placeholder="A3241, A3114, A2941"
+                />
+              </FormField>
+              <FormField label="Model Years" hint="Press Enter or comma to add (1990–2100)">
+                <TagInput
+                  ariaLabel="Model years tag input"
+                  values={modelYears}
+                  onChange={setModelYears}
+                  normalize={normalizeYearTag}
+                  placeholder="2023, 2024, 2025"
+                />
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Aspect Ratio">
+                <select aria-label="Aspect ratio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className={inputClass}>
+                  <option value="">Select Ratio</option>
+                  {(optionsQuery.data?.aspect_ratios || ['16:9', '16:10', '3:2', '4:3', '21:9']).map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Finish">
+                <select aria-label="Finish" value={finish} onChange={(e) => setFinish(e.target.value)} className={inputClass}>
+                  <option value="">Select Finish</option>
+                  {(optionsQuery.data?.finish_types || ['Matte', 'Glossy']).map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </FormField>
+            </div>
+
+            <FormField label="Extra Search Keywords" hint="Press Enter or comma to add aliases">
+              <TagInput
+                ariaLabel="Extra search keywords tag input"
+                values={keywords}
+                onChange={setKeywords}
+                normalize={normalizeKeywordTag}
+                placeholder="anti-glare, retina, touch bar"
+              />
+            </FormField>
+
+            <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-xs font-semibold text-foreground">
+                Appears in ({previewCategories.length} categor{previewCategories.length === 1 ? 'y' : 'ies'})
+              </p>
+              {previewCategories.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {categoriesQuery.isLoading ? 'Loading categories…' : 'No matching categories yet.'}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5" data-testid="appears-in-preview">
+                  {previewCategories.map((c) => (
+                    <span
+                      key={c.id}
+                      title={`Level ${c.level} · ${c.slug}`}
+                      className={clsx(
+                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border',
+                        categoryOverrides.includes(c.id)
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-white text-foreground border-border',
+                      )}
+                    >
+                      {c.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setOverridePickerOpen((v) => !v)}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {overridePickerOpen
+                  ? 'Hide manual category overrides'
+                  : `Manual category overrides (${categoryOverrides.length})`}
+              </button>
+              {overridePickerOpen && (
+                <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border bg-white p-2">
+                  {(categoriesQuery.data || [])
+                    .filter((c) => c.status === 1 && c.level > 0)
+                    .map((c) => (
+                      <label key={c.id} className="flex items-center gap-2 text-xs cursor-pointer py-0.5">
+                        <input
+                          type="checkbox"
+                          checked={categoryOverrides.includes(c.id)}
+                          onChange={(e) =>
+                            setCategoryOverrides((prev) =>
+                              e.target.checked
+                                ? Array.from(new Set([...prev, c.id]))
+                                : prev.filter((id) => id !== c.id),
+                            )
+                          }
+                        />
+                        <span style={{ paddingLeft: `${(c.level - 1) * 12}px` }}>{c.name}</span>
+                      </label>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </DrawerSection>
+
         <FormField label="Subtitle">
-          <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={inputClass} placeholder="Short one-line summary" />
+          <input aria-label="Subtitle" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={inputClass} placeholder="Short one-line summary" />
         </FormField>
 
         <FormField
@@ -238,6 +640,7 @@ export function ProductDrawer({
             onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
             aria-invalid={show('slug') && !!slugError}
             className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+            aria-label="URL slug"
             placeholder="auto-generated-from-name"
           />
         </FormField>
@@ -289,7 +692,7 @@ export function ProductDrawer({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-border bg-white p-4">
           <Switch checked={isAvailable} onChange={setIsAvailable} label="In Stock / Available" />
           <FormField label="Publish Status">
-            <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={inputClass}>
+            <select aria-label="Publish status" value={status} onChange={(e) => setStatus(Number(e.target.value))} className={inputClass}>
               <option value={1}>Published</option>
               <option value={0}>Draft</option>
             </select>
