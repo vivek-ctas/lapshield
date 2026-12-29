@@ -133,6 +133,10 @@ export default function ProductsScreen({
       type: parseCsv(sp?.get("type") ?? null),
       finish: parseCsv(sp?.get("finish") ?? null),
       privacy: sp?.get("privacy") || undefined,
+      availability:
+        sp?.get("availability") === "in_stock" || sp?.get("availability") === "out_of_stock"
+          ? (sp.get("availability") as "in_stock" | "out_of_stock")
+          : undefined,
       device_type: parseCsv(sp?.get("device_type") ?? null),
       min_price: sp?.get("min_price") || undefined,
       max_price: sp?.get("max_price") || undefined,
@@ -312,6 +316,12 @@ export default function ProductsScreen({
       onRemove: () => pushParams({ privacy: undefined }),
     });
   }
+  if (currentParams.availability) {
+    activeChips.push({
+      label: currentParams.availability === "in_stock" ? "In Stock" : "Out of Stock",
+      onRemove: () => pushParams({ availability: undefined }),
+    });
+  }
   if (currentParams.min_price || currentParams.max_price) {
     activeChips.push({
       label: `Price: ₹${currentParams.min_price || "0"} – ₹${currentParams.max_price || "∞"}`,
@@ -388,6 +398,21 @@ export default function ProductsScreen({
             selected={currentParams.privacy ? [currentParams.privacy] : []}
             onToggle={(v) => pushParams({ privacy: currentParams.privacy === v ? undefined : v })}
           />
+          {facets.availability && facets.availability.length > 0 && (
+            <FilterGroup
+              title="Availability"
+              options={facets.availability}
+              selected={currentParams.availability ? [currentParams.availability] : []}
+              onToggle={(v) =>
+                pushParams({
+                  availability:
+                    currentParams.availability === v
+                      ? undefined
+                      : (v as "in_stock" | "out_of_stock"),
+                })
+              }
+            />
+          )}
           <div className="pt-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground mb-2.5">
               Price Range (₹)

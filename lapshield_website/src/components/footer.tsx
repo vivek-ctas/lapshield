@@ -10,6 +10,14 @@ const catalogLinks = [
   { label: "Contact", href: "/laptop-privacy-screen-guard" },
 ];
 
+const policyLinks = [
+  { label: "About Us", href: "/#why-lapshield" },
+  { label: "Shipping & Delivery", href: "/shipping-returns" },
+  { label: "Returns & Support", href: "/shipping-returns#returns" },
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms & Conditions", href: "/terms" },
+];
+
 export default function Footer() {
   const BRAND = useBrand();
   return (
@@ -18,14 +26,14 @@ export default function Footer() {
 
       <div className="container-wide pt-14 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10" style={{ gridTemplateColumns: undefined }}>
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <h3 className="text-[22px] font-display font-bold text-white mb-3">
               Lapshield Screen Protection
             </h3>
             <p className="text-slate-300 text-sm leading-7 max-w-md">{BRAND.tagline}</p>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <h4 className="text-sm font-semibold tracking-wide uppercase text-white/90">Catalog</h4>
             <ul className="mt-4 space-y-3">
               {catalogLinks.map((link) => (
@@ -38,7 +46,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <h4 className="text-sm font-semibold tracking-wide uppercase text-white/90">Support</h4>
             <div className="mt-4 space-y-3 text-sm text-slate-300">
               <a href={`mailto:${BRAND.email}`} className="block hover:text-white transition-colors">
@@ -51,6 +59,19 @@ export default function Footer() {
                 {BRAND.website}
               </a>
             </div>
+          </div>
+
+          <div className="md:col-span-3">
+            <h4 className="text-sm font-semibold tracking-wide uppercase text-white/90">Company &amp; Policies</h4>
+            <ul className="mt-4 space-y-3">
+              {policyLinks.map((link) => (
+                <li key={link.href + link.label}>
+                  <Link href={link.href} className="text-sm text-slate-300 hover:text-white transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 

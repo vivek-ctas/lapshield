@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Award, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Award, Filter, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -10,6 +10,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  SortableHeader,
   Switch,
   TableShell,
   TableSkeletonRows,
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui';
 import { apiFetch } from '@/utils/apiFetch';
 import { useToast } from '@/contexts/ToastContext';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 interface AdminBrand {
   id: string;
@@ -26,10 +28,23 @@ interface AdminBrand {
   sort_order: number;
   status: number;
 }
+interface BrandsPage {
+  results: AdminBrand[];
+  page: number;
+  limit: number;
+  total_pages: number;
+  total_results: number;
+}
 
 export default function BrandsRoute() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
+  const [sortBy, setSortBy] = useState('sort_order:asc');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminBrand | null>(null);
   const [name, setName] = useState('');
@@ -39,16 +54,38 @@ export default function BrandsRoute() {
   const [deleting, setDeleting] = useState<AdminBrand | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['admin-brands'],
+  const debouncedQ = useDebouncedValue(search.trim(), 300);
+
+  const brandsQuery = useQuery({
+    queryKey: ['admin-brands', { q: debouncedQ, statusFilter, sortBy, page, limit }],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { brands: AdminBrand[] } }>('/brands');
-      return res.data.brands;
+      const qs = new URLSearchParams();
+      if (debouncedQ) qs.set('q', debouncedQ);
+      if (statusFilter !== 'all') qs.set('status', statusFilter);
+      qs.set('sortBy', sortBy);
+      qs.set('page', String(page));
+      qs.set('limit', String(limit));
+      const res = await apiFetch<{ data: BrandsPage }>(`/brands?${qs.toString()}`);
+      return res.data;
     },
+    placeholderData: keepPreviousData,
   });
 
-  const brands = data || [];
+  const data = brandsQuery.data;
+  const brands = data?.results || [];
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-brands'] });
+
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setPage(1);
+  };
+
+  const handleRefresh = () => {
+    const alreadyClear = !search && statusFilter === 'all' && page === 1;
+    clearFilters();
+    if (alreadyClear) void brandsQuery.refetch();
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -78,11 +115,7 @@ export default function BrandsRoute() {
         .split(',')
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
-      const payload = {
-        name: name.trim(),
-        aliases,
-        sort_order: Number(sortOrder) || 0,
-      };
+      const payload = { name: name.trim(), aliases, sort_order: Number(sortOrder) || 0 };
       if (editing) {
         await apiFetch(`/brands/${editing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
         toast.success('Brand updated.');
@@ -137,44 +170,87 @@ export default function BrandsRoute() {
               type="button"
               title="Refresh"
               aria-label="Refresh"
-              onClick={() => void refetch()}
+              onClick={handleRefresh}
               className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 sm:h-[38px] sm:w-[38px]"
             >
-              <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={brandsQuery.isFetching ? 'animate-spin' : ''} />
             </button>
             <Button size="sm" onClick={openCreate}>
               <Plus size={15} /> Add Brand
             </Button>
           </div>
         }
+        searchControl={
+          <div className="relative w-full">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
+            <input
+              type="text"
+              aria-label="Search brands"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search brand name, slug or alias..."
+              className="h-10 w-full rounded-xl border border-white/20 bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-slate-300/80 outline-none focus:border-blue-400 focus:bg-white/15 transition-colors sm:h-[38px] sm:text-xs"
+            />
+          </div>
+        }
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
+              <Filter size={13} className="text-blue-300" />
+              <select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | '1' | '0');
+                  setPage(1);
+                }}
+                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
+              >
+                <option value="all">All Statuses</option>
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
+              </select>
+            </div>
+          </div>
+        }
       />
 
-      {error && <Alert tone="error" message={(error as Error).message} />}
+      {brandsQuery.error && <Alert tone="error" message={(brandsQuery.error as Error).message} />}
 
-      <TableShell>
+      <TableShell
+        page={brandsQuery.isLoading ? undefined : data?.page}
+        totalPages={brandsQuery.isLoading ? undefined : data?.total_pages}
+        totalResults={brandsQuery.isLoading ? undefined : data?.total_results}
+        limit={data?.limit ?? limit}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit);
+          setPage(1);
+        }}
+        onPageChange={setPage}
+      >
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
             <tr>
-              <th className="px-5 py-3">Brand</th>
+              <SortableHeader label="Brand" field="name" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-5 py-3" />
               <th className="px-4 py-3">Search Aliases</th>
-              <th className="px-4 py-3">Status</th>
+              <SortableHeader label="Order" field="sort_order" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
+              <SortableHeader label="Status" field="status" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {isLoading ? (
-              <TableSkeletonRows columns={4} rows={6} />
+            {brandsQuery.isLoading ? (
+              <TableSkeletonRows columns={5} rows={6} />
             ) : brands.length === 0 ? (
               <tr>
-                <td colSpan={4}>
+                <td colSpan={5}>
                   <EmptyState
                     title="No brands found"
-                    description="Add brands like Apple, Dell, HP, Lenovo, Asus, Acer, Samsung."
-                    action={
-                      <Button onClick={openCreate}>
-                        <Plus size={15} /> Add Brand
-                      </Button>
-                    }
+                    description={debouncedQ || statusFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Add brands like Apple, Dell, HP, Lenovo, Asus, Acer, Samsung.'}
+                    action={debouncedQ || statusFilter !== 'all' ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : <Button onClick={openCreate}><Plus size={15} /> Add Brand</Button>}
                   />
                 </td>
               </tr>
@@ -185,28 +261,17 @@ export default function BrandsRoute() {
                     <p className="text-xs font-semibold text-foreground">{b.name}</p>
                     <p className="text-[11px] font-mono text-muted-foreground">{b.slug}</p>
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                    {(b.aliases || []).join(', ') || '—'}
-                  </td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground">{(b.aliases || []).join(', ') || '—'}</td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{b.sort_order ?? 0}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <Switch checked={b.status === 1} onChange={() => void handleToggleStatus(b)} />
                   </td>
                   <td className="px-5 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(b)}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
-                        title="Edit brand"
-                      >
+                      <button type="button" onClick={() => openEdit(b)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit brand">
                         <Pencil size={14} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleting(b)}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50"
-                        title="Delete brand"
-                      >
+                      <button type="button" onClick={() => setDeleting(b)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50" title="Delete brand">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -218,65 +283,33 @@ export default function BrandsRoute() {
         </table>
       </TableShell>
 
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={editing ? 'Edit Brand' : 'Add Brand'}
-        subtitle="Manage brand name and search aliases"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="brand-form" loading={saving} disabled={saving}>
-              {editing ? 'Save changes' : 'Create Brand'}
-            </Button>
-          </>
-        }
-      >
-        <form id="brand-form" onSubmit={handleSave} className="space-y-4">
-          <DrawerSection title="Brand Details">
-            <div className="space-y-3">
-              <FormField label="Brand Name" required>
-                <input
-                  aria-label="Brand name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Apple"
-                  className={inputClass}
-                />
-              </FormField>
-              <FormField label="Search Aliases (comma-separated)" hint="e.g. mac, macbook, ipad">
-                <input
-                  aria-label="Brand aliases"
-                  value={aliasesText}
-                  onChange={(e) => setAliasesText(e.target.value)}
-                  placeholder="mac, macbook"
-                  className={inputClass}
-                />
-              </FormField>
-              <FormField label="Sort Order">
-                <input
-                  aria-label="Brand sort order"
-                  type="number"
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value)}
-                  className={inputClass}
-                />
-              </FormField>
-            </div>
-          </DrawerSection>
+      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Brand' : 'Add Brand'} subtitle="Brands drive product catalog filters and search synonyms.">
+        <form onSubmit={handleSave} className="space-y-5">
+          <FormField label="Brand Name *">
+            <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Apple" required />
+          </FormField>
+          <FormField label="Search Aliases" hint="Comma-separated. Example: mac, macbook, apple">
+            <input value={aliasesText} onChange={(e) => setAliasesText(e.target.value)} className={inputClass} placeholder="mac, macbook" />
+          </FormField>
+          <FormField label="Sort Order">
+            <input type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={inputClass} />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
+            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Brand'}</Button>
+          </div>
         </form>
       </Drawer>
 
       <ConfirmDialog
         open={!!deleting}
-        onClose={() => setDeleting(null)}
-        onConfirm={handleDelete}
-        loading={deleteLoading}
-        title="Delete brand?"
-        message={`Delete "${deleting?.name}"? Brands linked to products cannot be deleted.`}
+        title="Delete Brand"
+        message={deleting ? `Delete "${deleting.name}"? This is blocked when products use it.` : ''}
         confirmLabel="Delete"
+        danger
+        loading={deleteLoading}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => void handleDelete()}
       />
     </div>
   );

@@ -68,6 +68,13 @@ export const CATEGORY_TREE_SEED: SeedCatNode = {
         { name: 'Other Brands', slug: 'other-mobile-screen-protectors', sort_order: 3, rule: { device_type: 'mobile', other: true, privacy: null } },
       ],
     },
+    {
+      name: 'Accessories',
+      slug: 'accessories',
+      sort_order: 5,
+      rule: { device_type: null, brand: null, privacy: null },
+      children: [],
+    },
   ],
 };
 

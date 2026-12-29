@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, Truck, CheckCircle2, Ruler, ShoppingBag, Star } from "lucide-react";
+import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, ChevronDown, Truck, CheckCircle2, Ruler, ShoppingBag, Star, Laptop } from "lucide-react";
 import { useSiteSettings } from "@/components/site-settings/SiteSettingsProvider";
 import { useProductsList } from "@/hooks/use-products";
 import { useCart } from "@/cart";
@@ -17,9 +17,58 @@ const TRUST_ITEMS = [
   { icon: ShieldCheck, title: "Factory-Direct", desc: "9H+ unbreakable film" },
 ];
 
+const SHOP_BY_BRAND = [
+  { name: "Apple", sub: "MacBook Air & Pro", href: "/products?brand=Apple" },
+  { name: "Dell", sub: "XPS, Inspiron & Latitude", href: "/products?brand=Dell" },
+  { name: "HP", sub: "Pavilion, Spectre & Envy", href: "/products?brand=HP" },
+  { name: "Lenovo", sub: "ThinkPad & IdeaPad", href: "/products?brand=Lenovo" },
+  { name: "Asus", sub: "Zenbook & VivoBook", href: "/products?brand=Asus" },
+  { name: "Acer", sub: "Swift & Aspire", href: "/products?brand=Acer" },
+  { name: "Samsung", sub: "Galaxy Book", href: "/products?brand=Samsung" },
+];
+
+const SHOP_BY_MODEL = [
+  { label: "MacBook Air 15\" (A3241 / A3114)", href: "/products?q=A3241" },
+  { label: "MacBook Air 13\" (A3240 / A3113)", href: "/products?q=MacBook+Air+13" },
+  { label: "MacBook Pro 14\" (A2992)", href: "/products?q=MacBook+Pro+14" },
+  { label: "MacBook Pro 16\" (A2991)", href: "/products?q=MacBook+Pro+16" },
+  { label: "Dell XPS 13 & 15", href: "/products?brand=Dell&series=XPS" },
+  { label: "Lenovo ThinkPad X1", href: "/products?brand=Lenovo&series=ThinkPad" },
+  { label: "HP Pavilion 14 & 15", href: "/products?brand=HP&series=Pavilion" },
+  { label: "Asus Zenbook 14 OLED", href: "/products?brand=Asus&series=Zenbook" },
+];
+
+const SHOP_BY_CATEGORY = [
+  { title: "Laptop Screen Protectors", desc: "Precision 11\" to 18\" optical-grade guards", href: "/products?category=laptop-screen-protectors" },
+  { title: "Privacy Screen Filters", desc: "30° anti-spy micro-louver protection", href: "/products?category=privacy-screen-filters" },
+  { title: "Tablet Screen Protectors", desc: "iPad & Galaxy Tab anti-glare films", href: "/products?category=tablet-screen-protectors" },
+  { title: "Mobile Screen Protectors", desc: "iPhone & Samsung precision guards", href: "/products?category=mobile-screen-protectors" },
+  { title: "Accessories", desc: "Cleaning kits & installation tools", href: "/products?category=accessories" },
+];
+
+const HOME_FAQS = [
+  {
+    q: "How do I find the exact screen guard for my laptop?",
+    a: "Use the top search bar to search by brand (Apple, Dell, HP, Lenovo, Asus, Acer, Samsung), device name, or bottom-case model number (like A3241 or A3114). Every product page also has a live compatibility checker.",
+  },
+  {
+    q: "What is the difference between Privacy, Matte Anti-Glare, and Clear HD?",
+    a: "Privacy filters narrow the side viewing angle to ~30° so people beside you see a darkened screen. Matte Anti-Glare diffuses overhead and window reflections for zero glare, while Clear HD preserves maximum glossy vibrancy.",
+  },
+  {
+    q: "Can I order custom sizes for non-standard or workstation laptops?",
+    a: "Yes! We laser-cut any screen size from 11\" to 18\" with 0.34mm tolerance. Send us your laptop model or dimensions via the Custom & Bulk Orders page.",
+  },
+  {
+    q: "How fast do you ship across India?",
+    a: "Orders ship Pan-India via Delhivery, Amazon, and Shiprocket. Orders with 3 or more units qualify for free shipping.",
+  },
+];
+
 export default function HomeScreen({ initialProducts }: { initialProducts?: Product[] }) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { addToCart } = useCart();
   const { sections, refetch } = useSiteSettings();
   const { home_gallery: HOME_GALLERY, pillars: PILLARS, reviews: REVIEWS, stats: STATS, install_steps: INSTALL_STEPS } = sections;
@@ -31,6 +80,16 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
 
   const current = HOME_GALLERY[slide % Math.max(1, HOME_GALLERY.length)] || HOME_GALLERY[0];
   const featured = products.slice(0, 4);
+  const privacyFeatured = products.filter((p) => p.is_privacy || p.type === "PRIVACY").slice(0, 4);
+  const finishFeatured = products.filter((p) => !p.is_privacy && p.type !== "PRIVACY").slice(0, 4);
+  // Newest listings first (API returns created_at); falls back to catalog order for legacy rows.
+  const newArrivals = [...products]
+    .filter((p) => !featured.includes(p))
+    .sort(
+      (a, b) =>
+        new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime(),
+    )
+    .slice(0, 4);
 
   useEffect(() => {
     if (paused || HOME_GALLERY.length === 0) return;
@@ -176,6 +235,49 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
         </div>
       </section>
 
+      {/* New Arrivals */}
+      {!productsLoading && !productsError && newArrivals.length > 0 && (
+        <section className="py-20 bg-muted/40">
+          <div className="container-wide">
+            <div className="flex items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="section-label mb-2">Just Landed</p>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
+                  New <span className="text-primary">Arrivals</span>
+                </h2>
+              </div>
+              <Link href="/products?sort=newest" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                View all new products <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {newArrivals.map((p) => (
+                <div key={p.id} className="group rounded-2xl border border-border bg-white p-4 flex flex-col justify-between hover:shadow-md transition-shadow">
+                  <div>
+                    <Link href={`/products/${p.slug}`} className="block aspect-[16/10] rounded-xl overflow-hidden bg-slate-50 mb-3">
+                      <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    </Link>
+                    <Link href={`/products/${p.slug}`} className="text-sm font-bold text-foreground hover:text-primary line-clamp-2">
+                      {p.name}
+                    </Link>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-base font-extrabold text-foreground">₹{p.price}</span>
+                    <button
+                      type="button"
+                      onClick={() => addToCart({ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image })}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                    >
+                      <ShoppingBag size={13} /> Add
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Pillars */}
       <section className="py-20 bg-muted/40" id="why-lapshield">
         <div className="container-wide">
@@ -282,6 +384,199 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Shop by Device Brand & Laptop Model */}
+      <section className="py-16 bg-muted/30 border-b border-border/60">
+        <div className="container-wide space-y-12">
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="section-label mb-2">Find by device</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+                  Shop by <span className="text-primary">Device Brand</span>
+                </h2>
+              </div>
+              <Link href="/products" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                Browse all brands <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              {SHOP_BY_BRAND.map((b) => (
+                <Link
+                  key={b.name}
+                  href={b.href}
+                  className="rounded-2xl border border-border bg-white p-4 text-center hover:border-primary/40 hover:shadow-sm transition-all"
+                >
+                  <div className="text-sm font-bold text-foreground">{b.name}</div>
+                  <div className="text-[11px] text-muted-foreground mt-1">{b.sub}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+              <Laptop size={18} className="text-primary" /> Popular Laptop Models
+            </h3>
+            <div className="flex flex-wrap gap-2.5">
+              {SHOP_BY_MODEL.map((m) => (
+                <Link
+                  key={m.label}
+                  href={m.href}
+                  className="rounded-full border border-border bg-white px-4 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                >
+                  {m.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-display text-lg font-bold text-foreground mb-4">
+              Shop by Product Category
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {SHOP_BY_CATEGORY.map((cat) => (
+                <Link
+                  key={cat.title}
+                  href={cat.href}
+                  className="rounded-2xl border border-border bg-white p-5 hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-foreground">{cat.title}</div>
+                    <p className="text-xs text-muted-foreground mt-1.5">{cat.desc}</p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                    Explore <ArrowRight size={13} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Privacy Filters & Matte/Clear Showcase */}
+      {(privacyFeatured.length > 0 || finishFeatured.length > 0) && (
+        <section className="py-16">
+          <div className="container-wide space-y-12">
+            {privacyFeatured.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between gap-4 mb-6">
+                  <div>
+                    <p className="section-label mb-1">Anti-Spy Protection</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+                      Privacy <span className="text-primary">Screen Filters</span>
+                    </h2>
+                  </div>
+                  <Link href="/products?privacy=true" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                    All Privacy Filters <ArrowRight size={14} />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {privacyFeatured.map((p) => (
+                    <div key={p.id} className="group rounded-2xl border border-border bg-white p-4 flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div>
+                        <Link href={`/products/${p.slug}`} className="block aspect-[16/10] rounded-xl overflow-hidden bg-slate-50 mb-3">
+                          <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        </Link>
+                        <Link href={`/products/${p.slug}`} className="text-sm font-bold text-foreground hover:text-primary line-clamp-2">
+                          {p.name}
+                        </Link>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-base font-extrabold text-foreground">₹{p.price}</span>
+                        <button
+                          type="button"
+                          onClick={() => addToCart({ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image })}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <ShoppingBag size={13} /> Add
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {finishFeatured.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between gap-4 mb-6">
+                  <div>
+                    <p className="section-label mb-1">Optical &amp; Anti-Glare</p>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+                      Matte &amp; Clear <span className="text-primary">Screen Guards</span>
+                    </h2>
+                  </div>
+                  <Link href="/products?privacy=false" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                    View All <ArrowRight size={14} />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {finishFeatured.map((p) => (
+                    <div key={p.id} className="group rounded-2xl border border-border bg-white p-4 flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div>
+                        <Link href={`/products/${p.slug}`} className="block aspect-[16/10] rounded-xl overflow-hidden bg-slate-50 mb-3">
+                          <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        </Link>
+                        <Link href={`/products/${p.slug}`} className="text-sm font-bold text-foreground hover:text-primary line-clamp-2">
+                          {p.name}
+                        </Link>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-base font-extrabold text-foreground">₹{p.price}</span>
+                        <button
+                          type="button"
+                          onClick={() => addToCart({ id: p.id, slug: p.slug, name: p.name, price: p.price, image: p.image })}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <ShoppingBag size={13} /> Add
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* FAQ Accordion */}
+      <section className="py-16 bg-muted/30">
+        <div className="container-wide max-w-4xl">
+          <div className="text-center mb-10">
+            <p className="section-label mb-2">Common Questions</p>
+            <h2 className="font-display text-3xl font-bold text-foreground">
+              Frequently Asked <span className="text-primary">Questions</span>
+            </h2>
+          </div>
+          <div className="rounded-3xl border border-border bg-white divide-y divide-border/70 px-6">
+            {HOME_FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className="py-4">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-bold text-foreground"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      size={16}
+                      className={`shrink-0 text-muted-foreground transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && <p className="mt-2 text-xs leading-6 text-muted-foreground">{item.a}</p>}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

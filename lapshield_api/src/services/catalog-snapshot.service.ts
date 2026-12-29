@@ -1,6 +1,7 @@
 import { Product } from '../models/product.model.js';
 import { Brand } from '../models/brand.model.js';
 import { Category, type ICategory } from '../models/category.model.js';
+import { Device } from '../models/device.model.js';
 import { logger } from '../config/logger.js';
 import { deriveIsPrivacy, parseScreenSize } from '../config/catalog-constants.js';
 import {
@@ -92,7 +93,7 @@ export function invalidateCatalogSnapshot() {
 }
 
 async function buildSnapshot(): Promise<CatalogSnapshot> {
-  const [rawProducts, rawBrands, rawCategories] = await Promise.all([
+  const [rawProducts, rawBrands, rawCategories, rawDevices] = await Promise.all([
     Product.find({ status: 1 })
       .sort({ sort_order: 1, created_at: -1 })
       .select(
@@ -101,6 +102,7 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
       .lean(),
     Brand.find({ status: 1 }).sort({ sort_order: 1, name: 1 }).lean(),
     Category.find({ status: 1 }).sort({ level: 1, sort_order: 1, name: 1 }).lean(),
+    Device.find({ status: 1 }).lean(),
   ]);
 
   const brandAliases = new Map<string, string[]>();
@@ -211,6 +213,59 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
       normBrand: normalizeText(p.brand || ''),
       normDevice: normalizeText(p.device_name || ''),
     });
+  }
+
+  // Enrich product search tokens with linked Device Compatibility Database entries
+  const productIndexById = new Map<string, number>();
+  products.forEach((p, idx) => productIndexById.set(p.id, idx));
+
+  for (const dev of rawDevices as any[]) {
+    const linkedIds: string[] = Array.isArray(dev.compatible_product_ids)
+      ? dev.compatible_product_ids.map(String)
+      : [];
+    if (!linkedIds.length) continue;
+    const bAliases = dev.brand ? brandAliases.get(String(dev.brand).toLowerCase()) || [] : [];
+    const devTokens = buildProductSearchFields(
+      {
+        brand: dev.brand,
+        device_name: dev.device_name,
+        series: dev.series,
+        model_numbers: dev.model_number ? [dev.model_number] : [],
+        model_years: dev.model_years,
+        screen_size: dev.screen_size,
+        device_type: dev.device_type,
+      },
+      bAliases,
+    ).search_tokens;
+
+    for (const pid of linkedIds) {
+      const idx = productIndexById.get(pid);
+      if (idx === undefined) continue;
+      const prod = products[idx]!;
+      for (const tok of devTokens) {
+        prod.tokens.add(tok);
+        let set = vocab.get(tok);
+        if (!set) {
+          set = new Set<number>();
+          vocab.set(tok, set);
+        }
+        set.add(idx);
+
+        let idSet = identityVocab.get(tok);
+        if (!idSet) {
+          idSet = new Set<number>();
+          identityVocab.set(tok, idSet);
+        }
+        idSet.add(idx);
+      }
+      if (dev.model_number) {
+        const lowerM = String(dev.model_number).toLowerCase();
+        if (!prod.modelTokensLower.includes(lowerM)) {
+          prod.modelTokensLower.push(lowerM);
+        }
+      }
+      prod.tokenList = Array.from(prod.tokens);
+    }
   }
 
   const sortedTokens = Array.from(vocab.keys()).sort();
@@ -598,6 +653,7 @@ export interface CatalogQueryParams {
   type?: string[];
   finish?: string[];
   privacy?: boolean;
+  availability?: 'in_stock' | 'out_of_stock';
   device_type?: string[];
   min_price?: number;
   max_price?: number;
@@ -640,6 +696,7 @@ export async function queryCatalog(params: CatalogQueryParams) {
     | 'type'
     | 'finish'
     | 'privacy'
+    | 'availability'
     | 'device_type'
     | 'price';
 
@@ -686,6 +743,10 @@ export async function queryCatalog(params: CatalogQueryParams) {
     }
     if (skip !== 'privacy' && params.privacy !== undefined) {
       if (p.is_privacy !== params.privacy) return false;
+    }
+    if (skip !== 'availability' && params.availability) {
+      if (params.availability === 'in_stock' && !p.is_available) return false;
+      if (params.availability === 'out_of_stock' && p.is_available) return false;
     }
     if (skip !== 'device_type' && params.device_type?.length) {
       const set = new Set(params.device_type.map((v) => v.toLowerCase()));
@@ -781,6 +842,12 @@ export async function queryCatalog(params: CatalogQueryParams) {
     privacy: buildFacetCounts('privacy', (p) => [p.is_privacy ? 'true' : 'false']).map((item) => ({
       ...item,
       label: item.value === 'true' ? 'Privacy Filter' : 'Non-Privacy',
+    })),
+    availability: buildFacetCounts('availability', (p) => [
+      p.is_available ? 'in_stock' : 'out_of_stock',
+    ]).map((item) => ({
+      ...item,
+      label: item.value === 'in_stock' ? 'In Stock' : 'Out of Stock',
     })),
     price: {
       min: Number.isFinite(minPrice) ? minPrice : 0,

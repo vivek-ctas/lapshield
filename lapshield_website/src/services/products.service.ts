@@ -8,11 +8,15 @@ import type {
 } from '@/types';
 
 export function mapApiProduct(p: any, idx = 0): Product {
+  const images = Array.isArray(p.images)
+    ? p.images.map((img: any) => ({ url: resolveImageUrl(img?.url || img), alt: img?.alt || p.name }))
+    : [];
   return {
     ...p,
     id: p.id || p._id || idx + 1,
     type: p.type || p.product_type,
-    image: resolveImageUrl(p.image),
+    image: resolveImageUrl(p.image || images[0]?.url),
+    images,
   };
 }
 
@@ -81,6 +85,7 @@ export function buildCatalogQueryString(params: CatalogParams): string {
   if (params.type?.length) qs.set('type', params.type.join(','));
   if (params.finish?.length) qs.set('finish', params.finish.join(','));
   if (params.privacy) qs.set('privacy', params.privacy);
+  if (params.availability) qs.set('availability', params.availability);
   if (params.device_type?.length) qs.set('device_type', params.device_type.join(','));
   if (params.min_price) qs.set('min_price', params.min_price);
   if (params.max_price) qs.set('max_price', params.max_price);

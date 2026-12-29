@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { Product } from '../src/models/product.model.js';
 import { Brand } from '../src/models/brand.model.js';
 import { Category } from '../src/models/category.model.js';
+import { Device } from '../src/models/device.model.js';
 import {
   invalidateCatalogSnapshot,
   searchAutocomplete,
@@ -17,6 +18,7 @@ function chainMock(value: unknown) {
   const obj: any = {
     sort: vi.fn(() => obj),
     select: vi.fn(() => obj),
+    limit: vi.fn(() => obj),
     lean: vi.fn(async () => value),
   };
   return obj;
@@ -77,6 +79,7 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
       ) as any,
     );
     vi.spyOn(Category, 'find').mockImplementation(() => chainMock([]) as any);
+    vi.spyOn(Device, 'find').mockImplementation(() => chainMock([]) as any);
 
     // Warm snapshot build once
     await searchAutocomplete('macbook');

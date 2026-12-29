@@ -1,5 +1,6 @@
 import {
   Award,
+  Laptop,
   LayoutDashboard,
   ShoppingBag,
   Package,
@@ -26,6 +27,7 @@ export const navigationConfig: NavItem[] = [
   { id: 'products', label: 'Products', path: '/products', icon: Package, right: 'manageProducts' },
   { id: 'categories', label: 'Categories', path: '/categories', icon: FolderTree, right: 'manageProducts' },
   { id: 'brands', label: 'Brands', path: '/brands', icon: Award, right: 'manageProducts' },
+  { id: 'devices', label: 'Devices', path: '/devices', icon: Laptop, right: 'manageProducts' },
   { id: 'blog', label: 'Blog', path: '/blog', icon: FileText, right: 'manageBlog' },
   { id: 'leads', label: 'Enquiries', path: '/leads', icon: MessageSquare, right: 'manageLeads' },
   { id: 'content', label: 'Site Content', path: '/content', icon: Layers, right: 'manageContent' },

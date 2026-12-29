@@ -9,6 +9,7 @@ import app from '../src/app.js';
 import { Product } from '../src/models/product.model.js';
 import { Brand } from '../src/models/brand.model.js';
 import { Category } from '../src/models/category.model.js';
+import { Device } from '../src/models/device.model.js';
 import {
   buildProductSearchFields,
   damerauLevenshtein,
@@ -459,6 +460,7 @@ function chainMock(value: unknown) {
   const obj: any = {
     sort: vi.fn(() => obj),
     select: vi.fn(() => obj),
+    limit: vi.fn(() => obj),
     lean: vi.fn(async () => value),
   };
   return obj;
@@ -503,6 +505,9 @@ beforeEach(() => {
     );
     return chainMock(matched) as any;
   });
+
+  // Device Compatibility Database (§5): empty by default; individual tests may link devices.
+  vi.spyOn(Device, 'find').mockImplementation(() => chainMock([]) as any);
 });
 
 afterEach(() => {
@@ -518,6 +523,31 @@ describe('Search acceptance matrix (§11.1)', () => {
       expect(res.products[0]?.slug).toBe('mbp-16-a3114');
     },
   );
+
+  it('enriches search with linked Device Compatibility Database records (§5 / §11)', async () => {
+    const target = products.find((p) => p.slug === 'generic-15-6')!;
+    expect(target.model_numbers).toEqual([]); // product itself carries no model number
+    vi.spyOn(Device, 'find').mockImplementation(() =>
+      chainMock([
+        {
+          _id: new mongoose.Types.ObjectId(),
+          brand: 'LapShield Fit',
+          device_name: 'Generic 15.6 Display',
+          series: '',
+          model_number: 'XDEV99',
+          model_years: [2026],
+          screen_size: 15.6,
+          device_type: 'laptop',
+          compatible_product_ids: [target._id],
+          status: 1,
+        },
+      ]) as any,
+    );
+    invalidateCatalogSnapshot();
+
+    const res = await searchAutocomplete('XDEV99');
+    expect(res.products.some((p) => p.slug === 'generic-15-6')).toBe(true);
+  });
 
   it('handles prefix a31 without fuzzy false positives and substring 3114', async () => {
     const prefix = await searchAutocomplete('a31');

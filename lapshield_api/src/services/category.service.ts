@@ -25,9 +25,34 @@ async function computeLevel(parentId: string | null | undefined): Promise<number
   return nextLevel;
 }
 
-export async function listCategories() {
-  const [categories, counts] = await Promise.all([
-    Category.find({}).sort({ level: 1, sort_order: 1, name: 1 }).lean(),
+type CategoryListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
+
+function parseSort(sortBy?: string): Record<string, 1 | -1> {
+  const fallback: Record<string, 1 | -1> = { level: 1, sort_order: 1, name: 1 };
+  if (!sortBy) return fallback;
+  const [field, dir] = String(sortBy).split(':');
+  const allowed = new Set(['name', 'slug', 'level', 'sort_order', 'status', 'created_at']);
+  if (!field || !allowed.has(field)) return fallback;
+  const sort: Record<string, 1 | -1> = { [field]: dir === 'desc' ? -1 : 1 };
+  // keep deterministic tiebreakers
+  if (field !== 'name') sort.name = 1;
+  return sort;
+}
+
+export async function listCategories(options: CategoryListOptions = {}) {
+  const page = Math.max(1, Number(options.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(options.limit) || 20));
+  const filter: Record<string, any> = {};
+  if (options.q && options.q.trim()) {
+    const rx = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: rx }, { slug: rx }, { description: rx }];
+  }
+  if (options.status === '0' || options.status === '1') filter.status = Number(options.status);
+
+  const sort = parseSort(options.sortBy);
+  const [total_results, categories, counts] = await Promise.all([
+    Category.countDocuments(filter),
+    Category.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
     Product.aggregate([
       { $match: { status: { $ne: 2 } } },
       { $unwind: '$category_ids' },
@@ -40,16 +65,24 @@ export async function listCategories() {
     countMap.set(String(row._id), row.count);
   }
 
+  const total_pages = Math.max(1, Math.ceil(total_results / limit));
+  const results = categories.map((c: any) => ({
+    ...c,
+    id: String(c._id),
+    parent_id: c.parent_id ? String(c.parent_id) : null,
+    product_count: countMap.get(String(c._id)) || 0,
+  }));
+
   return {
     status: httpStatus.OK,
     message: 'Categories fetched successfully.',
     data: {
-      categories: categories.map((c: any) => ({
-        ...c,
-        id: String(c._id),
-        parent_id: c.parent_id ? String(c.parent_id) : null,
-        product_count: countMap.get(String(c._id)) || 0,
-      })),
+      results,
+      categories: results, // backward compat
+      page,
+      limit,
+      total_pages,
+      total_results,
     },
   };
 }

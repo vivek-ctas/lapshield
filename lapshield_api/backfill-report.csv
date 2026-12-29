@@ -1,0 +1,10 @@
+slug,name,confidence,proposed_brand,proposed_device_type,proposed_device_name,proposed_screen_size,proposed_finish,is_privacy
+test,"test",low,,laptop,,14.2,,true
+opticcut-precision-matte-14-inch-guard,"Lapshield Privacy Screen Guard for MacBook Pro 16-inch (2019-2020)",high,Apple,laptop,MacBook Pro,16,,true
+opticcut-ultra-clear-16-inch-display-shield,"MacBook Pro 15.3 inch Privacy Screen Guard",high,Apple,laptop,MacBook Pro,15.3,,true
+opticcut-precision-matte-133-inch-guard,"Lapshield 13.3"" Precision Matte Privacy Screen Guard – Unbreakable, Anti-Glare & Anti-Fingerprint Display Protector",low,,laptop,,13.3,Matte,true
+opticcut-privacy-shield-133-inch-filter,"Lapshield Egurads MacBook Pro 14.2"" Privacy Screen Guard",high,Apple,laptop,MacBook Pro,14.2,,true
+opticcut-privacy-shield-14-inch-filter,"Lapshield Anti-Glare Privacy Screen Guard for MacBook Pro 13.6 inch",high,Apple,laptop,MacBook Pro,13.6,Matte,true
+opticcut-precision-matte-156-inch-guard,"MacBook Pro 15.4-Inch Privacy Screen Guard",high,Apple,laptop,MacBook Pro,15.4,,true
+opticcut-privacy-shield-156-inch-4-way,"MacBook Pro 13.3 Inch Screen Guard",high,Apple,laptop,MacBook Pro,13.3,,true
+opticcut-blue-light-pro-16-inch-filter,"13.3 inch Laptop Privacy Screen Filter",low,,laptop,,13.3,,true

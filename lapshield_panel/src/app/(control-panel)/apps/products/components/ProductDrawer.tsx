@@ -155,6 +155,10 @@ export function ProductDrawer({
   const [newBrandName, setNewBrandName] = useState('');
   const [addingBrand, setAddingBrand] = useState(false);
   const [fullHtml, setFullHtml] = useState('');
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
+  const [featuresText, setFeaturesText] = useState('');
+  const [specsList, setSpecsList] = useState<Array<{ label: string; value: string }>>([]);
   const [isAvailable, setIsAvailable] = useState(true);
   const [status, setStatus] = useState<number>(1);
   const [images, setImages] = useState<ProductImage[]>([]);
@@ -197,6 +201,10 @@ export function ProductDrawer({
       setKeywords(product.search_keywords || []);
       setCategoryOverrides(product.category_overrides || []);
       setFullHtml(product.full_html || product.description || '');
+      setMetaTitle(product.meta_title || '');
+      setMetaDescription(product.meta_description || '');
+      setFeaturesText((product.features || []).join('\n'));
+      setSpecsList((product.specs || []).map((s) => ({ label: s.label, value: s.value })));
       setIsAvailable(product.is_available ?? true);
       setStatus(product.status ?? 1);
       setImages(product.images || []);
@@ -219,6 +227,10 @@ export function ProductDrawer({
       setKeywords([]);
       setCategoryOverrides([]);
       setFullHtml('');
+      setMetaTitle('');
+      setMetaDescription('');
+      setFeaturesText('');
+      setSpecsList([]);
       setIsAvailable(true);
       setStatus(1);
       setImages([]);
@@ -307,6 +319,15 @@ export function ProductDrawer({
         search_keywords: keywords,
         category_overrides: categoryOverrides,
         full_html: fullHtml,
+        meta_title: metaTitle.trim(),
+        meta_description: metaDescription.trim(),
+        features: featuresText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        specs: specsList
+          .filter((s) => s.label.trim() && s.value.trim())
+          .map((s) => ({ label: s.label.trim(), value: s.value.trim() })),
         is_available: isAvailable,
         status,
         images: images.map((img) => ({ url: img.url, alt: img.alt || '' })),
@@ -688,6 +709,77 @@ export function ProductDrawer({
         <FormField label="Description (HTML)">
           <textarea value={fullHtml} onChange={(e) => setFullHtml(e.target.value)} rows={5} className={inputClass} placeholder="<p>Product details...</p>" />
         </FormField>
+
+        <DrawerSection
+          title="Features & Specifications"
+          description="Bullet features and spec rows shown on the product page"
+        >
+          <FormField label="Product Features" hint="One feature per line">
+            <textarea
+              aria-label="Product features"
+              value={featuresText}
+              onChange={(e) => setFeaturesText(e.target.value)}
+              rows={4}
+              className={inputClass}
+              placeholder={'9H hardness coating\nAnti-fingerprint oleophobic layer\n99% optical clarity'}
+            />
+          </FormField>
+          <FormField label="Specifications" hint="Label / value pairs (e.g. Hardness — 9H)">
+            <div className="space-y-2">
+              {specsList.map((s, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    aria-label={`Specification ${idx + 1} label`}
+                    value={s.label}
+                    onChange={(e) =>
+                      setSpecsList((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row)),
+                      )
+                    }
+                    className={`${inputClass} flex-1`}
+                    placeholder="Label (e.g. Hardness)"
+                  />
+                  <input
+                    aria-label={`Specification ${idx + 1} value`}
+                    value={s.value}
+                    onChange={(e) =>
+                      setSpecsList((prev) =>
+                        prev.map((row, i) => (i === idx ? { ...row, value: e.target.value } : row)),
+                      )
+                    }
+                    className={`${inputClass} flex-1`}
+                    placeholder="Value (e.g. 9H)"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove specification ${idx + 1}`}
+                    onClick={() => setSpecsList((prev) => prev.filter((_, i) => i !== idx))}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-destructive hover:bg-red-50"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSpecsList((prev) => [...prev, { label: '', value: '' }])}
+              >
+                <Plus size={14} /> Add Specification
+              </Button>
+            </div>
+          </FormField>
+        </DrawerSection>
+
+        <DrawerSection title="SEO Metadata" description="Custom search engine title &amp; description">
+          <FormField label="Meta Title">
+            <input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} className={inputClass} placeholder="e.g., MacBook Air 15 Privacy Screen Guard (A3241)" />
+          </FormField>
+          <FormField label="Meta Description">
+            <textarea value={metaDescription} onChange={(e) => setMetaDescription(e.target.value)} rows={2} className={inputClass} placeholder="Short summary for Google search results..." />
+          </FormField>
+        </DrawerSection>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-border bg-white p-4">
           <Switch checked={isAvailable} onChange={setIsAvailable} label="In Stock / Available" />

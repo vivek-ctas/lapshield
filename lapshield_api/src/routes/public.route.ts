@@ -4,6 +4,7 @@ import { catchAsync } from '../utils/catchAsync.js';
 import { Product } from '../models/product.model.js';
 import { BlogPost } from '../models/blog-post.model.js';
 import { ContentSection } from '../models/content-section.model.js';
+import { Device } from '../models/device.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { validate } from '../middlewares/validate.js';
 import {
@@ -38,9 +39,24 @@ function serializePublicProduct(p: any) {
     images: p.images || [],
     fullHtml: p.full_html || p.description || '',
     size: p.size,
+    screen_size: p.screen_size,
     type: p.product_type,
+    is_privacy: Boolean(p.is_privacy),
+    device_type: p.device_type || 'laptop',
+    brand: p.brand || '',
+    device_name: p.device_name || '',
+    series: p.series || '',
+    model_numbers: Array.isArray(p.model_numbers) ? p.model_numbers : [],
+    model_years: Array.isArray(p.model_years) ? p.model_years : [],
+    aspect_ratio: p.aspect_ratio || '',
+    finish: p.finish || '',
+    features: Array.isArray(p.features) ? p.features : [],
+    specs: p.specs || {},
+    meta_title: p.meta_title || '',
+    meta_description: p.meta_description || '',
     description: p.short_description || p.subtitle || '',
     is_available: p.is_available,
+    created_at: p.created_at,
   };
 }
 
@@ -137,6 +153,9 @@ router.get(
     const privacyParam = req.query.privacy;
     const privacy =
       privacyParam === 'true' ? true : privacyParam === 'false' ? false : undefined;
+    const availParam = req.query.availability;
+    const availability =
+      availParam === 'in_stock' || availParam === 'out_of_stock' ? availParam : undefined;
     const minPrice =
       req.query.min_price !== undefined && req.query.min_price !== ''
         ? Number(req.query.min_price)
@@ -163,6 +182,7 @@ router.get(
       type: splitCsv(req.query.type),
       finish: splitCsv(req.query.finish),
       privacy,
+      availability,
       device_type: splitCsv(req.query.device_type),
       min_price: minPrice !== undefined && Number.isFinite(minPrice) ? minPrice : undefined,
       max_price: maxPrice !== undefined && Number.isFinite(maxPrice) ? maxPrice : undefined,
@@ -190,6 +210,107 @@ router.get(
       status: 200,
       message: 'Categories fetched successfully.',
       data: { categories },
+    });
+  }),
+);
+
+router.get(
+  '/devices',
+  catchAsync(async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const brand = typeof req.query.brand === 'string' ? req.query.brand.trim() : '';
+    const filter: Record<string, any> = { status: 1 };
+    if (brand) filter.brand = new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    if (q) {
+      const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ brand: rx }, { device_name: rx }, { series: rx }, { model_number: rx }];
+    }
+    const devices = await Device.find(filter).sort({ brand: 1, device_name: 1 }).limit(100).lean();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    res.status(200).json({
+      status: 200,
+      message: 'Devices fetched successfully.',
+      data: {
+        devices: devices.map((d: any) => ({
+          id: String(d._id),
+          brand: d.brand,
+          device_name: d.device_name,
+          series: d.series || '',
+          model_number: d.model_number,
+          model_years: d.model_years || [],
+          screen_size: d.screen_size,
+          screen_resolution: d.screen_resolution || '',
+          aspect_ratio: d.aspect_ratio || '',
+          device_type: d.device_type || 'laptop',
+          compatible_product_ids: (d.compatible_product_ids || []).map(String),
+        })),
+      },
+    });
+  }),
+);
+
+router.get(
+  '/devices/check',
+  catchAsync(async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const productId = typeof req.query.product_id === 'string' ? req.query.product_id.trim() : '';
+    if (!q || q.length < 2) {
+      res.status(200).json({
+        status: 200,
+        message: 'Provide a device name or model number.',
+        data: { matched: false, devices: [], products: [] },
+      });
+      return;
+    }
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const devices = await Device.find({
+      status: 1,
+      $or: [{ model_number: rx }, { device_name: rx }, { series: rx }, { brand: rx }],
+    })
+      .sort({ brand: 1, device_name: 1 })
+      .limit(10)
+      .lean();
+
+    const productIds = new Set<string>();
+    for (const d of devices as any[]) {
+      for (const pid of d.compatible_product_ids || []) {
+        productIds.add(String(pid));
+      }
+    }
+
+    const products = productIds.size
+      ? await Product.find({ _id: { $in: Array.from(productIds) }, status: 1 })
+          .sort({ sort_order: 1 })
+          .lean()
+      : [];
+
+    const isCompatibleWithProduct = productId
+      ? devices.some((d: any) =>
+          (d.compatible_product_ids || []).some((pid: any) => String(pid) === productId),
+        )
+      : false;
+
+    res.status(200).json({
+      status: 200,
+      message: 'Device compatibility checked.',
+      data: {
+        matched: devices.length > 0,
+        compatible_with_product: isCompatibleWithProduct,
+        devices: devices.map((d: any) => ({
+          id: String(d._id),
+          brand: d.brand,
+          device_name: d.device_name,
+          series: d.series || '',
+          model_number: d.model_number,
+          model_years: d.model_years || [],
+          screen_size: d.screen_size,
+          screen_resolution: d.screen_resolution || '',
+          aspect_ratio: d.aspect_ratio || '',
+          device_type: d.device_type || 'laptop',
+          compatible_product_ids: (d.compatible_product_ids || []).map(String),
+        })),
+        products: products.map(serializePublicProduct),
+      },
     });
   }),
 );

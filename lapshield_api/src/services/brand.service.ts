@@ -13,13 +13,43 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export async function listBrands() {
-  const brands = await Brand.find({}).sort({ sort_order: 1, name: 1 }).lean();
+type BrandListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
+
+function parseSort(sortBy?: string, fallback: Record<string, 1 | -1> = { sort_order: 1, name: 1 }) {
+  if (!sortBy) return fallback;
+  const [field, dir] = String(sortBy).split(':');
+  const allowed = new Set(['name', 'slug', 'sort_order', 'status', 'created_at']);
+  if (!field || !allowed.has(field)) return fallback;
+  return { [field]: dir === 'desc' ? -1 : 1 } as Record<string, 1 | -1>;
+}
+
+export async function listBrands(options: BrandListOptions = {}) {
+  const page = Math.max(1, Number(options.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(options.limit) || 20));
+  const filter: Record<string, any> = {};
+  if (options.q && options.q.trim()) {
+    const rx = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ name: rx }, { slug: rx }, { aliases: rx }];
+  }
+  if (options.status === '0' || options.status === '1') filter.status = Number(options.status);
+
+  const sort = parseSort(options.sortBy);
+  const [total_results, brands] = await Promise.all([
+    Brand.countDocuments(filter),
+    Brand.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+  ]);
+  const total_pages = Math.max(1, Math.ceil(total_results / limit));
+  const results = brands.map((b: any) => ({ ...b, id: String(b._id) }));
   return {
     status: httpStatus.OK,
     message: 'Brands fetched successfully.',
     data: {
-      brands: brands.map((b: any) => ({ ...b, id: String(b._id) })),
+      results,
+      brands: results, // backward compat
+      page,
+      limit,
+      total_pages,
+      total_results,
     },
   };
 }

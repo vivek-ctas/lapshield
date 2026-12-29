@@ -7,6 +7,7 @@ export type Product = {
   price: number;
   compare_at_price?: number;
   image: string;
+  images?: Array<{ url: string; alt?: string }>;
   fullHtml?: string;
   size: string;
   screen_size?: number;
@@ -21,8 +22,13 @@ export type Product = {
   model_years?: number[];
   aspect_ratio?: string;
   finish?: string;
+  features?: string[];
+  specs?: Record<string, string>;
+  meta_title?: string;
+  meta_description?: string;
   is_available?: boolean;
   description?: string;
+  created_at?: string;
 };
 
 export interface CategoryNode {
@@ -54,6 +60,7 @@ export interface CatalogFacets {
   finishes: FacetOption[];
   device_types: FacetOption[];
   privacy: FacetOption[];
+  availability?: FacetOption[];
   price: { min: number; max: number };
 }
 
@@ -70,6 +77,7 @@ export interface CatalogParams {
   type?: string[];
   finish?: string[];
   privacy?: string;
+  availability?: 'in_stock' | 'out_of_stock';
   device_type?: string[];
   min_price?: string;
   max_price?: string;

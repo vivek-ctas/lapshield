@@ -44,6 +44,10 @@ export default async function ProductsPage({
     type: csvList(sp.type),
     finish: csvList(sp.finish),
     privacy: firstStr(sp.privacy),
+    availability:
+      firstStr(sp.availability) === "in_stock" || firstStr(sp.availability) === "out_of_stock"
+        ? (firstStr(sp.availability) as "in_stock" | "out_of_stock")
+        : undefined,
     device_type: csvList(sp.device_type),
     min_price: firstStr(sp.min_price),
     max_price: firstStr(sp.max_price),

@@ -32,6 +32,9 @@ export interface AdminProduct {
   category_overrides?: string[];
   category_ids?: string[];
   images: ProductImage[];
+  features?: string[];
+  specs?: Array<{ label: string; value: string }>;
+  tags?: string[];
   is_available: boolean;
   track_stock: boolean;
   stock_quantity?: number | null;

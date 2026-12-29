@@ -42,11 +42,28 @@ const updateValidation = {
     .min(1),
 };
 
+const listValidation = {
+  query: Joi.object().keys({
+    q: Joi.string().trim().allow(''),
+    status: Joi.string().valid('0', '1'),
+    sortBy: Joi.string().trim(),
+    page: Joi.number().integer().min(1),
+    limit: Joi.number().integer().min(1).max(100),
+  }),
+};
+
 router.get(
   '/',
   auth('manageProducts'),
-  catchAsync(async (_req: Request, res: Response) => {
-    const result = await categoryService.listCategories();
+  validate(listValidation),
+  catchAsync(async (req: Request, res: Response) => {
+    const result = await categoryService.listCategories({
+      q: typeof req.query.q === 'string' ? req.query.q : undefined,
+      status: typeof req.query.status === 'string' ? req.query.status : undefined,
+      sortBy: typeof req.query.sortBy === 'string' ? req.query.sortBy : undefined,
+      page: req.query.page ? Number(req.query.page) : undefined,
+      limit: req.query.limit ? Number(req.query.limit) : undefined,
+    });
     res.status(result.status).json(result);
   }),
 );

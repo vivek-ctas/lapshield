@@ -13,6 +13,7 @@ import { leadRouter } from './lead.route.js';
 import { categoryRouter } from './category.route.js';
 import { brandRouter } from './brand.route.js';
 import { metaRouter } from './meta.route.js';
+import { deviceRouter } from './device.route.js';
 
 export const PUBLIC_PATHS = ['/auth', '/health', '/public'];
 
@@ -31,6 +32,7 @@ router.use('/dashboard', dashboardRouter);
 router.use('/leads', leadRouter);
 router.use('/categories', categoryRouter);
 router.use('/brands', brandRouter);
+router.use('/devices', deviceRouter);
 router.use('/meta', metaRouter);
 
 router.get('/health', (_req, res) => {
