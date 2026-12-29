@@ -14,9 +14,6 @@ export interface ICategory extends Document {
   slug: string;
   parent_id: mongoose.Types.ObjectId | null;
   level: number; // derived server-side: 0 (main), 1 (group), 2 (leaf)
-  description?: string;
-  image?: string;
-  sort_order: number;
   status: number; // 1 = active, 0 = inactive
   rule: ICategoryRule;
   created_at: Date;
@@ -31,9 +28,6 @@ const categorySchema = new Schema<ICategory, ICategoryModel>(
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     parent_id: { type: Schema.Types.ObjectId, ref: 'tbl_category', default: null },
     level: { type: Number, default: 0, min: 0, max: 2 },
-    description: { type: String, trim: true, default: '' },
-    image: { type: String, trim: true, default: '' },
-    sort_order: { type: Number, default: 0 },
     status: { type: Number, enum: [0, 1], default: 1 },
     rule: {
       type: {
@@ -52,7 +46,7 @@ const categorySchema = new Schema<ICategory, ICategoryModel>(
 );
 
 categorySchema.plugin(toJSON);
-categorySchema.index({ parent_id: 1, sort_order: 1 });
-categorySchema.index({ status: 1, level: 1, sort_order: 1 });
+categorySchema.index({ parent_id: 1, name: 1 });
+categorySchema.index({ status: 1, level: 1, name: 1 });
 
 export const Category = mongoose.model<ICategory, ICategoryModel>('tbl_category', categorySchema);

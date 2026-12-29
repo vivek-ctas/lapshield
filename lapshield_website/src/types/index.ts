@@ -36,8 +36,6 @@ export interface CategoryNode {
   name: string;
   slug: string;
   level: number;
-  description?: string;
-  image?: string;
   product_count: number;
   children: CategoryNode[];
 }

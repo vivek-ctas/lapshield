@@ -28,10 +28,10 @@ async function computeLevel(parentId: string | null | undefined): Promise<number
 type CategoryListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
 
 function parseSort(sortBy?: string): Record<string, 1 | -1> {
-  const fallback: Record<string, 1 | -1> = { level: 1, sort_order: 1, name: 1 };
+  const fallback: Record<string, 1 | -1> = { level: 1, name: 1 };
   if (!sortBy) return fallback;
   const [field, dir] = String(sortBy).split(':');
-  const allowed = new Set(['name', 'slug', 'level', 'sort_order', 'status', 'created_at']);
+  const allowed = new Set(['name', 'slug', 'level', 'status', 'created_at']);
   if (!field || !allowed.has(field)) return fallback;
   const sort: Record<string, 1 | -1> = { [field]: dir === 'desc' ? -1 : 1 };
   // keep deterministic tiebreakers
@@ -41,11 +41,11 @@ function parseSort(sortBy?: string): Record<string, 1 | -1> {
 
 export async function listCategories(options: CategoryListOptions = {}) {
   const page = Math.max(1, Number(options.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(options.limit) || 20));
+  const limit = Math.min(100, Math.max(1, Number(options.limit) || 100));
   const filter: Record<string, any> = {};
   if (options.q && options.q.trim()) {
     const rx = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ name: rx }, { slug: rx }, { description: rx }];
+    filter.$or = [{ name: rx }, { slug: rx }];
   }
   if (options.status === '0' || options.status === '1') filter.status = Number(options.status);
 
@@ -66,12 +66,15 @@ export async function listCategories(options: CategoryListOptions = {}) {
   }
 
   const total_pages = Math.max(1, Math.ceil(total_results / limit));
-  const results = categories.map((c: any) => ({
-    ...c,
-    id: String(c._id),
-    parent_id: c.parent_id ? String(c.parent_id) : null,
-    product_count: countMap.get(String(c._id)) || 0,
-  }));
+  const results = categories.map((c: any) => {
+    const { sort_order: _legacy, ...rest } = c;
+    return {
+      ...rest,
+      id: String(c._id),
+      parent_id: c.parent_id ? String(c.parent_id) : null,
+      product_count: countMap.get(String(c._id)) || 0,
+    };
+  });
 
   return {
     status: httpStatus.OK,
@@ -103,9 +106,6 @@ export async function createCategory(body: Record<string, any>) {
     slug,
     parent_id: parentId ? new mongoose.Types.ObjectId(parentId) : null,
     level,
-    description: body.description || '',
-    image: body.image || '',
-    sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
     status: body.status === 0 ? 0 : 1,
     rule: body.rule || {},
   });
@@ -146,10 +146,54 @@ export async function updateCategory(categoryId: string, body: Record<string, an
     category.level = await computeLevel(nextParent);
     category.parent_id = nextParent ? new mongoose.Types.ObjectId(nextParent) : null;
   }
-  if (body.description !== undefined) category.description = String(body.description);
-  if (body.image !== undefined) category.image = String(body.image);
-  if (body.sort_order !== undefined) category.sort_order = Number(body.sort_order);
-  if (body.status !== undefined) category.status = body.status === 0 ? 0 : 1;
+  if (body.status !== undefined) {
+    const nextStatus = body.status === 0 ? 0 : 1;
+    // Collect all descendant category IDs (Level 0 -> Level 1 -> Level 2)
+    const allCats = await Category.find({}).select('_id parent_id').lean();
+    const childrenByParent = new Map<string, string[]>();
+    for (const c of allCats) {
+      if (!c.parent_id) continue;
+      const pid = String(c.parent_id);
+      const arr = childrenByParent.get(pid) || [];
+      arr.push(String(c._id));
+      childrenByParent.set(pid, arr);
+    }
+    const descendantIds: string[] = [];
+    const queue: string[] = [String(category._id)];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      const kids = childrenByParent.get(curr) || [];
+      for (const kid of kids) {
+        descendantIds.push(kid);
+        queue.push(kid);
+      }
+    }
+
+    if (nextStatus === 0) {
+      const checkObjectIds = [category._id, ...descendantIds.map((id) => new mongoose.Types.ObjectId(id))];
+      const inUseCount = await Product.countDocuments({
+        status: { $ne: 2 },
+        $or: [
+          { category_ids: { $in: checkObjectIds } },
+          { category_overrides: { $in: checkObjectIds } },
+        ],
+      });
+      if (inUseCount > 0) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          `Cannot deactivate this category because ${inUseCount} product(s) are currently using it or its subcategories.`,
+        );
+      }
+    }
+
+    category.status = nextStatus;
+    if (descendantIds.length > 0) {
+      await Category.updateMany(
+        { _id: { $in: descendantIds.map((id) => new mongoose.Types.ObjectId(id)) } },
+        { $set: { status: nextStatus } },
+      );
+    }
+  }
   if (body.rule !== undefined) category.rule = body.rule;
 
   await category.save();
@@ -160,21 +204,6 @@ export async function updateCategory(categoryId: string, body: Record<string, an
     status: httpStatus.OK,
     message: 'Category updated successfully.',
     data: { category },
-  };
-}
-
-export async function reorderCategories(orderedIds: string[]) {
-  await Promise.all(
-    orderedIds.map((id, idx) =>
-      mongoose.Types.ObjectId.isValid(id)
-        ? Category.updateOne({ _id: id }, { $set: { sort_order: idx } })
-        : Promise.resolve(),
-    ),
-  );
-  invalidateCatalogSnapshot();
-  return {
-    status: httpStatus.OK,
-    message: 'Categories reordered successfully.',
   };
 }
 

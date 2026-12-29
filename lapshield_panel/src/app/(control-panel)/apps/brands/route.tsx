@@ -25,7 +25,6 @@ interface AdminBrand {
   name: string;
   slug: string;
   aliases: string[];
-  sort_order: number;
   status: number;
 }
 interface BrandsPage {
@@ -41,7 +40,7 @@ export default function BrandsRoute() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
-  const [sortBy, setSortBy] = useState('sort_order:asc');
+  const [sortBy, setSortBy] = useState('name:asc');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
 
@@ -49,7 +48,6 @@ export default function BrandsRoute() {
   const [editing, setEditing] = useState<AdminBrand | null>(null);
   const [name, setName] = useState('');
   const [aliasesText, setAliasesText] = useState('');
-  const [sortOrder, setSortOrder] = useState('0');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<AdminBrand | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -91,7 +89,6 @@ export default function BrandsRoute() {
     setEditing(null);
     setName('');
     setAliasesText('');
-    setSortOrder('0');
     setDrawerOpen(true);
   };
 
@@ -99,7 +96,6 @@ export default function BrandsRoute() {
     setEditing(b);
     setName(b.name);
     setAliasesText((b.aliases || []).join(', '));
-    setSortOrder(String(b.sort_order ?? 0));
     setDrawerOpen(true);
   };
 
@@ -115,7 +111,7 @@ export default function BrandsRoute() {
         .split(',')
         .map((s) => s.trim().toLowerCase())
         .filter(Boolean);
-      const payload = { name: name.trim(), aliases, sort_order: Number(sortOrder) || 0 };
+      const payload = { name: name.trim(), aliases };
       if (editing) {
         await apiFetch(`/brands/${editing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
         toast.success('Brand updated.');
@@ -236,17 +232,16 @@ export default function BrandsRoute() {
             <tr>
               <SortableHeader label="Brand" field="name" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-5 py-3" />
               <th className="px-4 py-3">Search Aliases</th>
-              <SortableHeader label="Order" field="sort_order" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
               <SortableHeader label="Status" field="status" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {brandsQuery.isLoading ? (
-              <TableSkeletonRows columns={5} rows={6} />
+              <TableSkeletonRows columns={4} rows={6} />
             ) : brands.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={4}>
                   <EmptyState
                     title="No brands found"
                     description={debouncedQ || statusFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Add brands like Apple, Dell, HP, Lenovo, Asus, Acer, Samsung.'}
@@ -262,7 +257,6 @@ export default function BrandsRoute() {
                     <p className="text-[11px] font-mono text-muted-foreground">{b.slug}</p>
                   </td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{(b.aliases || []).join(', ') || '—'}</td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{b.sort_order ?? 0}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <Switch checked={b.status === 1} onChange={() => void handleToggleStatus(b)} />
                   </td>
@@ -290,9 +284,6 @@ export default function BrandsRoute() {
           </FormField>
           <FormField label="Search Aliases" hint="Comma-separated. Example: mac, macbook, apple">
             <input value={aliasesText} onChange={(e) => setAliasesText(e.target.value)} className={inputClass} placeholder="mac, macbook" />
-          </FormField>
-          <FormField label="Sort Order">
-            <input type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={inputClass} />
           </FormField>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>Cancel</Button>

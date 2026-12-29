@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Filter, FolderTree, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, ChevronDown, ChevronRight, Filter, FolderPlus, FolderTree, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -32,19 +32,9 @@ interface AdminCategory {
   slug: string;
   parent_id: string | null;
   level: number;
-  description?: string;
-  image?: string;
-  sort_order: number;
   status: number;
   product_count: number;
   rule: CategoryRule;
-}
-interface CategoriesPage {
-  results: AdminCategory[];
-  page: number;
-  limit: number;
-  total_pages: number;
-  total_results: number;
 }
 
 export default function CategoriesRoute() {
@@ -52,18 +42,16 @@ export default function CategoriesRoute() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
-  const [sortBy, setSortBy] = useState('sort_order:asc');
+  const [sortBy, setSortBy] = useState('name:asc');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCategory | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [parentId, setParentId] = useState('');
-  const [sortOrder, setSortOrder] = useState('0');
-  const [description, setDescription] = useState('');
-  const [image, setImage] = useState('');
   const [ruleDevice, setRuleDevice] = useState<string>('');
   const [ruleBrand, setRuleBrand] = useState('');
   const [rulePrivacy, setRulePrivacy] = useState<string>('any');
@@ -72,56 +60,135 @@ export default function CategoriesRoute() {
   const [recomputing, setRecomputing] = useState(false);
   const [deleting, setDeleting] = useState<AdminCategory | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [reordering, setReordering] = useState(false);
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
-  const categoriesQuery = useQuery({
-    queryKey: ['admin-categories', { q: debouncedQ, statusFilter, sortBy, page, limit }],
+  const brandsQuery = useQuery({
+    queryKey: ['admin-brands'],
     queryFn: async () => {
-      const qs = new URLSearchParams();
-      if (debouncedQ) qs.set('q', debouncedQ);
-      if (statusFilter !== 'all') qs.set('status', statusFilter);
-      qs.set('sortBy', sortBy);
-      qs.set('page', String(page));
-      qs.set('limit', String(limit));
-      const res = await apiFetch<{ data: CategoriesPage }>(`/categories?${qs.toString()}`);
-      return res.data;
+      const res = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>('/brands?limit=100&sortBy=name:asc');
+      return res.data.brands;
     },
-    placeholderData: keepPreviousData,
+    enabled: drawerOpen,
   });
+  const activeBrands = (brandsQuery.data || []).filter((b) => b.status === 1);
 
-  // Full list (for parent selector / reorder sibling lookup) - small dataset.
   const allCategoriesQuery = useQuery({
     queryKey: ['admin-categories-all'],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { results?: AdminCategory[]; categories?: AdminCategory[] } }>('/categories?limit=100&sortBy=sort_order:asc');
+      const res = await apiFetch<{ data: { results?: AdminCategory[]; categories?: AdminCategory[] } }>('/categories?limit=100&sortBy=name:asc');
       return (res.data.results || res.data.categories || []) as AdminCategory[];
     },
   });
 
-  const data = categoriesQuery.data;
-  const categories = data?.results || [];
-  const allCategories = allCategoriesQuery.data || categories;
+  const allCategories = allCategoriesQuery.data || [];
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
     queryClient.invalidateQueries({ queryKey: ['admin-categories-all'] });
+  };
+
+  const childrenMap = useMemo(() => {
+    const map = new Map<string, AdminCategory[]>();
+    for (const c of allCategories) {
+      const pid = c.parent_id || '__root__';
+      const arr = map.get(pid) || [];
+      arr.push(c);
+      map.set(pid, arr);
+    }
+    const [field, dir] = sortBy.split(':');
+    const mult = dir === 'desc' ? -1 : 1;
+    for (const arr of map.values()) {
+      arr.sort((a, b) => {
+        if (field === 'status') return ((a.status ?? 0) - (b.status ?? 0)) * mult || a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name) * mult;
+      });
+    }
+    return map;
+  }, [allCategories, sortBy]);
+
+  const isFiltered = Boolean(debouncedQ) || statusFilter !== 'all';
+
+  const { visibleCategories, totalResults, totalPages, safePage } = useMemo(() => {
+    if (isFiltered) {
+      const q = debouncedQ.toLowerCase();
+      const filtered = allCategories.filter((c) => {
+        if (statusFilter !== 'all' && String(c.status) !== statusFilter) return false;
+        if (q) {
+          const hit = c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      });
+      const total = filtered.length;
+      const pages = Math.max(1, Math.ceil(total / limit));
+      const safe = Math.min(page, pages);
+      const start = (safe - 1) * limit;
+      const rows = filtered.slice(start, start + limit).map((cat) => ({
+        cat,
+        depth: cat.level || 0,
+        hasChildren: (childrenMap.get(cat.id)?.length || 0) > 0,
+      }));
+      return { visibleCategories: rows, totalResults: total, totalPages: pages, safePage: safe };
+    }
+
+    // Tree view: paginate by root categories so hierarchy stays intact.
+    const roots = childrenMap.get('__root__') || [];
+    const total = roots.length;
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const safe = Math.min(page, pages);
+    const start = (safe - 1) * limit;
+    const pagedRoots = roots.slice(start, start + limit);
+
+    const out: Array<{ cat: AdminCategory; depth: number; hasChildren: boolean }> = [];
+    const walk = (parentId: string, depth: number) => {
+      const list = childrenMap.get(parentId) || [];
+      for (const cat of list) {
+        const kids = childrenMap.get(cat.id) || [];
+        const hasChildren = kids.length > 0;
+        out.push({ cat, depth, hasChildren });
+        if (hasChildren && expandedIds[cat.id]) {
+          walk(cat.id, depth + 1);
+        }
+      }
+    };
+    for (const root of pagedRoots) {
+      const kids = childrenMap.get(root.id) || [];
+      const hasChildren = kids.length > 0;
+      out.push({ cat: root, depth: 0, hasChildren });
+      if (hasChildren && expandedIds[root.id]) walk(root.id, 1);
+    }
+    return { visibleCategories: out, totalResults: total, totalPages: pages, safePage: safe };
+  }, [allCategories, childrenMap, debouncedQ, expandedIds, isFiltered, limit, page, statusFilter]);
+
+  useEffect(() => {
+    if (page !== safePage) setPage(safePage);
+  }, [page, safePage]);
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const clearFilters = () => { setSearch(''); setStatusFilter('all'); setPage(1); };
   const handleRefresh = () => {
     const alreadyClear = !search && statusFilter === 'all' && page === 1;
     clearFilters();
-    if (alreadyClear) void categoriesQuery.refetch();
+    if (alreadyClear) void allCategoriesQuery.refetch();
   };
 
   const openCreate = () => {
-    setEditing(null); setName(''); setSlug(''); setParentId(''); setSortOrder('0'); setDescription(''); setImage('');
+    setEditing(null); setName(''); setSlug(''); setParentId('');
     setRuleDevice(''); setRuleBrand(''); setRulePrivacy('any'); setRuleOther(false); setDrawerOpen(true);
   };
+  const openCreateSub = (parent: AdminCategory) => {
+    setEditing(null); setName(''); setSlug(''); setParentId(parent.id);
+    setRuleDevice(parent.rule?.device_type || '');
+    setRuleBrand('');
+    setRulePrivacy(parent.rule?.privacy === true ? 'true' : parent.rule?.privacy === false ? 'false' : 'any');
+    setRuleOther(false);
+    setDrawerOpen(true);
+  };
   const openEdit = (cat: AdminCategory) => {
-    setEditing(cat); setName(cat.name); setSlug(cat.slug); setParentId(cat.parent_id || ''); setSortOrder(String(cat.sort_order ?? 0));
-    setDescription(cat.description || ''); setImage(cat.image || ''); setRuleDevice(cat.rule?.device_type || ''); setRuleBrand(cat.rule?.brand || '');
+    setEditing(cat); setName(cat.name); setSlug(cat.slug); setParentId(cat.parent_id || '');
+    setRuleDevice(cat.rule?.device_type || ''); setRuleBrand(cat.rule?.brand || '');
     setRulePrivacy(cat.rule?.privacy === true ? 'true' : cat.rule?.privacy === false ? 'false' : 'any'); setRuleOther(Boolean(cat.rule?.other)); setDrawerOpen(true);
   };
 
@@ -131,8 +198,7 @@ export default function CategoriesRoute() {
     setSaving(true);
     try {
       const payload = {
-        name: name.trim(), ...(slug.trim() ? { slug: slug.trim() } : {}), parent_id: parentId || null, sort_order: Number(sortOrder) || 0,
-        description: description.trim(), image: image.trim(),
+        name: name.trim(), ...(slug.trim() ? { slug: slug.trim() } : {}), parent_id: parentId || null,
         rule: { device_type: ruleDevice || null, brand: ruleOther ? null : ruleBrand.trim() || null, privacy: rulePrivacy === 'true' ? true : rulePrivacy === 'false' ? false : null, other: ruleOther },
       };
       if (editing) {
@@ -144,25 +210,6 @@ export default function CategoriesRoute() {
       }
       setDrawerOpen(false); await invalidate();
     } catch (err: any) { toast.error(err?.message || 'Failed to save category.'); } finally { setSaving(false); }
-  };
-
-  const getSiblings = (cat: AdminCategory) =>
-    allCategories.filter((c) => (c.parent_id || '') === (cat.parent_id || '')).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.name.localeCompare(b.name));
-
-  const canReorder = !debouncedQ && statusFilter === 'all' && sortBy === 'sort_order:asc';
-
-  const handleMove = async (cat: AdminCategory, direction: -1 | 1) => {
-    const siblings = getSiblings(cat);
-    const idx = siblings.findIndex((s) => s.id === cat.id);
-    const target = idx + direction;
-    if (idx < 0 || target < 0 || target >= siblings.length || reordering || !canReorder) return;
-    const reordered = [...siblings];
-    [reordered[idx], reordered[target]] = [reordered[target]!, reordered[idx]!];
-    setReordering(true);
-    try {
-      await apiFetch('/categories/reorder', { method: 'POST', body: JSON.stringify({ ordered_ids: reordered.map((s) => s.id) }) });
-      await invalidate();
-    } catch (err: any) { toast.error(err?.message || 'Failed to reorder categories.'); } finally { setReordering(false); }
   };
 
   const handleRecompute = async () => {
@@ -190,7 +237,20 @@ export default function CategoriesRoute() {
     } catch (err: any) { toast.error(err?.message || 'Failed to delete category.'); } finally { setDeleteLoading(false); }
   };
 
-  const parentOptions = useMemo(() => allCategories.filter((c) => c.id !== editing?.id), [allCategories, editing]);
+  const treeParentOptions = useMemo(() => {
+    const out: Array<{ cat: AdminCategory; depth: number }> = [];
+    const walk = (pid: string, depth: number) => {
+      if (depth > 1) return; // Max hierarchy depth is 2 (Root 0 -> Group 1 -> Leaf 2)
+      const list = childrenMap.get(pid) || [];
+      for (const c of list) {
+        if (c.id === editing?.id) continue;
+        out.push({ cat: c, depth });
+        walk(c.id, depth + 1);
+      }
+    };
+    walk('__root__', 0);
+    return out;
+  }, [childrenMap, editing]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4">
@@ -201,7 +261,7 @@ export default function CategoriesRoute() {
         actions={
           <div className="flex items-center gap-2">
             <button type="button" title="Refresh" aria-label="Refresh" onClick={handleRefresh} className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 sm:h-[38px] sm:w-[38px]">
-              <RefreshCw size={15} className={categoriesQuery.isFetching ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={allCategoriesQuery.isFetching ? 'animate-spin' : ''} />
             </button>
             <Button size="sm" variant="outline" onClick={() => void handleRecompute()} disabled={recomputing}>
               <Sparkles size={15} className={recomputing ? 'animate-pulse' : ''} /> {recomputing ? 'Recomputing...' : 'Recompute'}
@@ -212,7 +272,7 @@ export default function CategoriesRoute() {
         searchControl={
           <div className="relative w-full">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" />
-            <input type="text" aria-label="Search categories" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search category name, slug or description..." className="h-10 w-full rounded-xl border border-white/20 bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-slate-300/80 outline-none focus:border-blue-400 focus:bg-white/15 transition-colors sm:h-[38px] sm:text-xs" />
+            <input type="text" aria-label="Search categories" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search category name or slug..." className="h-10 w-full rounded-xl border border-white/20 bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-slate-300/80 outline-none focus:border-blue-400 focus:bg-white/15 transition-colors sm:h-[38px] sm:text-xs" />
           </div>
         }
         filters={
@@ -229,13 +289,13 @@ export default function CategoriesRoute() {
         }
       />
 
-      {categoriesQuery.error && <Alert tone="error" message={(categoriesQuery.error as Error).message} />}
+      {allCategoriesQuery.error && <Alert tone="error" message={(allCategoriesQuery.error as Error).message} />}
 
       <TableShell
-        page={categoriesQuery.isLoading ? undefined : data?.page}
-        totalPages={categoriesQuery.isLoading ? undefined : data?.total_pages}
-        totalResults={categoriesQuery.isLoading ? undefined : data?.total_results}
-        limit={data?.limit ?? limit}
+        page={allCategoriesQuery.isLoading ? undefined : safePage}
+        totalPages={allCategoriesQuery.isLoading ? undefined : totalPages}
+        totalResults={allCategoriesQuery.isLoading ? undefined : totalResults}
+        limit={limit}
         onLimitChange={(nextLimit) => { setLimit(nextLimit); setPage(1); }}
         onPageChange={setPage}
       >
@@ -244,18 +304,17 @@ export default function CategoriesRoute() {
             <tr>
               <SortableHeader label="Category" field="name" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-5 py-3" />
               <th className="px-4 py-3">Rule</th>
-              <SortableHeader label="Order" field="sort_order" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
               <th className="px-4 py-3">Products</th>
               <SortableHeader label="Status" field="status" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {categoriesQuery.isLoading ? (
-              <TableSkeletonRows columns={6} rows={8} />
-            ) : categories.length === 0 ? (
+            {allCategoriesQuery.isLoading ? (
+              <TableSkeletonRows columns={5} rows={6} />
+            ) : visibleCategories.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={5}>
                   <EmptyState
                     title="No categories found"
                     description={debouncedQ || statusFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Create categories to organize products by device type, brand and privacy.'}
@@ -264,14 +323,29 @@ export default function CategoriesRoute() {
                 </td>
               </tr>
             ) : (
-              categories.map((cat) => {
-                const siblings = getSiblings(cat);
-                const siblingIdx = siblings.findIndex((s) => s.id === cat.id);
+              visibleCategories.map((entry) => {
+                const cat = 'cat' in entry ? entry.cat : entry;
+                const depth = 'depth' in entry ? entry.depth : cat.level || 0;
+                const hasChildren = 'hasChildren' in entry ? entry.hasChildren : (childrenMap.get(cat.id)?.length || 0) > 0;
+                const isExpanded = Boolean(expandedIds[cat.id]);
                 return (
                   <tr key={cat.id} className="hover:bg-blue-50/40 transition-colors">
                     <td className="px-5 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground/60 shrink-0" style={{ marginLeft: `${(cat.level || 0) * 16}px` }}>{cat.level > 0 ? '↳' : '•'}</span>
+                      <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 20}px` }}>
+                        {!isFiltered && hasChildren ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(cat.id)}
+                            aria-label={isExpanded ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
+                            className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border/80 bg-white text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                          >
+                            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          </button>
+                        ) : (
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground/50">
+                            {depth > 0 ? '↳' : '•'}
+                          </span>
+                        )}
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground">{cat.name}</p>
                           <p className="text-[11px] font-mono text-muted-foreground truncate">{cat.slug}</p>
@@ -281,19 +355,15 @@ export default function CategoriesRoute() {
                     <td className="px-4 py-2.5 text-[11px] text-muted-foreground">
                       {[cat.rule?.device_type, cat.rule?.other ? 'Other brands' : cat.rule?.brand || null, cat.rule?.privacy === true ? 'Privacy' : cat.rule?.privacy === false ? 'Non-privacy' : null].filter(Boolean).join(' · ') || '—'}
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <span className="text-xs text-muted-foreground w-5 text-right">{cat.sort_order ?? 0}</span>
-                        <div className="inline-flex flex-col">
-                          <button type="button" aria-label={`Move ${cat.name} up`} onClick={() => void handleMove(cat, -1)} disabled={!canReorder || reordering || siblingIdx <= 0} className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"><ChevronUp size={13} /></button>
-                          <button type="button" aria-label={`Move ${cat.name} down`} onClick={() => void handleMove(cat, 1)} disabled={!canReorder || reordering || siblingIdx < 0 || siblingIdx >= siblings.length - 1} className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"><ChevronDown size={13} /></button>
-                        </div>
-                      </div>
-                    </td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{cat.product_count ?? 0}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap"><Switch checked={cat.status === 1} onChange={() => void handleToggleStatus(cat)} /></td>
                     <td className="px-5 py-2.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-2">
+                        {(cat.level || 0) < 2 && (
+                          <button type="button" onClick={() => openCreateSub(cat)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-emerald-600 hover:bg-emerald-50" title={`Add subcategory under ${cat.name}`}>
+                            <FolderPlus size={14} />
+                          </button>
+                        )}
                         <button type="button" onClick={() => openEdit(cat)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit category"><Pencil size={14} /></button>
                         <button type="button" onClick={() => setDeleting(cat)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50" title="Delete category"><Trash2 size={14} /></button>
                       </div>
@@ -311,15 +381,59 @@ export default function CategoriesRoute() {
           <DrawerSection title="Basic">
             <FormField label="Name *"><input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Laptop Screen Protectors" required /></FormField>
             <FormField label="Slug" hint="Leave blank to auto-generate from name."><input value={slug} onChange={(e) => setSlug(e.target.value)} className={inputClass} placeholder="laptop-screen-protectors" /></FormField>
-            <FormField label="Parent Category">
-              <select value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputClass}>
-                <option value="">(None — top level)</option>
-                {parentOptions.map((c) => (<option key={c.id} value={c.id}>{'— '.repeat(c.level || 0)}{c.name}</option>))}
-              </select>
+            <FormField label="Parent Category" hint="Select where this category sits in the hierarchy.">
+              <div className="max-h-52 overflow-y-auto rounded-xl border border-border bg-slate-50/70 p-2 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setParentId('')}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    parentId === ''
+                      ? 'bg-[#0B172A] text-white shadow-sm'
+                      : 'text-foreground hover:bg-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${parentId === '' ? 'bg-blue-500/30 text-blue-200' : 'bg-slate-200 text-slate-600'}`}>
+                      Top
+                    </span>
+                    <span>None (Root Category)</span>
+                  </span>
+                  {parentId === '' && <Check size={14} className="text-blue-300 shrink-0" />}
+                </button>
+
+                {treeParentOptions.map(({ cat: c, depth }) => {
+                  const selected = parentId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setParentId(c.id)}
+                      style={{ paddingLeft: `${12 + depth * 18}px` }}
+                      className={`flex w-full items-center justify-between rounded-lg pr-3 py-1.5 text-left text-xs transition-colors ${
+                        selected
+                          ? 'bg-primary/10 text-primary font-semibold ring-1 ring-primary/30'
+                          : 'text-foreground hover:bg-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        {depth > 0 && <span className="text-muted-foreground/60 shrink-0">↳</span>}
+                        <span
+                          className={`inline-block shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            depth === 0
+                              ? 'bg-indigo-100 text-indigo-700'
+                              : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {depth === 0 ? 'L0' : 'L1'}
+                        </span>
+                        <span className="truncate">{c.name}</span>
+                      </span>
+                      {selected && <Check size={14} className="text-primary shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             </FormField>
-            <FormField label="Sort Order"><input type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={inputClass} /></FormField>
-            <FormField label="Description"><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={inputClass} placeholder="Optional description shown on category landing sections." /></FormField>
-            <FormField label="Image URL"><input value={image} onChange={(e) => setImage(e.target.value)} className={inputClass} placeholder="https://..." /></FormField>
           </DrawerSection>
           <DrawerSection title="Auto-assignment Rule" description="Products matching this rule are auto-assigned (plus manual overrides on products).">
             <FormField label="Device Type">
@@ -330,7 +444,25 @@ export default function CategoriesRoute() {
                 <option value="mobile">Mobile</option>
               </select>
             </FormField>
-            <FormField label="Brand (exact match)"><input value={ruleBrand} onChange={(e) => setRuleBrand(e.target.value)} className={inputClass} placeholder="Apple / Dell / HP..." disabled={ruleOther} /></FormField>
+            <FormField label="Brand (exact match)">
+              <select
+                aria-label="Brand rule"
+                value={ruleBrand}
+                onChange={(e) => setRuleBrand(e.target.value)}
+                className={inputClass}
+                disabled={ruleOther}
+              >
+                <option value="">Any Brand</option>
+                {activeBrands.map((b) => (
+                  <option key={b.id} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+                {ruleBrand && !activeBrands.some((b) => b.name.toLowerCase() === ruleBrand.toLowerCase()) && (
+                  <option value={ruleBrand}>{ruleBrand}</option>
+                )}
+              </select>
+            </FormField>
             <label className="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" checked={ruleOther} onChange={(e) => setRuleOther(e.target.checked)} className="rounded border-border text-primary" /> “Other brands” bucket (matches brands outside named brand categories)</label>
             <FormField label="Privacy">
               <select value={rulePrivacy} onChange={(e) => setRulePrivacy(e.target.value)} className={inputClass}>

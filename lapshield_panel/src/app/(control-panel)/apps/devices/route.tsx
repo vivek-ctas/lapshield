@@ -29,7 +29,6 @@ interface AdminDevice {
   model_number: string;
   model_years: number[];
   screen_size: number;
-  screen_resolution?: string;
   aspect_ratio?: string;
   device_type: 'laptop' | 'tablet' | 'mobile';
   compatible_product_ids: string[];
@@ -61,7 +60,6 @@ export default function DevicesRoute() {
   const [modelNumber, setModelNumber] = useState('');
   const [modelYearsText, setModelYearsText] = useState('');
   const [screenSize, setScreenSize] = useState('14');
-  const [screenResolution, setScreenResolution] = useState('');
   const [aspectRatio, setAspectRatio] = useState('16:10');
   const [deviceType, setDeviceType] = useState<'laptop' | 'tablet' | 'mobile'>('laptop');
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -93,6 +91,16 @@ export default function DevicesRoute() {
     enabled: drawerOpen,
   });
 
+  const brandsQuery = useQuery({
+    queryKey: ['admin-brands'],
+    queryFn: async () => {
+      const res = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>('/brands?limit=100&sortBy=name:asc');
+      return res.data.brands;
+    },
+    enabled: drawerOpen,
+  });
+  const activeBrands = (brandsQuery.data || []).filter((b) => b.status === 1);
+
   const data = devicesQuery.data;
   const devices = data?.results || [];
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-devices'] });
@@ -117,7 +125,6 @@ export default function DevicesRoute() {
     setModelNumber('');
     setModelYearsText('2024, 2025');
     setScreenSize('14');
-    setScreenResolution('');
     setAspectRatio('16:10');
     setDeviceType('laptop');
     setSelectedProductIds([]);
@@ -132,7 +139,6 @@ export default function DevicesRoute() {
     setModelNumber(d.model_number);
     setModelYearsText((d.model_years || []).join(', '));
     setScreenSize(String(d.screen_size ?? 14));
-    setScreenResolution(d.screen_resolution || '');
     setAspectRatio(d.aspect_ratio || '');
     setDeviceType(d.device_type || 'laptop');
     setSelectedProductIds(d.compatible_product_ids || []);
@@ -159,7 +165,6 @@ export default function DevicesRoute() {
         model_number: modelNumber.trim(),
         model_years,
         screen_size: Number(screenSize),
-        screen_resolution: screenResolution.trim(),
         aspect_ratio: aspectRatio.trim(),
         device_type: deviceType,
         compatible_product_ids: selectedProductIds,
@@ -310,7 +315,25 @@ export default function DevicesRoute() {
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Device' : 'Add Device'} subtitle="Device records power the compatibility checker and model-based search suggestions.">
         <form onSubmit={handleSave} className="space-y-5">
           <DrawerSection title="Identity">
-            <FormField label="Brand *"><input value={brand} onChange={(e) => setBrand(e.target.value)} className={inputClass} placeholder="Apple, Dell, HP..." required /></FormField>
+            <FormField label="Brand *">
+              <select
+                aria-label="Device brand"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                className={inputClass}
+                required
+              >
+                <option value="">Select brand...</option>
+                {activeBrands.map((b) => (
+                  <option key={b.id} value={b.name}>
+                    {b.name}
+                  </option>
+                ))}
+                {brand && !activeBrands.some((b) => b.name.toLowerCase() === brand.toLowerCase()) && (
+                  <option value={brand}>{brand}</option>
+                )}
+              </select>
+            </FormField>
             <FormField label="Device Name *"><input value={deviceName} onChange={(e) => setDeviceName(e.target.value)} className={inputClass} placeholder="MacBook Air 15-inch M4" required /></FormField>
             <FormField label="Series"><input value={series} onChange={(e) => setSeries(e.target.value)} className={inputClass} placeholder="MacBook Air" /></FormField>
             <FormField label="Model Number *"><input value={modelNumber} onChange={(e) => setModelNumber(e.target.value)} className={`${inputClass} font-mono uppercase`} placeholder="A3241" required /></FormField>
@@ -321,7 +344,6 @@ export default function DevicesRoute() {
               <FormField label="Screen Size (in) *"><input type="number" step="0.1" min={1} value={screenSize} onChange={(e) => setScreenSize(e.target.value)} className={inputClass} required /></FormField>
               <FormField label="Aspect Ratio"><input value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className={inputClass} placeholder="16:10" /></FormField>
             </div>
-            <FormField label="Screen Resolution"><input value={screenResolution} onChange={(e) => setScreenResolution(e.target.value)} className={inputClass} placeholder="2880x1864" /></FormField>
             <FormField label="Device Type">
               <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as any)} className={inputClass}>
                 <option value="laptop">Laptop</option>

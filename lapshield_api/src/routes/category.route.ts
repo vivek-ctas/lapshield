@@ -19,9 +19,6 @@ const createValidation = {
     name: Joi.string().trim().min(1).max(120).required(),
     slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(140),
     parent_id: Joi.string().allow(null, ''),
-    description: Joi.string().trim().allow('').max(500),
-    image: Joi.string().trim().allow('').max(500),
-    sort_order: Joi.number().integer().min(0),
     status: Joi.number().valid(0, 1),
     rule: ruleSchema,
   }),
@@ -33,9 +30,6 @@ const updateValidation = {
       name: Joi.string().trim().min(1).max(120),
       slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(140),
       parent_id: Joi.string().allow(null, ''),
-      description: Joi.string().trim().allow('').max(500),
-      image: Joi.string().trim().allow('').max(500),
-      sort_order: Joi.number().integer().min(0),
       status: Joi.number().valid(0, 1),
       rule: ruleSchema,
     })
@@ -74,20 +68,6 @@ router.post(
   validate(createValidation),
   catchAsync(async (req: Request, res: Response) => {
     const result = await categoryService.createCategory(req.body);
-    res.status(result.status).json(result);
-  }),
-);
-
-router.post(
-  '/reorder',
-  auth('manageProducts'),
-  validate({
-    body: Joi.object().keys({
-      ordered_ids: Joi.array().items(Joi.string().length(24)).min(1).required(),
-    }),
-  }),
-  catchAsync(async (req: Request, res: Response) => {
-    const result = await categoryService.reorderCategories(req.body.ordered_ids);
     res.status(result.status).json(result);
   }),
 );

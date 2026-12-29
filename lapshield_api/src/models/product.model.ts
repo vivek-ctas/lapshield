@@ -47,7 +47,6 @@ export interface IProduct extends Document {
   is_available: boolean;
   track_stock: boolean;
   stock_quantity?: number;
-  sort_order: number;
   status: number; // 0 = draft, 1 = published, 2 = deleted
   meta_title?: string;
   meta_description?: string;
@@ -111,7 +110,6 @@ const productSchema = new Schema<IProduct, IProductModel>(
     is_available: { type: Boolean, default: true },
     track_stock: { type: Boolean, default: false },
     stock_quantity: { type: Number, min: 0 },
-    sort_order: { type: Number, default: 0 },
     status: { type: Number, default: 1 }, // 0 draft, 1 published, 2 deleted
     meta_title: { type: String, trim: true },
     meta_description: { type: String, trim: true },
@@ -122,7 +120,7 @@ const productSchema = new Schema<IProduct, IProductModel>(
 productSchema.plugin(toJSON);
 productSchema.plugin(paginate);
 
-productSchema.index({ status: 1, sort_order: 1 });
+productSchema.index({ status: 1, created_at: -1 });
 productSchema.index({ status: 1, brand: 1 });
 productSchema.index({ status: 1, device_type: 1, screen_size: 1 });
 productSchema.index({ status: 1, category_ids: 1 });

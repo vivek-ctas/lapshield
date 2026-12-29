@@ -14,13 +14,6 @@ router
 router.get('/export', auth('manageProducts'), productController.exportProducts);
 router.post('/import', auth('manageProducts'), productController.importProducts);
 
-router.patch(
-  '/reorder',
-  auth('manageProducts'),
-  validate(productValidation.reorderProducts),
-  productController.reorderProducts,
-);
-
 router
   .route('/:productId')
   .get(auth('manageProducts'), productController.getProduct)

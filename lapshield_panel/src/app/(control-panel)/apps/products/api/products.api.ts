@@ -31,6 +31,7 @@ export interface AdminProduct {
   search_keywords?: string[];
   category_overrides?: string[];
   category_ids?: string[];
+  compatible_device_ids?: string[];
   images: ProductImage[];
   features?: string[];
   specs?: Array<{ label: string; value: string }>;
@@ -38,7 +39,6 @@ export interface AdminProduct {
   is_available: boolean;
   track_stock: boolean;
   stock_quantity?: number | null;
-  sort_order: number;
   status: number; // 0 = draft, 1 = published
   meta_title?: string;
   meta_description?: string;
@@ -100,8 +100,25 @@ export interface AdminCategoryOption {
 }
 
 export async function listAdminCategories() {
-  const res = await apiFetch<{ data: { categories: AdminCategoryOption[] } }>('/categories');
+  const res = await apiFetch<{ data: { categories: AdminCategoryOption[] } }>('/categories?limit=100&sortBy=name:asc');
   return res.data.categories;
+}
+
+export interface AdminDeviceOption {
+  id: string;
+  brand: string;
+  device_name: string;
+  series?: string;
+  model_number: string;
+  screen_size: number;
+  device_type: 'laptop' | 'tablet' | 'mobile';
+  compatible_product_ids: string[];
+  status: number;
+}
+
+export async function listAdminDevices() {
+  const res = await apiFetch<{ data: { devices?: AdminDeviceOption[] } }>('/devices?limit=100');
+  return res.data.devices || [];
 }
 
 export async function getProductOptions() {
@@ -177,13 +194,6 @@ export async function updateProductStatus(id: string, status: number) {
 
 export async function deleteProduct(id: string) {
   await apiFetch(`/products/${id}`, { method: 'DELETE' });
-}
-
-export async function reorderProducts(orderedIds: string[]) {
-  await apiFetch('/products/reorder', {
-    method: 'PATCH',
-    body: JSON.stringify({ orderedIds }),
-  });
 }
 
 export async function uploadImage(file: File): Promise<string> {

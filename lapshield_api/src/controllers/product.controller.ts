@@ -46,11 +46,6 @@ export const deleteProduct = catchAsync(async (req: Request, res: Response) => {
   res.status(result.status).json(result);
 });
 
-export const reorderProducts = catchAsync(async (req: Request, res: Response) => {
-  const result = await productService.reorderProducts(req.body.orderedIds);
-  res.status(result.status).json(result);
-});
-
 export const exportProducts = catchAsync(async (_req: Request, res: Response) => {
   const csv = await productService.exportProductsCsv();
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

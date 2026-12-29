@@ -33,7 +33,6 @@ export interface SlimCardProduct {
   aspect_ratio?: string;
   finish?: string;
   is_available: boolean;
-  sort_order: number;
   created_at: Date;
   category_ids: string[];
 }
@@ -52,8 +51,6 @@ export interface CategoryTreeNode {
   name: string;
   slug: string;
   level: number;
-  description?: string;
-  image?: string;
   product_count: number;
   children: CategoryTreeNode[];
 }
@@ -73,9 +70,6 @@ interface CatalogSnapshot {
     slug: string;
     parent_id: string | null;
     level: number;
-    description?: string;
-    image?: string;
-    sort_order: number;
   }>;
 }
 
@@ -95,13 +89,13 @@ export function invalidateCatalogSnapshot() {
 async function buildSnapshot(): Promise<CatalogSnapshot> {
   const [rawProducts, rawBrands, rawCategories, rawDevices] = await Promise.all([
     Product.find({ status: 1 })
-      .sort({ sort_order: 1, created_at: -1 })
+      .sort({ created_at: -1 })
       .select(
-        'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish tags search_keywords category_ids search_tokens is_available sort_order created_at',
+        'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish tags search_keywords category_ids search_tokens is_available created_at',
       )
       .lean(),
-    Brand.find({ status: 1 }).sort({ sort_order: 1, name: 1 }).lean(),
-    Category.find({ status: 1 }).sort({ level: 1, sort_order: 1, name: 1 }).lean(),
+    Brand.find({ status: 1 }).sort({ name: 1 }).lean(),
+    Category.find({ status: 1 }).sort({ level: 1, name: 1 }).lean(),
     Device.find({ status: 1 }).lean(),
   ]);
 
@@ -201,7 +195,6 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
       aspect_ratio: p.aspect_ratio || '',
       finish: p.finish || '',
       is_available: p.is_available !== false,
-      sort_order: p.sort_order ?? 0,
       created_at: p.created_at,
       category_ids: Array.isArray(p.category_ids) ? p.category_ids.map(String) : [],
       tokens: tokenSet,
@@ -278,9 +271,6 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
     slug: c.slug,
     parent_id: c.parent_id ? String(c.parent_id) : null,
     level: c.level ?? 0,
-    description: c.description || '',
-    image: c.image || '',
-    sort_order: c.sort_order ?? 0,
   }));
 
   return {
@@ -507,10 +497,10 @@ function scoreAndRankQuery(
       }
     }
     if (p.is_available) bonus += 1;
-    return { idx, total: baseScore + bonus, sortOrder: p.sort_order };
+    return { idx, total: baseScore + bonus };
   });
 
-  scored.sort((a, b) => b.total - a.total || a.sortOrder - b.sortOrder);
+  scored.sort((a, b) => b.total - a.total || a.idx - b.idx);
   const scoreMap = new Map(scored.map((s) => [s.idx, s.total]));
 
   return {
@@ -591,9 +581,9 @@ export async function searchAutocomplete(rawQuery: string, limit = 8) {
   } catch (err) {
     logger.error(`[SEARCH] Snapshot fallback triggered: ${(err as Error).message}`);
     const fallbackDocs = await Product.find({ status: 1 })
-      .sort({ sort_order: 1 })
+      .sort({ created_at: -1 })
       .limit(50)
-      .select('slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish is_available sort_order created_at category_ids')
+      .select('slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish is_available created_at category_ids')
       .lean();
     const qLower = q.toLowerCase();
     const matched = fallbackDocs
@@ -625,7 +615,6 @@ export async function searchAutocomplete(rawQuery: string, limit = 8) {
         aspect_ratio: p.aspect_ratio || '',
         finish: p.finish || '',
         is_available: p.is_available !== false,
-        sort_order: p.sort_order ?? 0,
         created_at: p.created_at,
         category_ids: (p.category_ids || []).map(String),
       }));
@@ -767,7 +756,7 @@ export async function queryCatalog(params: CatalogQueryParams) {
     finalIndices.sort(
       (a, b) =>
         (relevanceScores.get(b) ?? 0) - (relevanceScores.get(a) ?? 0) ||
-        snap.products[a]!.sort_order - snap.products[b]!.sort_order,
+        a - b,
     );
   } else if (sortMode === 'price_asc') {
     finalIndices.sort((a, b) => snap.products[a]!.price - snap.products[b]!.price);
@@ -782,7 +771,12 @@ export async function queryCatalog(params: CatalogQueryParams) {
         new Date(snap.products[a]!.created_at).getTime(),
     );
   } else {
-    finalIndices.sort((a, b) => snap.products[a]!.sort_order - snap.products[b]!.sort_order);
+    finalIndices.sort(
+      (a, b) =>
+        new Date(snap.products[b]!.created_at).getTime() -
+          new Date(snap.products[a]!.created_at).getTime() ||
+        a - b,
+    );
   }
 
   // Disjunctive facets
@@ -888,7 +882,8 @@ export async function getPublicCategoryTree(hideEmpty = true): Promise<CategoryT
     const children = snap.categories
       .filter((c) => c.parent_id === cat.id)
       .map(buildNode)
-      .filter((n): n is CategoryTreeNode => n !== null);
+      .filter((n): n is CategoryTreeNode => n !== null)
+      .sort((a, b) => a.name.localeCompare(b.name));
     const product_count = countByCat.get(cat.id) || 0;
     if (hideEmpty && product_count === 0 && children.length === 0) {
       return null;
@@ -898,8 +893,6 @@ export async function getPublicCategoryTree(hideEmpty = true): Promise<CategoryT
       name: cat.name,
       slug: cat.slug,
       level: cat.level,
-      description: cat.description,
-      image: cat.image,
       product_count,
       children,
     };
@@ -908,5 +901,6 @@ export async function getPublicCategoryTree(hideEmpty = true): Promise<CategoryT
   return snap.categories
     .filter((c) => c.parent_id === null)
     .map(buildNode)
-    .filter((n): n is CategoryTreeNode => n !== null);
+    .filter((n): n is CategoryTreeNode => n !== null)
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

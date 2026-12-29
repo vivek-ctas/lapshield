@@ -19,7 +19,7 @@ export async function listDevices(options: DeviceListOptions | string = {}) {
   // backward compat: listDevices(qString)
   const opts: DeviceListOptions = typeof options === 'string' ? { q: options } : options;
   const page = Math.max(1, Number(opts.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(opts.limit) || 20));
+  const limit = Math.min(100, Math.max(1, Number(opts.limit) || 100));
   const query: Record<string, any> = {};
   if (opts.q && opts.q.trim()) {
     const escaped = opts.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -79,7 +79,6 @@ export async function createDevice(body: Record<string, any>) {
     model_number,
     model_years: Array.isArray(body.model_years) ? body.model_years.map(Number) : [],
     screen_size: Number(body.screen_size),
-    screen_resolution: String(body.screen_resolution || '').trim(),
     aspect_ratio: String(body.aspect_ratio || '').trim(),
     device_type: body.device_type || 'laptop',
     compatible_product_ids,
@@ -104,9 +103,6 @@ export async function updateDevice(deviceId: string, body: Record<string, any>) 
   if (body.model_number !== undefined) device.model_number = normalizeModelNumber(body.model_number);
   if (Array.isArray(body.model_years)) device.model_years = body.model_years.map(Number);
   if (body.screen_size !== undefined) device.screen_size = Number(body.screen_size);
-  if (body.screen_resolution !== undefined) {
-    device.screen_resolution = String(body.screen_resolution).trim();
-  }
   if (body.aspect_ratio !== undefined) device.aspect_ratio = String(body.aspect_ratio).trim();
   if (body.device_type !== undefined) device.device_type = body.device_type;
   if (body.status !== undefined) device.status = body.status === 0 ? 0 : 1;

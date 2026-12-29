@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Drawer, DrawerSection, FormField, Switch, inputClass } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
@@ -10,9 +10,11 @@ import {
   createProduct,
   getProductOptions,
   listAdminCategories,
+  listAdminDevices,
   updateProduct,
   uploadImage,
   type AdminCategoryOption,
+  type AdminDeviceOption,
   type AdminProduct,
   type ProductImage,
 } from '../api/products.api';
@@ -132,6 +134,7 @@ export function ProductDrawer({
   product: AdminProduct | null;
   onSaved: () => void;
 }) {
+  const queryClient = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -159,6 +162,9 @@ export function ProductDrawer({
   const [metaDescription, setMetaDescription] = useState('');
   const [featuresText, setFeaturesText] = useState('');
   const [specsList, setSpecsList] = useState<Array<{ label: string; value: string }>>([]);
+  const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]);
+  const [deviceFilter, setDeviceFilter] = useState('');
+  const [devicesSyncedForProduct, setDevicesSyncedForProduct] = useState<string | null>(null);
   const [isAvailable, setIsAvailable] = useState(true);
   const [status, setStatus] = useState<number>(1);
   const [images, setImages] = useState<ProductImage[]>([]);
@@ -178,6 +184,12 @@ export function ProductDrawer({
   const categoriesQuery = useQuery({
     queryKey: ['admin-categories'],
     queryFn: listAdminCategories,
+    enabled: open,
+  });
+
+  const devicesQuery = useQuery({
+    queryKey: ['admin-devices-for-product'],
+    queryFn: listAdminDevices,
     enabled: open,
   });
 
@@ -239,10 +251,57 @@ export function ProductDrawer({
     setInlineBrandOpen(false);
     setNewBrandName('');
     setOverridePickerOpen(false);
+    setDeviceFilter('');
+    setSelectedDeviceIds([]);
+    setDevicesSyncedForProduct(null);
     setError('');
     setTouched({});
     setSubmitted(false);
   }, [product, open]);
+
+  // Populate selectedDeviceIds once devicesQuery loads for the current product
+  useEffect(() => {
+    if (!open || !devicesQuery.data) return;
+    const pid = product?.id || '__new__';
+    if (devicesSyncedForProduct === pid) return;
+    if (product?.id) {
+      const linked = devicesQuery.data
+        .filter((d) => (d.compatible_product_ids || []).includes(product.id))
+        .map((d) => d.id);
+      setSelectedDeviceIds(linked);
+    } else {
+      setSelectedDeviceIds([]);
+    }
+    setDevicesSyncedForProduct(pid);
+  }, [open, product?.id, devicesQuery.data, devicesSyncedForProduct]);
+
+  const filteredDevices = useMemo(() => {
+    const list: AdminDeviceOption[] = (devicesQuery.data || []).filter((d) => d.status === 1);
+    const q = deviceFilter.trim().toLowerCase();
+    const bLower = brand.trim().toLowerCase();
+    const matching = list.filter((d) => {
+      if (deviceType && d.device_type !== deviceType) return false;
+      if (q) {
+        return (
+          d.device_name.toLowerCase().includes(q) ||
+          d.model_number.toLowerCase().includes(q) ||
+          d.brand.toLowerCase().includes(q) ||
+          (d.series || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+    // Sort selected & matching-brand devices to the top
+    return [...matching].sort((a, b) => {
+      const aSel = selectedDeviceIds.includes(a.id) ? 0 : 1;
+      const bSel = selectedDeviceIds.includes(b.id) ? 0 : 1;
+      if (aSel !== bSel) return aSel - bSel;
+      const aBrand = bLower && a.brand.toLowerCase() === bLower ? 0 : 1;
+      const bBrand = bLower && b.brand.toLowerCase() === bLower ? 0 : 1;
+      if (aBrand !== bBrand) return aBrand - bBrand;
+      return a.device_name.localeCompare(b.device_name);
+    });
+  }, [devicesQuery.data, deviceFilter, brand, deviceType, selectedDeviceIds]);
 
   const previewCategories = useMemo(() => {
     const cats = categoriesQuery.data || [];
@@ -318,6 +377,7 @@ export function ProductDrawer({
         finish,
         search_keywords: keywords,
         category_overrides: categoryOverrides,
+        compatible_device_ids: selectedDeviceIds,
         full_html: fullHtml,
         meta_title: metaTitle.trim(),
         meta_description: metaDescription.trim(),
@@ -339,6 +399,8 @@ export function ProductDrawer({
         await createProduct(payload);
         toast.success('Product created.');
       }
+      queryClient.invalidateQueries({ queryKey: ['admin-devices'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-devices-for-product'] });
       onSaved();
       onClose();
     } catch (err: any) {
@@ -500,6 +562,72 @@ export function ProductDrawer({
                   </div>
                 )}
               </FormField>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-border bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-foreground">
+                    Compatible Devices ({selectedDeviceIds.length} selected)
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Links directly to the Device Compatibility Database &amp; auto-syncs model numbers.
+                  </p>
+                </div>
+                {selectedDeviceIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDeviceIds([])}
+                    className="text-[11px] font-medium text-destructive hover:underline shrink-0"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={deviceFilter}
+                onChange={(e) => setDeviceFilter(e.target.value)}
+                placeholder="Filter devices by name, brand, or model (e.g. A3241)..."
+                className={`${inputClass} py-1.5 text-xs`}
+              />
+              <div className="max-h-44 overflow-y-auto divide-y divide-border/60 rounded-lg border border-border/70">
+                {devicesQuery.isLoading ? (
+                  <p className="p-2.5 text-xs text-muted-foreground">Loading devices...</p>
+                ) : filteredDevices.length === 0 ? (
+                  <p className="p-2.5 text-xs text-muted-foreground">No matching devices found.</p>
+                ) : (
+                  filteredDevices.map((d) => {
+                    const checked = selectedDeviceIds.includes(d.id);
+                    return (
+                      <label
+                        key={d.id}
+                        className="flex items-center gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-muted/40"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedDeviceIds((prev) =>
+                              checked ? prev.filter((id) => id !== d.id) : [...prev, d.id],
+                            )
+                          }
+                          className="rounded border-border text-primary focus:ring-primary/30"
+                        />
+                        <span className="flex-1 min-w-0 truncate font-medium text-foreground">
+                          {d.device_name}
+                        </span>
+                        <span className="font-mono text-[11px] text-primary shrink-0">
+                          {d.model_number}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground shrink-0">
+                          {d.screen_size}&quot;
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

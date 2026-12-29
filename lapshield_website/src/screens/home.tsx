@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, ChevronDown, Truck, CheckCircle2, Ruler, ShoppingBag, Star, Laptop } from "lucide-react";
+import { ArrowRight, ShieldCheck, Eye, Layers, ChevronLeft, ChevronRight, Truck, CheckCircle2, Ruler, ShoppingBag, Star, Laptop, Tablet, Smartphone } from "lucide-react";
+import FaqSection from "@/components/ui/faq-section";
 import { useSiteSettings } from "@/components/site-settings/SiteSettingsProvider";
 import { useProductsList } from "@/hooks/use-products";
 import { useCart } from "@/cart";
@@ -68,7 +69,6 @@ const HOME_FAQS = [
 export default function HomeScreen({ initialProducts }: { initialProducts?: Product[] }) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { addToCart } = useCart();
   const { sections, refetch } = useSiteSettings();
   const { home_gallery: HOME_GALLERY, pillars: PILLARS, reviews: REVIEWS, stats: STATS, install_steps: INSTALL_STEPS } = sections;
@@ -389,10 +389,10 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
       </section>
 
       {/* Shop by Device Brand & Laptop Model */}
-      <section className="py-16 bg-muted/30 border-b border-border/60">
+      <section className="py-20 bg-muted/30 border-y border-border/60">
         <div className="container-wide space-y-12">
           <div>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
               <div>
                 <p className="section-label mb-2">Find by device</p>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
@@ -403,15 +403,18 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
                 Browse all brands <ArrowRight size={14} />
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5">
               {SHOP_BY_BRAND.map((b) => (
                 <Link
                   key={b.name}
                   href={b.href}
-                  className="rounded-2xl border border-border bg-white p-4 text-center hover:border-primary/40 hover:shadow-sm transition-all"
+                  className="group rounded-2xl border border-border bg-white p-4 text-center shadow-sm hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md transition-all"
                 >
-                  <div className="text-sm font-bold text-foreground">{b.name}</div>
-                  <div className="text-[11px] text-muted-foreground mt-1">{b.sub}</div>
+                  <span className="mx-auto mb-2.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-xs font-extrabold text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                    {b.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{b.name}</div>
+                  <div className="text-[11px] text-muted-foreground mt-1 line-clamp-1">{b.sub}</div>
                 </Link>
               ))}
             </div>
@@ -421,14 +424,15 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
             <h3 className="font-display text-lg font-bold text-foreground mb-4 flex items-center gap-2">
               <Laptop size={18} className="text-primary" /> Popular Laptop Models
             </h3>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {SHOP_BY_MODEL.map((m) => (
                 <Link
                   key={m.label}
                   href={m.href}
-                  className="rounded-full border border-border bg-white px-4 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                  className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-white px-4 py-3 text-xs font-semibold text-foreground shadow-sm hover:border-primary/40 hover:text-primary transition-all"
                 >
-                  {m.label}
+                  <span className="truncate">{m.label}</span>
+                  <ArrowRight size={13} className="shrink-0 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                 </Link>
               ))}
             </div>
@@ -439,21 +443,27 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
               Shop by Product Category
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {SHOP_BY_CATEGORY.map((cat) => (
-                <Link
-                  key={cat.title}
-                  href={cat.href}
-                  className="rounded-2xl border border-border bg-white p-5 hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="text-sm font-bold text-foreground">{cat.title}</div>
-                    <p className="text-xs text-muted-foreground mt-1.5">{cat.desc}</p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                    Explore <ArrowRight size={13} />
-                  </span>
-                </Link>
-              ))}
+              {SHOP_BY_CATEGORY.map((cat, idx) => {
+                const CatIcon = [Laptop, Eye, Tablet, Smartphone, Layers][idx] || Layers;
+                return (
+                  <Link
+                    key={cat.title}
+                    href={cat.href}
+                    className="group rounded-2xl border border-border bg-white p-5 shadow-sm hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between"
+                  >
+                    <div>
+                      <span className="mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                        <CatIcon size={18} />
+                      </span>
+                      <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{cat.title}</div>
+                      <p className="text-xs leading-5 text-muted-foreground mt-1.5">{cat.desc}</p>
+                    </div>
+                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                      Explore <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -547,39 +557,7 @@ export default function HomeScreen({ initialProducts }: { initialProducts?: Prod
       )}
 
       {/* FAQ Accordion */}
-      <section className="py-16 bg-muted/30">
-        <div className="container-wide max-w-4xl">
-          <div className="text-center mb-10">
-            <p className="section-label mb-2">Common Questions</p>
-            <h2 className="font-display text-3xl font-bold text-foreground">
-              Frequently Asked <span className="text-primary">Questions</span>
-            </h2>
-          </div>
-          <div className="rounded-3xl border border-border bg-white divide-y divide-border/70 px-6">
-            {HOME_FAQS.map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div key={item.q} className="py-4">
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-bold text-foreground"
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      size={16}
-                      className={`shrink-0 text-muted-foreground transition-transform ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  {isOpen && <p className="mt-2 text-xs leading-6 text-muted-foreground">{item.a}</p>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <FaqSection items={HOME_FAQS} />
 
       {/* CTA */}
       <section className="py-20">

@@ -59,7 +59,6 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
         tags: [],
         search_keywords: [],
         category_ids: [],
-        sort_order: i,
         is_available: true,
         created_at: new Date('2026-01-01T00:00:00.000Z'),
       };
@@ -73,7 +72,6 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
           name,
           slug: name.toLowerCase(),
           aliases: idx === 0 ? ['mac', 'macbook'] : [],
-          sort_order: idx,
           status: 1,
         })),
       ) as any,

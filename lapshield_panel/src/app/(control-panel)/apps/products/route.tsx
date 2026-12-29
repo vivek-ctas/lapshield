@@ -34,7 +34,7 @@ export default function ProductsRoute() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
   const [needsDetails, setNeedsDetails] = useState(false);
-  const [sortBy, setSortBy] = useState('sort_order:asc,created_at:desc');
+  const [sortBy, setSortBy] = useState('created_at:desc');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [drawerOpen, setDrawerOpen] = useState(false);

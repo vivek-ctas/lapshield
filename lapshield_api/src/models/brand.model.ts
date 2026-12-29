@@ -5,7 +5,6 @@ export interface IBrand extends Document {
   name: string;
   slug: string;
   aliases: string[];
-  sort_order: number;
   status: number; // 1 = active, 0 = inactive
   created_at: Date;
   updated_at: Date;
@@ -18,7 +17,6 @@ const brandSchema = new Schema<IBrand, IBrandModel>(
     name: { type: String, required: true, trim: true, unique: true },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     aliases: { type: [String], default: [] },
-    sort_order: { type: Number, default: 0 },
     status: { type: Number, enum: [0, 1], default: 1 },
   },
   {
@@ -28,6 +26,6 @@ const brandSchema = new Schema<IBrand, IBrandModel>(
 );
 
 brandSchema.plugin(toJSON);
-brandSchema.index({ status: 1, sort_order: 1 });
+brandSchema.index({ status: 1, name: 1 });
 
 export const Brand = mongoose.model<IBrand, IBrandModel>('tbl_brand', brandSchema);

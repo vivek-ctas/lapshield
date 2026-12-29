@@ -125,7 +125,6 @@ const run = async () => {
           product_type: p.type || 'PRIVACY',
           images: p.image ? [{ url: p.image, alt: p.name }] : [],
           is_available: true,
-          sort_order: i + 1,
           status: 1,
         },
       },

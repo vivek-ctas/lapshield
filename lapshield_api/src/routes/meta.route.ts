@@ -17,7 +17,7 @@ router.get(
   auth('manageProducts'),
   catchAsync(async (_req: Request, res: Response) => {
     const [brands, devices, series] = await Promise.all([
-      Brand.find({ status: 1 }).sort({ sort_order: 1, name: 1 }).lean(),
+      Brand.find({ status: 1 }).sort({ name: 1 }).lean(),
       Product.distinct('device_name', { status: { $ne: 2 }, device_name: { $nin: ['', null] } }),
       Product.distinct('series', { status: { $ne: 2 }, series: { $nin: ['', null] } }),
     ]);

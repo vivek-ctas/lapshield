@@ -9,7 +9,6 @@ export interface IDevice extends Document {
   model_number: string;
   model_years: number[];
   screen_size: number;
-  screen_resolution?: string;
   aspect_ratio?: string;
   device_type: DeviceType;
   compatible_product_ids: mongoose.Types.ObjectId[];
@@ -28,7 +27,6 @@ const deviceSchema = new Schema<IDevice, IDeviceModel>(
     model_number: { type: String, required: true, trim: true, uppercase: true, unique: true },
     model_years: { type: [Number], default: [] },
     screen_size: { type: Number, required: true, min: 1 },
-    screen_resolution: { type: String, trim: true, default: '' },
     aspect_ratio: { type: String, trim: true, default: '' },
     device_type: { type: String, enum: ['laptop', 'tablet', 'mobile'], default: 'laptop' },
     compatible_product_ids: { type: [Schema.Types.ObjectId], ref: 'tbl_product', default: [] },

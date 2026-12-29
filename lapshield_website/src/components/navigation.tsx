@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { ChevronDown, Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/cart";
 import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
@@ -63,12 +63,11 @@ const SOCIAL_LINKS = [
 
 export default function Navigation() {
   const [scrolled, setScrolled] = useState(false);
-  const [hideNavRow, setHideNavRow] = useState(false);
   const [open, setOpen] = useState(false);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
+  const [activeCatPath, setActiveCatPath] = useState<string[]>([]);
   const [logoError, setLogoError] = useState(false);
-  const lastYRef = useRef(0);
   const headerRef = useRef<HTMLElement>(null);
   const pathname = usePathname() || "/";
   const { cartCount, openCart } = useCart();
@@ -97,14 +96,7 @@ export default function Navigation() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 30);
-      if (y > 140 && y > lastYRef.current + 6) {
-        setHideNavRow(true);
-      } else if (y < lastYRef.current - 6 || y <= 80) {
-        setHideNavRow(false);
-      }
-      lastYRef.current = y;
+      setScrolled(window.scrollY > 30);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -129,6 +121,28 @@ export default function Navigation() {
   }, []);
 
   const groups = categories.flatMap((main) => main.children || []);
+
+  // Build up to 4 cascading columns from the category tree based on activeCatPath
+  const cascadeColumns = (() => {
+    const cols: Array<{ title: string; items: CategoryNode[]; depth: number }> = [];
+    if (categories.length === 0) return cols;
+
+    let currentItems = categories;
+    let currentTitle = "All Categories";
+
+    for (let depth = 0; depth < 4 && currentItems.length > 0; depth += 1) {
+      cols.push({ title: currentTitle, items: currentItems, depth });
+      const selectedId = activeCatPath[depth];
+      if (!selectedId) break;
+      const selectedNode = currentItems.find((c) => c.id === selectedId);
+      if (!selectedNode || !selectedNode.children || selectedNode.children.length === 0) {
+        break;
+      }
+      currentTitle = selectedNode.name;
+      currentItems = selectedNode.children;
+    }
+    return cols;
+  })();
 
   return (
     <motion.header
@@ -220,20 +234,22 @@ export default function Navigation() {
       </div>
 
       {/* Desktop Row 2: Centered Navigation + Categories Mega-Menu */}
-      <div
-        className={`hidden lg:block border-t border-border/60 transition-all duration-200 ${
-          hideNavRow ? "max-h-0 overflow-hidden opacity-0 border-t-0" : "max-h-16 opacity-100"
-        }`}
-      >
+      <div className="hidden lg:block border-t border-border/60">
         <nav className="container-wide flex items-center justify-center gap-8 py-2.5 relative">
           {navLinks.map((link) => {
-            if (link.label === "Products" && groups.length > 0) {
+            if (link.label === "Products" && categories.length > 0) {
               return (
                 <div
                   key={link.href}
                   className="relative"
-                  onMouseEnter={() => setCatMenuOpen(true)}
-                  onMouseLeave={() => setCatMenuOpen(false)}
+                  onMouseEnter={() => {
+                    setCatMenuOpen(true);
+                    setActiveCatPath([]);
+                  }}
+                  onMouseLeave={() => {
+                    setCatMenuOpen(false);
+                    setActiveCatPath([]);
+                  }}
                 >
                   <Link
                     href={link.href}
@@ -249,34 +265,60 @@ export default function Navigation() {
 
                   {catMenuOpen && (
                     <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-[65]">
-                      <div className="w-[680px] rounded-2xl border border-border bg-white p-5 shadow-stripe-xl grid grid-cols-2 gap-5">
-                        {groups.map((grp) => (
-                          <div key={grp.id}>
-                            <Link
-                              href={`/products?category=${encodeURIComponent(grp.slug)}`}
-                              onClick={() => setCatMenuOpen(false)}
-                              className="text-xs font-bold uppercase tracking-wider text-primary hover:underline"
+                      <div className="flex max-w-[92vw] rounded-2xl border border-border bg-white shadow-stripe-xl overflow-hidden">
+                        {cascadeColumns.map((col) => {
+                          const selectedId = activeCatPath[col.depth];
+                          return (
+                            <div
+                              key={`${col.depth}-${col.title}`}
+                              className="w-56 sm:w-60 max-h-[380px] overflow-y-auto border-r border-border/60 last:border-r-0 p-3"
                             >
-                              {grp.name}
-                            </Link>
-                            <ul className="mt-2 space-y-1.5">
-                              {(grp.children || []).map((sub) => (
-                                <li key={sub.id}>
-                                  <Link
-                                    href={`/products?category=${encodeURIComponent(sub.slug)}`}
-                                    onClick={() => setCatMenuOpen(false)}
-                                    className="flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors"
-                                  >
-                                    <span>{sub.name}</span>
-                                    <span className="text-[11px] text-muted-foreground/70">
-                                      ({sub.product_count})
-                                    </span>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
+                              <div className="px-2.5 pb-2 mb-1.5 border-b border-border/50 text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                                {col.title}
+                              </div>
+                              <ul className="space-y-0.5">
+                                {col.items.map((item) => {
+                                  const hasChildren = Boolean(item.children && item.children.length > 0);
+                                  const isSelected = selectedId === item.id;
+                                  return (
+                                    <li key={item.id}>
+                                      <Link
+                                        href={`/products?category=${encodeURIComponent(item.slug)}`}
+                                        onMouseEnter={() =>
+                                          setActiveCatPath((prev) => [
+                                            ...prev.slice(0, col.depth),
+                                            item.id,
+                                          ])
+                                        }
+                                        onClick={() => setCatMenuOpen(false)}
+                                        className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors ${
+                                          isSelected
+                                            ? "bg-primary/10 text-primary font-semibold"
+                                            : "text-foreground/80 hover:bg-slate-50 hover:text-primary"
+                                        }`}
+                                      >
+                                        <span className="truncate">{item.name}</span>
+                                        <span className="inline-flex items-center gap-1 shrink-0">
+                                          {item.product_count > 0 && (
+                                            <span className="text-[10px] font-medium text-muted-foreground/80">
+                                              ({item.product_count})
+                                            </span>
+                                          )}
+                                          {hasChildren && (
+                                            <ChevronRight
+                                              size={13}
+                                              className={isSelected ? "text-primary" : "text-muted-foreground/60"}
+                                            />
+                                          )}
+                                        </span>
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

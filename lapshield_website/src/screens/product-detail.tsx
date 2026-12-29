@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Laptop,
   MessageCircle,
@@ -22,6 +21,7 @@ import { useCart } from "@/cart";
 import { useProductDetail } from "@/hooks/use-products";
 import { useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
 import { apiFetch } from "@/lib/api";
+import FaqSection from "@/components/ui/faq-section";
 import type { ApiEnvelope, Product } from "@/types";
 import { mapApiProduct } from "@/services/products.service";
 
@@ -72,7 +72,6 @@ export default function ProductDetailScreen({
     devices: DeviceCheckMatch[];
     products: Product[];
   } | null>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   if (loading && !product) {
     return (
@@ -560,32 +559,11 @@ export default function ProductDetailScreen({
       </div>
 
       {/* Product FAQs */}
-      <div className="rounded-3xl border border-border bg-white p-6 md:p-8 space-y-4">
-        <h2 className="text-xl font-bold text-foreground">Frequently Asked Questions</h2>
-        <div className="divide-y divide-border/70">
-          {PDP_FAQS.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div key={item.q} className="py-3 first:pt-0 last:pb-0">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-foreground"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    size={16}
-                    className={`shrink-0 text-muted-foreground transition-transform ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {isOpen && <p className="mt-2 text-xs text-muted-foreground">{item.a}</p>}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <FaqSection
+        items={PDP_FAQS}
+        embedded
+        subtitle="Answers about bubble-free installation, display clarity, touchscreen response, and custom sizing."
+      />
     </div>
   );
 }

@@ -40,6 +40,7 @@ export const createProduct = {
     finish: Joi.string().valid(...FINISH_TYPES, '').allow(null, ''),
     search_keywords: Joi.array().items(Joi.string().trim().max(80)).max(40).default([]),
     category_overrides: Joi.array().items(Joi.string().trim()).max(20).default([]),
+    compatible_device_ids: Joi.array().items(Joi.string().trim()).max(200),
     images: Joi.array().items(imageSchema).max(12).default([]),
     features: Joi.array().items(Joi.string().trim()).max(30).default([]),
     specs: Joi.array().items(specSchema).max(30).default([]),
@@ -47,7 +48,6 @@ export const createProduct = {
     is_available: Joi.boolean().default(true),
     track_stock: Joi.boolean().default(false),
     stock_quantity: Joi.number().integer().min(0).allow(null),
-    sort_order: Joi.number().integer().min(0),
     status: Joi.number().valid(0, 1).default(1),
     meta_title: Joi.string().trim().allow('').max(200),
     meta_description: Joi.string().trim().allow('').max(400),
@@ -83,6 +83,7 @@ export const updateProduct = {
       finish: Joi.string().valid(...FINISH_TYPES, '').allow(null, ''),
       search_keywords: Joi.array().items(Joi.string().trim().max(80)).max(40),
       category_overrides: Joi.array().items(Joi.string().trim()).max(20),
+      compatible_device_ids: Joi.array().items(Joi.string().trim()).max(200),
       images: Joi.array().items(imageSchema).max(12),
       features: Joi.array().items(Joi.string().trim()).max(30),
       specs: Joi.array().items(specSchema).max(30),
@@ -90,7 +91,6 @@ export const updateProduct = {
       is_available: Joi.boolean(),
       track_stock: Joi.boolean(),
       stock_quantity: Joi.number().integer().min(0).allow(null),
-      sort_order: Joi.number().integer().min(0),
       status: Joi.number().valid(0, 1),
       meta_title: Joi.string().trim().allow('').max(200),
       meta_description: Joi.string().trim().allow('').max(400),
@@ -107,8 +107,3 @@ export const updateProductStatus = {
   }),
 };
 
-export const reorderProducts = {
-  body: Joi.object().keys({
-    orderedIds: Joi.array().items(Joi.string().required()).min(1).required(),
-  }),
-};

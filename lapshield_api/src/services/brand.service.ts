@@ -15,17 +15,17 @@ function slugify(text: string): string {
 
 type BrandListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
 
-function parseSort(sortBy?: string, fallback: Record<string, 1 | -1> = { sort_order: 1, name: 1 }) {
+function parseSort(sortBy?: string, fallback: Record<string, 1 | -1> = { name: 1 }) {
   if (!sortBy) return fallback;
   const [field, dir] = String(sortBy).split(':');
-  const allowed = new Set(['name', 'slug', 'sort_order', 'status', 'created_at']);
+  const allowed = new Set(['name', 'slug', 'status', 'created_at']);
   if (!field || !allowed.has(field)) return fallback;
   return { [field]: dir === 'desc' ? -1 : 1 } as Record<string, 1 | -1>;
 }
 
 export async function listBrands(options: BrandListOptions = {}) {
   const page = Math.max(1, Number(options.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(options.limit) || 20));
+  const limit = Math.min(100, Math.max(1, Number(options.limit) || 100));
   const filter: Record<string, any> = {};
   if (options.q && options.q.trim()) {
     const rx = new RegExp(options.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -39,7 +39,10 @@ export async function listBrands(options: BrandListOptions = {}) {
     Brand.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
   ]);
   const total_pages = Math.max(1, Math.ceil(total_results / limit));
-  const results = brands.map((b: any) => ({ ...b, id: String(b._id) }));
+  const results = brands.map((b: any) => {
+    const { sort_order: _legacy, ...rest } = b;
+    return { ...rest, id: String(b._id) };
+  });
   return {
     status: httpStatus.OK,
     message: 'Brands fetched successfully.',
@@ -68,7 +71,6 @@ export async function createBrand(body: Record<string, any>) {
     name,
     slug,
     aliases,
-    sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
     status: body.status === 0 ? 0 : 1,
   });
 
@@ -88,7 +90,6 @@ export async function updateBrand(brandId: string, body: Record<string, any>) {
   if (body.aliases !== undefined && Array.isArray(body.aliases)) {
     brand.aliases = body.aliases.map((a: string) => String(a).trim().toLowerCase()).filter(Boolean);
   }
-  if (body.sort_order !== undefined) brand.sort_order = Number(body.sort_order);
   if (body.status !== undefined) brand.status = body.status === 0 ? 0 : 1;
 
   await brand.save();

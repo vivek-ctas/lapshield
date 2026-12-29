@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Product, type IProduct } from '../models/product.model.js';
 import { Brand } from '../models/brand.model.js';
 import { Category, type ICategory } from '../models/category.model.js';
+import { Device } from '../models/device.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import type { PaginateOptions } from '../models/plugins/paginate.plugin.js';
 import {
@@ -71,9 +72,53 @@ async function prepareComputedFields(product: IProduct, body: Record<string, any
   const activeCategories = await Category.find({ status: 1 }).lean();
   product.category_ids = computeProductCategoryIds(product, activeCategories as ICategory[]);
 
+  // If compatible_device_ids provided, enrich model_numbers/years/device metadata from linked devices
+  if (Array.isArray(body.compatible_device_ids)) {
+    const validIds = body.compatible_device_ids
+      .filter((id: unknown) => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id))
+      .map((id: string) => new mongoose.Types.ObjectId(id));
+    if (validIds.length > 0) {
+      const linkedDevices = await Device.find({ _id: { $in: validIds } }).lean();
+      const modelNumSet = new Set<string>(product.model_numbers || []);
+      const yearSet = new Set<number>(product.model_years || []);
+      for (const d of linkedDevices) {
+        if (d.model_number) modelNumSet.add(normalizeModelNumber(d.model_number));
+        for (const y of d.model_years || []) yearSet.add(y);
+      }
+      product.model_numbers = Array.from(modelNumSet);
+      product.model_years = Array.from(yearSet).sort((a, b) => a - b);
+      const first = linkedDevices[0];
+      if (first) {
+        if (!product.device_name) product.device_name = first.device_name;
+        if (!product.series && first.series) product.series = first.series;
+        if (!product.aspect_ratio && first.aspect_ratio) product.aspect_ratio = first.aspect_ratio;
+      }
+    }
+  }
+
   const { search_text, search_tokens } = buildProductSearchFields(product, brandAliases);
   product.search_text = search_text;
   product.search_tokens = search_tokens;
+}
+
+async function syncCompatibleDevices(productId: mongoose.Types.ObjectId, compatibleDeviceIds: unknown) {
+  if (!Array.isArray(compatibleDeviceIds)) return;
+  const validIds = compatibleDeviceIds
+    .filter((id: unknown): id is string => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+
+  await Promise.all([
+    validIds.length > 0
+      ? Device.updateMany(
+          { _id: { $in: validIds } },
+          { $addToSet: { compatible_product_ids: productId } },
+        )
+      : Promise.resolve(),
+    Device.updateMany(
+      { _id: { $nin: validIds }, compatible_product_ids: productId },
+      { $pull: { compatible_product_ids: productId } },
+    ),
+  ]);
 }
 
 export const queryProducts = async (filter: Record<string, any>, options: PaginateOptions) => {
@@ -111,11 +156,16 @@ export const queryProducts = async (filter: Record<string, any>, options: Pagina
     }
   }
 
+  const sortBy = String(options.sortBy || 'created_at:desc')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s && !s.startsWith('sort_order:'))
+    .join(',') || 'created_at:desc';
   const [result, needsDetailsCount] = await Promise.all([
     Product.paginate(query, {
-      sortBy: 'sort_order:asc,created_at:desc',
-      limit: 50,
       ...options,
+      sortBy,
+      limit: options.limit || 50,
     }),
     Product.countDocuments({
       status: { $ne: 2 },
@@ -147,14 +197,11 @@ export const createProduct = async (body: Record<string, any>) => {
     counter += 1;
   }
 
-  const maxSortDoc = await Product.findOne({ status: { $ne: 2 } })
-    .sort({ sort_order: -1 })
-    .select('sort_order');
-  const sort_order = body.sort_order ?? (maxSortDoc?.sort_order ?? 0) + 1;
-
-  const product = new Product({ ...body, slug, sort_order });
+  const { sort_order: _ignored, compatible_device_ids: _ignoredDevices, ...cleanBody } = body;
+  const product = new Product({ ...cleanBody, slug });
   await prepareComputedFields(product, body);
   await product.save();
+  await syncCompatibleDevices(product._id as mongoose.Types.ObjectId, body.compatible_device_ids);
   invalidateCatalogSnapshot();
 
   return {
@@ -172,9 +219,11 @@ export const updateProductById = async (productId: string, body: Record<string, 
       throw new ApiError(httpStatus.BAD_REQUEST, 'Slug is already in use');
     }
   }
-  Object.assign(product, body);
+  const { sort_order: _ignored, compatible_device_ids: _ignoredDevices, ...cleanBody } = body;
+  Object.assign(product, cleanBody);
   await prepareComputedFields(product, body);
   await product.save();
+  await syncCompatibleDevices(product._id as mongoose.Types.ObjectId, body.compatible_device_ids);
   invalidateCatalogSnapshot();
 
   return {
@@ -208,19 +257,6 @@ export const deleteProductById = async (productId: string) => {
   };
 };
 
-export const reorderProducts = async (orderedIds: string[]) => {
-  await Promise.all(
-    orderedIds.map((id, idx) =>
-      Product.updateOne({ _id: id, status: { $ne: 2 } }, { $set: { sort_order: idx + 1 } }),
-    ),
-  );
-  invalidateCatalogSnapshot();
-  return {
-    status: httpStatus.OK,
-    message: 'Products reordered successfully.',
-  };
-};
-
 function csvEscape(val: unknown): string {
   const str = String(val ?? '');
   if (/[",\n\r]/.test(str)) {
@@ -230,7 +266,7 @@ function csvEscape(val: unknown): string {
 }
 
 export const exportProductsCsv = async (): Promise<string> => {
-  const products = await Product.find({ status: { $ne: 2 } }).sort({ sort_order: 1 }).lean();
+  const products = await Product.find({ status: { $ne: 2 } }).sort({ created_at: -1 }).lean();
   const header = [
     'slug',
     'name',

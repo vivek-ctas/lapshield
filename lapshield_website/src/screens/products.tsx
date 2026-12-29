@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -34,14 +35,21 @@ function FilterGroup({
   selected,
   onToggle,
   searchable = false,
+  defaultOpen = false,
 }: {
   title: string;
   options: FacetOption[];
   selected: string[];
   onToggle: (value: string) => void;
   searchable?: boolean;
+  defaultOpen?: boolean;
 }) {
   const [filterText, setFilterText] = useState("");
+  const [open, setOpen] = useState(defaultOpen || selected.length > 0);
+  useEffect(() => {
+    if (selected.length > 0) setOpen(true);
+  }, [selected.length]);
+
   if (!options || options.length === 0) return null;
 
   const visible = searchable && filterText.trim()
@@ -49,46 +57,68 @@ function FilterGroup({
     : options;
 
   return (
-    <div className="border-b border-border/70 pb-4 last:border-b-0 last:pb-0">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-foreground mb-2.5">
-        {title}
-      </h3>
-      {searchable && options.length > 5 && (
-        <input
-          type="text"
-          value={filterText}
-          onChange={(e) => setFilterText(e.target.value)}
-          placeholder={`Filter ${title.toLowerCase()}...`}
-          className="mb-2 w-full rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
+    <div className="border-b border-border/70 pb-3.5 last:border-b-0 last:pb-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 py-1 text-left"
+      >
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
+          <span>{title}</span>
+          {selected.length > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+              {selected.length}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
+            open ? "rotate-180 text-primary" : ""
+          }`}
         />
+      </button>
+      {open && (
+        <div className="mt-2.5">
+          {searchable && options.length > 5 && (
+            <input
+              type="text"
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              placeholder={`Filter ${title.toLowerCase()}...`}
+              className="mb-2 w-full rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
+            />
+          )}
+          <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
+            {visible.map((opt) => {
+              const checked = selected.includes(opt.value);
+              return (
+                <label
+                  key={opt.value}
+                  className={`flex items-center justify-between gap-2 text-xs rounded-md px-1.5 py-1 ${
+                    opt.count === 0 && !checked
+                      ? "opacity-45 cursor-not-allowed"
+                      : "cursor-pointer hover:bg-muted/50"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={opt.count === 0 && !checked}
+                      onChange={() => onToggle(opt.value)}
+                      className="rounded border-border text-primary focus:ring-primary/30 disabled:cursor-not-allowed"
+                    />
+                    <span className="truncate text-foreground">{opt.label}</span>
+                  </span>
+                  <span className="text-[11px] text-muted-foreground shrink-0">({opt.count})</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
       )}
-      <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-        {visible.map((opt) => {
-          const checked = selected.includes(opt.value);
-          return (
-            <label
-              key={opt.value}
-              className={`flex items-center justify-between gap-2 text-xs rounded-md px-1.5 py-1 ${
-                opt.count === 0 && !checked
-                  ? "opacity-45 cursor-not-allowed"
-                  : "cursor-pointer hover:bg-muted/50"
-              }`}
-            >
-              <span className="inline-flex items-center gap-2 min-w-0">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={opt.count === 0 && !checked}
-                  onChange={() => onToggle(opt.value)}
-                  className="rounded border-border text-primary focus:ring-primary/30 disabled:cursor-not-allowed"
-                />
-                <span className="truncate text-foreground">{opt.label}</span>
-              </span>
-              <span className="text-[11px] text-muted-foreground shrink-0">({opt.count})</span>
-            </label>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -115,6 +145,11 @@ export default function ProductsScreen({
   const [loading, setLoading] = useState(!initialCatalog && !initialError);
   const [error, setError] = useState<string | null>(initialError);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [expandedCatGroups, setExpandedCatGroups] = useState<Record<string, boolean>>({});
+  const [priceOpen, setPriceOpen] = useState(
+    Boolean(initialParams?.min_price || initialParams?.max_price),
+  );
 
   const currentParams: CatalogParams = useMemo(() => {
     const hasSp = searchParams && Array.from(searchParams.keys()).length > 0;
@@ -330,60 +365,103 @@ export default function ProductsScreen({
   }
 
   const filterSidebarContent = (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {initialCategories.length > 0 && (
-        <div className="border-b border-border/70 pb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground mb-2.5">
-            Categories
-          </h3>
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-            <button
-              type="button"
-              onClick={() => pushParams({ category: undefined })}
-              className={`block w-full text-left text-xs py-1 px-2 rounded-md ${
-                !currentParams.category ? "bg-accent text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+        <div className="border-b border-border/70 pb-3.5">
+          <button
+            type="button"
+            onClick={() => setCategoriesOpen((v) => !v)}
+            aria-expanded={categoriesOpen}
+            className="flex w-full items-center justify-between gap-2 py-1 text-left"
+          >
+            <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+              Categories
+            </span>
+            <ChevronDown
+              size={14}
+              className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
+                categoriesOpen ? "rotate-180 text-primary" : ""
               }`}
-            >
-              All Screen Protectors
-            </button>
-            {initialCategories.flatMap((m) => m.children || []).map((grp) => (
-              <div key={grp.id} className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => pushParams({ category: grp.slug })}
-                  className={`flex w-full items-center justify-between text-left text-xs py-1 px-2 rounded-md font-medium ${
-                    currentParams.category === grp.slug
-                      ? "bg-accent text-primary font-semibold"
-                      : "text-foreground hover:bg-muted/50"
-                  }`}
-                >
-                  <span className="truncate">{grp.name}</span>
-                  <span className="text-[11px] text-muted-foreground">({grp.product_count})</span>
-                </button>
-                {(grp.children || []).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => pushParams({ category: sub.slug })}
-                    className={`flex w-full items-center justify-between text-left text-xs py-1 pl-5 pr-2 rounded-md ${
-                      currentParams.category === sub.slug
-                        ? "bg-accent text-primary font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <span className="truncate">{sub.name}</span>
-                    <span className="text-[11px]">({sub.product_count})</span>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
+            />
+          </button>
+          {categoriesOpen && (
+            <div className="mt-2 space-y-1 max-h-64 overflow-y-auto pr-1">
+              <button
+                type="button"
+                onClick={() => pushParams({ category: undefined })}
+                className={`block w-full text-left text-xs py-1.5 px-2 rounded-lg ${
+                  !currentParams.category ? "bg-accent text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                }`}
+              >
+                All Screen Protectors
+              </button>
+              {initialCategories.flatMap((m) => m.children || []).map((grp) => {
+                const subs = grp.children || [];
+                const hasActiveSub = subs.some((s) => s.slug === currentParams.category);
+                const isGroupOpen = Boolean(expandedCatGroups[grp.id] ?? (currentParams.category === grp.slug || hasActiveSub));
+                return (
+                  <div key={grp.id} className="space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      {subs.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedCatGroups((prev) => ({ ...prev, [grp.id]: !isGroupOpen }))
+                          }
+                          aria-label={isGroupOpen ? `Collapse ${grp.name}` : `Expand ${grp.name}`}
+                          className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-primary"
+                        >
+                          <ChevronRight
+                            size={12}
+                            className={`transition-transform duration-150 ${isGroupOpen ? "rotate-90 text-primary" : ""}`}
+                          />
+                        </button>
+                      ) : (
+                        <span className="w-5 shrink-0" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => pushParams({ category: grp.slug })}
+                        className={`flex flex-1 min-w-0 items-center justify-between text-left text-xs py-1.5 px-2 rounded-lg font-medium ${
+                          currentParams.category === grp.slug
+                            ? "bg-accent text-primary font-semibold"
+                            : "text-foreground hover:bg-muted/50"
+                        }`}
+                      >
+                        <span className="truncate">{grp.name}</span>
+                        <span className="text-[11px] text-muted-foreground shrink-0 ml-1">({grp.product_count})</span>
+                      </button>
+                    </div>
+                    {isGroupOpen && subs.length > 0 && (
+                      <div className="space-y-0.5 pl-6">
+                        {subs.map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => pushParams({ category: sub.slug })}
+                            className={`flex w-full items-center justify-between text-left text-xs py-1 px-2 rounded-lg ${
+                              currentParams.category === sub.slug
+                                ? "bg-accent text-primary font-semibold"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                            }`}
+                          >
+                            <span className="truncate">{sub.name}</span>
+                            <span className="text-[11px] shrink-0 ml-1">({sub.product_count})</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
       {facets && (
         <>
-          <FilterGroup title="Brand" options={facets.brands} selected={currentParams.brand || []} onToggle={(v) => toggleMulti("brand", v)} />
+          <FilterGroup title="Brand" options={facets.brands} selected={currentParams.brand || []} onToggle={(v) => toggleMulti("brand", v)} defaultOpen />
           <FilterGroup title="Device Model" options={facets.devices} selected={currentParams.device || []} onToggle={(v) => toggleMulti("device", v)} searchable />
           <FilterGroup title="Model Number" options={facets.model_numbers} selected={currentParams.model_number || []} onToggle={(v) => toggleMulti("model_number", v)} searchable />
           <FilterGroup title="Series" options={facets.series} selected={currentParams.series || []} onToggle={(v) => toggleMulti("series", v)} searchable />
@@ -413,43 +491,58 @@ export default function ProductsScreen({
               }
             />
           )}
-          <div className="pt-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground mb-2.5">
-              Price Range (₹)
-            </h3>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                aria-label="Minimum price"
-                value={minPriceInput}
-                onChange={(e) => setMinPriceInput(e.target.value)}
-                placeholder={String(facets.price.min || 0)}
-                className="w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
+          <div className="pt-0.5">
+            <button
+              type="button"
+              onClick={() => setPriceOpen((v) => !v)}
+              aria-expanded={priceOpen}
+              className="flex w-full items-center justify-between gap-2 py-1 text-left"
+            >
+              <span className="text-xs font-bold uppercase tracking-wider text-foreground">
+                Price Range (₹)
+              </span>
+              <ChevronDown
+                size={14}
+                className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
+                  priceOpen ? "rotate-180 text-primary" : ""
+                }`}
               />
-              <span className="text-xs text-muted-foreground">–</span>
-              <input
-                type="number"
-                min={0}
-                aria-label="Maximum price"
-                value={maxPriceInput}
-                onChange={(e) => setMaxPriceInput(e.target.value)}
-                placeholder={String(facets.price.max || 5000)}
-                className="w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  pushParams({
-                    min_price: minPriceInput.trim() || undefined,
-                    max_price: maxPriceInput.trim() || undefined,
-                  })
-                }
-                className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shrink-0"
-              >
-                Go
-              </button>
-            </div>
+            </button>
+            {priceOpen && (
+              <div className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  aria-label="Minimum price"
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value)}
+                  placeholder={String(facets.price.min || 0)}
+                  className="w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
+                />
+                <span className="text-xs text-muted-foreground">–</span>
+                <input
+                  type="number"
+                  min={0}
+                  aria-label="Maximum price"
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value)}
+                  placeholder={String(facets.price.max || 5000)}
+                  className="w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs outline-none focus:border-primary/40"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    pushParams({
+                      min_price: minPriceInput.trim() || undefined,
+                      max_price: maxPriceInput.trim() || undefined,
+                    })
+                  }
+                  className="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shrink-0"
+                >
+                  Go
+                </button>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -504,27 +597,6 @@ export default function ProductsScreen({
               {catalog ? `${catalog.total_results} product(s)` : "Catalog"}
               {isPending ? " · Updating..." : ""}
             </span>
-
-            {/* Quick size chips from facets */}
-            <div className="hidden sm:flex flex-wrap items-center gap-1.5">
-              {(facets?.sizes || []).slice(0, 6).map((sz) => {
-                const active = (currentParams.size || []).includes(sz.value);
-                return (
-                  <button
-                    key={sz.value}
-                    type="button"
-                    onClick={() => toggleMulti("size", sz.value)}
-                    className={`rounded-full px-3 py-1 text-xs border transition-colors ${
-                      active
-                        ? "bg-primary text-white border-primary"
-                        : "bg-white border-border text-foreground hover:border-primary/40"
-                    }`}
-                  >
-                    {sz.label}&quot;
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

@@ -78,7 +78,7 @@ router.get(
     const [settings, sections, products, blog] = await Promise.all([
       settingsService.getSettings(),
       ContentSection.find({}).sort({ key: 1 }).lean(),
-      Product.find({ status: 1 }).sort({ sort_order: 1, created_at: 1 }).lean(),
+      Product.find({ status: 1 }).sort({ created_at: -1 }).lean(),
       BlogPost.find({ status: 1 })
         .sort({ published_at: -1, created_at: -1 })
         .lean(),
@@ -239,7 +239,6 @@ router.get(
           model_number: d.model_number,
           model_years: d.model_years || [],
           screen_size: d.screen_size,
-          screen_resolution: d.screen_resolution || '',
           aspect_ratio: d.aspect_ratio || '',
           device_type: d.device_type || 'laptop',
           compatible_product_ids: (d.compatible_product_ids || []).map(String),
@@ -280,7 +279,7 @@ router.get(
 
     const products = productIds.size
       ? await Product.find({ _id: { $in: Array.from(productIds) }, status: 1 })
-          .sort({ sort_order: 1 })
+          .sort({ created_at: -1 })
           .lean()
       : [];
 
@@ -304,7 +303,6 @@ router.get(
           model_number: d.model_number,
           model_years: d.model_years || [],
           screen_size: d.screen_size,
-          screen_resolution: d.screen_resolution || '',
           aspect_ratio: d.aspect_ratio || '',
           device_type: d.device_type || 'laptop',
           compatible_product_ids: (d.compatible_product_ids || []).map(String),
@@ -318,7 +316,7 @@ router.get(
 router.get(
   '/products',
   catchAsync(async (_req: Request, res: Response) => {
-    const products = await Product.find({ status: 1 }).sort({ sort_order: 1, created_at: 1 }).lean();
+    const products = await Product.find({ status: 1 }).sort({ created_at: -1 }).lean();
     res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,

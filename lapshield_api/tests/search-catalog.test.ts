@@ -18,7 +18,6 @@ import {
 } from '../src/services/search-normalizer.js';
 import { computeProductCategoryIds } from '../src/services/category-rules.service.js';
 import { importProductsCsv } from '../src/services/product.service.js';
-import { reorderCategories } from '../src/services/category.service.js';
 import {
   invalidateCatalogSnapshot,
   searchAutocomplete,
@@ -105,7 +104,6 @@ function seedCategoryFixtures(): ICategory[] {
       slug: node.slug,
       parent_id: parentId,
       level,
-      sort_order: node.sort_order,
       status: 1,
       rule: node.rule || {},
     } as unknown as ICategory);
@@ -197,7 +195,6 @@ interface FixtureProduct {
   tags: string[];
   search_keywords: string[];
   category_ids: mongoose.Types.ObjectId[];
-  sort_order: number;
   is_available: boolean;
   full_html?: string;
   stock_quantity?: number;
@@ -220,7 +217,6 @@ function makeProduct(
     tags: [],
     search_keywords: [],
     category_ids: [] as mongoose.Types.ObjectId[],
-    sort_order: 1,
     is_available: true,
     full_html: '<p>SECRET ADMIN HTML</p>',
     stock_quantity: 42,
@@ -250,7 +246,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         finish: 'Matte',
         aspect_ratio: '16:10',
         price: 2499,
-        sort_order: 1,
       },
       cats,
     ),
@@ -270,7 +265,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         finish: 'Matte',
         aspect_ratio: '16:10',
         price: 1999,
-        sort_order: 2,
       },
       cats,
     ),
@@ -289,7 +283,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'MATTE',
         finish: 'Matte',
         price: 1799,
-        sort_order: 3,
       },
       cats,
     ),
@@ -308,7 +301,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'SCREEN_PROTECTOR',
         finish: 'Glossy',
         price: 1299,
-        sort_order: 4,
       },
       cats,
     ),
@@ -327,7 +319,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'PRIVACY',
         finish: 'Matte',
         price: 2199,
-        sort_order: 5,
       },
       cats,
     ),
@@ -346,7 +337,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'MATTE',
         finish: 'Matte',
         price: 1499,
-        sort_order: 6,
       },
       cats,
     ),
@@ -365,7 +355,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'SCREEN_PROTECTOR',
         finish: 'Glossy',
         price: 1599,
-        sort_order: 7,
       },
       cats,
     ),
@@ -384,7 +373,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'SCREEN_PROTECTOR',
         finish: 'Glossy',
         price: 1199,
-        sort_order: 8,
       },
       cats,
     ),
@@ -398,7 +386,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         screen_size: 15.6,
         product_type: 'SCREEN_PROTECTOR',
         price: 899,
-        sort_order: 9,
       },
       cats,
     ),
@@ -417,7 +404,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'SCREEN_PROTECTOR',
         finish: 'Matte',
         price: 999,
-        sort_order: 11,
       },
       cats,
     ),
@@ -436,7 +422,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         product_type: 'SCREEN_PROTECTOR',
         finish: 'Glossy',
         price: 1899,
-        sort_order: 12,
       },
       cats,
     ),
@@ -449,7 +434,6 @@ function seedProductFixtures(cats: ICategory[]): FixtureProduct[] {
         size: '14',
         screen_size: 14,
         price: 999,
-        sort_order: 10,
       },
       cats,
     ),
@@ -493,7 +477,6 @@ beforeEach(() => {
       name: b.name,
       slug: b.slug,
       aliases: b.aliases,
-      sort_order: b.sort_order,
       status: 1,
     })).filter((b) => (filter?.status !== undefined ? b.status === filter.status : true));
     return chainMock(brands) as any;
@@ -883,18 +866,16 @@ describe('Bulk CSV import (§5)', () => {
     expect(doc.brand).toBe('Apple');
   });
 
-  it('reorders categories atomically via ordered_ids and guards endpoint with JWT', async () => {
-    const updateSpy = vi.spyOn(Category, 'updateOne').mockImplementation(() => ({}) as any);
+  it('does not expose manual reorder endpoints', async () => {
     const idA = new mongoose.Types.ObjectId().toHexString();
     const idB = new mongoose.Types.ObjectId().toHexString();
-    const res = await reorderCategories([idB, idA]);
-    expect(res.status).toBe(200);
-    expect(updateSpy).toHaveBeenCalledWith({ _id: idB }, { $set: { sort_order: 0 } });
-    expect(updateSpy).toHaveBeenCalledWith({ _id: idA }, { $set: { sort_order: 1 } });
-
-    const httpRes = await request(app)
+    const catRes = await request(app)
       .post('/api/categories/reorder')
       .send({ ordered_ids: [idB, idA] });
-    expect(httpRes.status).toBe(401);
+    expect([401, 404]).toContain(catRes.status);
+    const prodRes = await request(app)
+      .patch('/api/products/reorder')
+      .send({ orderedIds: [idA, idB] });
+    expect([401, 404]).toContain(prodRes.status);
   });
 });
