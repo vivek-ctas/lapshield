@@ -1,22 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, ChevronRight, Filter, FolderPlus, FolderTree, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye, Filter, FolderPlus, FolderTree, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
   ConfirmDialog,
+  DetailGrid,
   Drawer,
   DrawerSection,
   EmptyState,
   FormField,
   ListingHeader,
   SortableHeader,
+  StatusBadge,
   Switch,
   TableShell,
   TableSkeletonRows,
+  Tabs,
   inputClass,
 } from '@/components/ui';
 import { apiFetch } from '@/utils/apiFetch';
+import { slugify } from '@/lib/slugify';
 import { useToast } from '@/contexts/ToastContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -48,9 +52,11 @@ export default function CategoriesRoute() {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'view' | 'edit'>('edit');
   const [editing, setEditing] = useState<AdminCategory | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugManual, setSlugManual] = useState(false);
   const [parentId, setParentId] = useState('');
   const [ruleDevice, setRuleDevice] = useState<string>('');
   const [ruleBrand, setRuleBrand] = useState('');
@@ -175,19 +181,19 @@ export default function CategoriesRoute() {
   };
 
   const openCreate = () => {
-    setEditing(null); setName(''); setSlug(''); setParentId('');
+    setEditing(null); setDrawerTab('edit'); setName(''); setSlug(''); setSlugManual(false); setParentId('');
     setRuleDevice(''); setRuleBrand(''); setRulePrivacy('any'); setRuleOther(false); setDrawerOpen(true);
   };
   const openCreateSub = (parent: AdminCategory) => {
-    setEditing(null); setName(''); setSlug(''); setParentId(parent.id);
+    setEditing(null); setDrawerTab('edit'); setName(''); setSlug(''); setSlugManual(false); setParentId(parent.id);
     setRuleDevice(parent.rule?.device_type || '');
     setRuleBrand('');
     setRulePrivacy(parent.rule?.privacy === true ? 'true' : parent.rule?.privacy === false ? 'false' : 'any');
     setRuleOther(false);
     setDrawerOpen(true);
   };
-  const openEdit = (cat: AdminCategory) => {
-    setEditing(cat); setName(cat.name); setSlug(cat.slug); setParentId(cat.parent_id || '');
+  const openEdit = (cat: AdminCategory, tab: 'view' | 'edit' = 'edit') => {
+    setEditing(cat); setDrawerTab(tab); setName(cat.name); setSlug(cat.slug); setSlugManual(true); setParentId(cat.parent_id || '');
     setRuleDevice(cat.rule?.device_type || ''); setRuleBrand(cat.rule?.brand || '');
     setRulePrivacy(cat.rule?.privacy === true ? 'true' : cat.rule?.privacy === false ? 'false' : 'any'); setRuleOther(Boolean(cat.rule?.other)); setDrawerOpen(true);
   };
@@ -364,7 +370,8 @@ export default function CategoriesRoute() {
                             <FolderPlus size={14} />
                           </button>
                         )}
-                        <button type="button" onClick={() => openEdit(cat)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit category"><Pencil size={14} /></button>
+                        <button type="button" onClick={() => openEdit(cat, 'view')} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-primary" title="View category"><Eye size={14} /></button>
+                        <button type="button" onClick={() => openEdit(cat, 'edit')} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit category"><Pencil size={14} /></button>
                         <button type="button" onClick={() => setDeleting(cat)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50" title="Delete category"><Trash2 size={14} /></button>
                       </div>
                     </td>
@@ -376,11 +383,52 @@ export default function CategoriesRoute() {
         </table>
       </TableShell>
 
-      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Category' : 'Add Category'} subtitle="Auto-assignment rules map products into this category.">
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editing ? (drawerTab === 'view' ? 'Category Details' : 'Edit Category') : 'Add Category'}
+        subtitle="Auto-assignment rules map products into this category."
+        footer={
+          editing && drawerTab === 'view' ? (
+            <>
+              <Button variant="outline" onClick={() => setDrawerOpen(false)}>Close</Button>
+              <Button onClick={() => setDrawerTab('edit')}><Pencil size={14} /> Edit Details</Button>
+            </>
+          ) : undefined
+        }
+      >
+        {editing && (
+          <div className="mb-4">
+            <Tabs
+              stretch
+              value={drawerTab}
+              onChange={(id) => setDrawerTab(id as 'view' | 'edit')}
+              tabs={[
+                { id: 'view', label: 'View Details', icon: <Eye size={14} /> },
+                { id: 'edit', label: 'Edit Details', icon: <Pencil size={14} /> },
+              ]}
+            />
+          </div>
+        )}
+        {editing && drawerTab === 'view' ? (
+          <DetailGrid
+            items={[
+              { label: 'Category Name', value: editing.name, full: true },
+              { label: 'Slug', value: editing.slug, mono: true, copyValue: editing.slug, full: true },
+              { label: 'Parent Category', value: allCategories.find((c) => c.id === editing.parent_id)?.name || 'Root (Top Level)' },
+              { label: 'Level', value: `Level ${editing.level ?? 0}` },
+              { label: 'Linked Products', value: String(editing.product_count ?? 0) },
+              { label: 'Status', value: <StatusBadge label={editing.status === 1 ? 'Active' : 'Inactive'} tone={editing.status === 1 ? 'success' : 'neutral'} /> },
+              { label: 'Rule: Device Type', value: editing.rule?.device_type || 'Any' },
+              { label: 'Rule: Brand', value: editing.rule?.other ? 'Other brands' : editing.rule?.brand || 'Any' },
+              { label: 'Rule: Privacy', value: editing.rule?.privacy === true ? 'Privacy only' : editing.rule?.privacy === false ? 'Non-privacy only' : 'Any' },
+            ]}
+          />
+        ) : (
         <form onSubmit={handleSave} className="space-y-5">
           <DrawerSection title="Basic">
-            <FormField label="Name *"><input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Laptop Screen Protectors" required /></FormField>
-            <FormField label="Slug" hint="Leave blank to auto-generate from name."><input value={slug} onChange={(e) => setSlug(e.target.value)} className={inputClass} placeholder="laptop-screen-protectors" /></FormField>
+            <FormField label="Name *"><input value={name} onChange={(e) => { const v = e.target.value; setName(v); if (!slugManual) setSlug(slugify(v)); }} className={inputClass} placeholder="Laptop Screen Protectors" required /></FormField>
+            <FormField label="Slug" hint="Auto-generated from name; editable if needed."><input value={slug} onChange={(e) => { const v = e.target.value; setSlug(v); setSlugManual(v.trim().length > 0); }} className={`${inputClass} font-mono text-xs`} placeholder="laptop-screen-protectors" /></FormField>
             <FormField label="Parent Category" hint="Select where this category sits in the hierarchy.">
               <div className="max-h-52 overflow-y-auto rounded-xl border border-border bg-slate-50/70 p-2 space-y-1">
                 <button
@@ -477,6 +525,7 @@ export default function CategoriesRoute() {
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Category'}</Button>
           </div>
         </form>
+        )}
       </Drawer>
 
       <ConfirmDialog open={!!deleting} title="Delete Category" message={deleting ? `Delete "${deleting.name}"? This is blocked when products or subcategories use it.` : ''} confirmLabel="Delete" danger loading={deleteLoading} onClose={() => setDeleting(null)} onConfirm={() => void handleDelete()} />

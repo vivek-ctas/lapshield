@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Filter, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Eye, FileText, Filter, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -28,6 +28,7 @@ export default function BlogRoute() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'view' | 'edit'>('view');
   const [editing, setEditing] = useState<AdminBlogPost | null>(null);
   const [deleting, setDeleting] = useState<AdminBlogPost | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -274,6 +275,20 @@ export default function BlogRoute() {
                         type="button"
                         onClick={() => {
                           setEditing(post);
+                          setDrawerTab('view');
+                          setDrawerOpen(true);
+                        }}
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary"
+                        title="View post"
+                        aria-label={`View ${post.title}`}
+                      >
+                        <Eye size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditing(post);
+                          setDrawerTab('edit');
                           setDrawerOpen(true);
                         }}
                         className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
@@ -304,6 +319,7 @@ export default function BlogRoute() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         post={editing}
+        initialTab={drawerTab}
         onSaved={invalidate}
       />
 

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Filter, Pencil, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react';
+import { Eye, Filter, Pencil, Plus, RefreshCw, Search, Trash2, Users } from 'lucide-react';
 import {
   Alert,
   Button,
   ConfirmDialog,
   CopyButton,
   DateText,
+  DetailGrid,
   Drawer,
   DrawerSection,
   EmptyState,
@@ -17,6 +18,7 @@ import {
   Switch,
   TableShell,
   TableSkeletonRows,
+  Tabs,
   inputClass,
 } from '@/components/ui';
 import { clsx } from 'clsx';
@@ -78,6 +80,7 @@ export default function UsersRoute() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
+  const [drawerTab, setDrawerTab] = useState<'view' | 'edit'>('edit');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -162,6 +165,7 @@ export default function UsersRoute() {
 
   const openCreateDrawer = () => {
     setDrawerMode('create');
+    setDrawerTab('edit');
     setEditingUser(null);
     setName('');
     setEmail('');
@@ -173,8 +177,9 @@ export default function UsersRoute() {
     setDrawerOpen(true);
   };
 
-  const openEditDrawer = (u: AdminUser) => {
+  const openEditDrawer = (u: AdminUser, tab: 'view' | 'edit' = 'edit') => {
     setDrawerMode('edit');
+    setDrawerTab(tab);
     setEditingUser(u);
     setName(u.name);
     setEmail(u.email);
@@ -468,7 +473,16 @@ export default function UsersRoute() {
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => openEditDrawer(u)}
+                          onClick={() => openEditDrawer(u, 'view')}
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary"
+                          title="View user"
+                          aria-label={`View ${u.name}`}
+                        >
+                          <Eye size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditDrawer(u, 'edit')}
                           className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
                           title="Edit user"
                           aria-label={`Edit ${u.name}`}
@@ -498,23 +512,59 @@ export default function UsersRoute() {
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={drawerMode === 'edit' ? 'Edit User' : 'Add User'}
+        title={drawerMode === 'edit' ? (drawerTab === 'view' ? 'User Details' : 'Edit User') : 'Add User'}
         subtitle={
           drawerMode === 'edit'
-            ? 'Update name, role and status'
+            ? 'View or update name, role and status'
             : 'Create an authorized account for email + OTP login'
         }
         footer={
-          <>
-            <Button variant="outline" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="user-form" loading={saving} disabled={saving}>
-              {drawerMode === 'edit' ? 'Save changes' : 'Create User'}
-            </Button>
-          </>
+          drawerMode === 'edit' && drawerTab === 'view' ? (
+            <>
+              <Button variant="outline" onClick={() => setDrawerOpen(false)}>
+                Close
+              </Button>
+              <Button onClick={() => setDrawerTab('edit')}>
+                <Pencil size={14} /> Edit Details
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => setDrawerOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" form="user-form" loading={saving} disabled={saving}>
+                {drawerMode === 'edit' ? 'Save changes' : 'Create User'}
+              </Button>
+            </>
+          )
         }
       >
+        {drawerMode === 'edit' && editingUser && (
+          <div className="mb-4">
+            <Tabs
+              stretch
+              value={drawerTab}
+              onChange={(id) => setDrawerTab(id as 'view' | 'edit')}
+              tabs={[
+                { id: 'view', label: 'View Details', icon: <Eye size={14} /> },
+                { id: 'edit', label: 'Edit Details', icon: <Pencil size={14} /> },
+              ]}
+            />
+          </div>
+        )}
+
+        {drawerMode === 'edit' && drawerTab === 'view' && editingUser ? (
+          <DetailGrid
+            items={[
+              { label: 'Name', value: editingUser.name, full: true },
+              { label: 'Email', value: editingUser.email, copyValue: editingUser.email, full: true },
+              { label: 'Role', value: editingUser.role },
+              { label: 'Status', value: <StatusBadge label={editingUser.status === 1 ? 'Active' : 'Suspended'} tone={editingUser.status === 1 ? 'success' : 'warning'} /> },
+              { label: 'Created At', value: <DateText value={editingUser.created_at} showTime />, full: true },
+            ]}
+          />
+        ) : (
         <form id="user-form" noValidate onSubmit={handleSave} className="space-y-3.5">
           {formError && <Alert tone="error" message={formError} />}
 
@@ -606,6 +656,7 @@ export default function UsersRoute() {
             </div>
           </DrawerSection>
         </form>
+        )}
       </Drawer>
 
       <ConfirmDialog

@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Filter, Laptop, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Eye, Filter, Laptop, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
   Alert,
   Button,
   ConfirmDialog,
+  DetailGrid,
   Drawer,
   DrawerSection,
   EmptyState,
   FormField,
   ListingHeader,
   SortableHeader,
+  StatusBadge,
   Switch,
   TableShell,
   TableSkeletonRows,
+  Tabs,
   inputClass,
 } from '@/components/ui';
 import { apiFetch } from '@/utils/apiFetch';
@@ -53,6 +56,7 @@ export default function DevicesRoute() {
   const [limit, setLimit] = useState(20);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'view' | 'edit'>('edit');
   const [editing, setEditing] = useState<AdminDevice | null>(null);
   const [brand, setBrand] = useState('');
   const [deviceName, setDeviceName] = useState('');
@@ -87,7 +91,15 @@ export default function DevicesRoute() {
 
   const productsQuery = useQuery({
     queryKey: ['admin-products-minimal'],
-    queryFn: () => listProducts({ limit: 100 }),
+    queryFn: async () => {
+      const first = await listProducts({ limit: 100, page: 1 });
+      const all = [...first.results];
+      for (let page = 2; page <= first.total_pages && page <= 50; page++) {
+        const next = await listProducts({ limit: 100, page });
+        all.push(...next.results);
+      }
+      return { ...first, results: all };
+    },
     enabled: drawerOpen,
   });
 
@@ -119,6 +131,7 @@ export default function DevicesRoute() {
 
   const openCreate = () => {
     setEditing(null);
+    setDrawerTab('edit');
     setBrand('');
     setDeviceName('');
     setSeries('');
@@ -131,8 +144,9 @@ export default function DevicesRoute() {
     setDrawerOpen(true);
   };
 
-  const openEdit = (d: AdminDevice) => {
+  const openEdit = (d: AdminDevice, tab: 'view' | 'edit' = 'edit') => {
     setEditing(d);
+    setDrawerTab(tab);
     setBrand(d.brand);
     setDeviceName(d.device_name);
     setSeries(d.series || '');
@@ -301,7 +315,8 @@ export default function DevicesRoute() {
                   <td className="px-4 py-2.5 whitespace-nowrap"><Switch checked={d.status === 1} onChange={() => void handleToggleStatus(d)} /></td>
                   <td className="px-5 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-2">
-                      <button type="button" onClick={() => openEdit(d)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit device"><Pencil size={14} /></button>
+                      <button type="button" onClick={() => openEdit(d, 'view')} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-primary" title="View device"><Eye size={14} /></button>
+                      <button type="button" onClick={() => openEdit(d, 'edit')} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit device"><Pencil size={14} /></button>
                       <button type="button" onClick={() => setDeleting(d)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50" title="Delete device"><Trash2 size={14} /></button>
                     </div>
                   </td>
@@ -312,7 +327,68 @@ export default function DevicesRoute() {
         </table>
       </TableShell>
 
-      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Device' : 'Add Device'} subtitle="Device records power the compatibility checker and model-based search suggestions.">
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editing ? (drawerTab === 'view' ? 'Device Details' : 'Edit Device') : 'Add Device'}
+        subtitle="Device records power the compatibility checker and model-based search suggestions."
+        footer={
+          editing && drawerTab === 'view' ? (
+            <>
+              <Button variant="outline" onClick={() => setDrawerOpen(false)}>Close</Button>
+              <Button onClick={() => setDrawerTab('edit')}><Pencil size={14} /> Edit Details</Button>
+            </>
+          ) : undefined
+        }
+      >
+        {editing && (
+          <div className="mb-4">
+            <Tabs
+              stretch
+              value={drawerTab}
+              onChange={(id) => setDrawerTab(id as 'view' | 'edit')}
+              tabs={[
+                { id: 'view', label: 'View Details', icon: <Eye size={14} /> },
+                { id: 'edit', label: 'Edit Details', icon: <Pencil size={14} /> },
+              ]}
+            />
+          </div>
+        )}
+        {editing && drawerTab === 'view' ? (
+          <div className="space-y-4">
+            <DetailGrid
+              items={[
+                { label: 'Device Name', value: editing.device_name, full: true },
+                { label: 'Brand', value: editing.brand },
+                { label: 'Model Number', value: editing.model_number, mono: true, copyValue: editing.model_number },
+                { label: 'Series', value: editing.series || '—' },
+                { label: 'Device Type', value: editing.device_type },
+                { label: 'Screen Size', value: `${editing.screen_size}"` },
+                { label: 'Aspect Ratio', value: editing.aspect_ratio || '—' },
+                { label: 'Model Years', value: (editing.model_years || []).join(', ') || '—' },
+                { label: 'Status', value: <StatusBadge label={editing.status === 1 ? 'Active' : 'Inactive'} tone={editing.status === 1 ? 'success' : 'neutral'} /> },
+              ]}
+            />
+            <DrawerSection title="Compatible Screen Guards">
+              {productsQuery.isLoading ? (
+                <p className="text-xs text-muted-foreground">Loading linked products...</p>
+              ) : (editing.compatible_product_ids || []).length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {(editing.compatible_product_ids || []).map((pid) => {
+                    const prod = (productsQuery.data?.results || []).find((p) => p.id === pid);
+                    return (
+                      <span key={pid} className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                        {prod ? prod.name : pid}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No compatible screen guards linked yet.</p>
+              )}
+            </DrawerSection>
+          </div>
+        ) : (
         <form onSubmit={handleSave} className="space-y-5">
           <DrawerSection title="Identity">
             <FormField label="Brand *">
@@ -375,6 +451,7 @@ export default function DevicesRoute() {
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Device'}</Button>
           </div>
         </form>
+        )}
       </Drawer>
 
       <ConfirmDialog open={!!deleting} title="Delete Device" message={deleting ? `Delete "${deleting.device_name} (${deleting.model_number})"?` : ''} confirmLabel="Delete" danger loading={deleteLoading} onClose={() => setDeleting(null)} onConfirm={() => void handleDelete()} />

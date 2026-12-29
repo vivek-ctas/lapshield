@@ -100,8 +100,16 @@ export interface AdminCategoryOption {
 }
 
 export async function listAdminCategories() {
-  const res = await apiFetch<{ data: { categories: AdminCategoryOption[] } }>('/categories?limit=100&sortBy=name:asc');
-  return res.data.categories;
+  const all: AdminCategoryOption[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const res = await apiFetch<{
+      data: { categories?: AdminCategoryOption[]; results?: AdminCategoryOption[]; total_pages?: number };
+    }>(`/categories?limit=100&sortBy=name:asc&page=${page}`);
+    const items = res.data.categories || res.data.results || [];
+    all.push(...items);
+    if (page >= (res.data.total_pages || 1) || items.length === 0) break;
+  }
+  return all;
 }
 
 export interface AdminDeviceOption {
@@ -110,6 +118,8 @@ export interface AdminDeviceOption {
   device_name: string;
   series?: string;
   model_number: string;
+  model_years?: number[];
+  aspect_ratio?: string;
   screen_size: number;
   device_type: 'laptop' | 'tablet' | 'mobile';
   compatible_product_ids: string[];
@@ -117,8 +127,16 @@ export interface AdminDeviceOption {
 }
 
 export async function listAdminDevices() {
-  const res = await apiFetch<{ data: { devices?: AdminDeviceOption[] } }>('/devices?limit=100');
-  return res.data.devices || [];
+  const all: AdminDeviceOption[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const res = await apiFetch<{
+      data: { devices?: AdminDeviceOption[]; results?: AdminDeviceOption[]; total_pages?: number };
+    }>(`/devices?limit=100&sortBy=device_name:asc&page=${page}`);
+    const items = res.data.devices || res.data.results || [];
+    all.push(...items);
+    if (page >= (res.data.total_pages || 1) || items.length === 0) break;
+  }
+  return all;
 }
 
 export async function getProductOptions() {

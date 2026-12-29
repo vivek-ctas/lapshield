@@ -1,12 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Upload, Plus, Trash2 } from 'lucide-react';
-import { Alert, Button, Drawer, DrawerSection, FormField, Switch, inputClass } from '@/components/ui';
+import { Eye, Pencil, Upload, Plus, Trash2, X } from 'lucide-react';
+import {
+  Alert,
+  Button,
+  DetailGrid,
+  Drawer,
+  DrawerSection,
+  FormField,
+  StatusBadge,
+  Switch,
+  Tabs,
+  inputClass,
+} from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
+import { slugify } from '@/lib/slugify';
 import { useToast } from '@/contexts/ToastContext';
 import { clsx } from 'clsx';
 import {
-  createBrand,
   createProduct,
   getProductOptions,
   listAdminCategories,
@@ -19,16 +30,6 @@ import {
   type ProductImage,
 } from '../api/products.api';
 import { TagInput } from './TagInput';
-
-const normalizeModelNumberTag = (raw: string): string | null => {
-  const clean = raw.trim().toUpperCase().replace(/[\s\-_]+/g, '');
-  return clean || null;
-};
-
-const normalizeYearTag = (raw: string): string | null => {
-  const n = Number(raw.trim());
-  return Number.isInteger(n) && n >= 1990 && n <= 2100 ? String(n) : null;
-};
 
 const normalizeKeywordTag = (raw: string): string | null => raw.trim() || null;
 
@@ -127,17 +128,21 @@ export function ProductDrawer({
   open,
   onClose,
   product,
+  initialTab,
   onSaved,
 }: {
   open: boolean;
   onClose: () => void;
   product: AdminProduct | null;
+  initialTab?: 'view' | 'edit';
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('edit');
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugManual, setSlugManual] = useState(false);
   const [subtitle, setSubtitle] = useState('');
   const [ribbon, setRibbon] = useState('');
   const [price, setPrice] = useState('1299');
@@ -154,17 +159,14 @@ export function ProductDrawer({
   const [keywords, setKeywords] = useState<string[]>([]);
   const [categoryOverrides, setCategoryOverrides] = useState<string[]>([]);
   const [overridePickerOpen, setOverridePickerOpen] = useState(false);
-  const [inlineBrandOpen, setInlineBrandOpen] = useState(false);
-  const [newBrandName, setNewBrandName] = useState('');
-  const [addingBrand, setAddingBrand] = useState(false);
   const [fullHtml, setFullHtml] = useState('');
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
   const [featuresText, setFeaturesText] = useState('');
   const [specsList, setSpecsList] = useState<Array<{ label: string; value: string }>>([]);
   const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>([]);
-  const [deviceFilter, setDeviceFilter] = useState('');
   const [devicesSyncedForProduct, setDevicesSyncedForProduct] = useState<string | null>(null);
+  const [initialDeviceIds, setInitialDeviceIds] = useState<string[]>([]);
   const [isAvailable, setIsAvailable] = useState(true);
   const [status, setStatus] = useState<number>(1);
   const [images, setImages] = useState<ProductImage[]>([]);
@@ -197,6 +199,7 @@ export function ProductDrawer({
     if (product) {
       setName(product.name || '');
       setSlug(product.slug || '');
+      setSlugManual(true);
       setSubtitle(product.subtitle || '');
       setRibbon(product.ribbon || '');
       setPrice(String(product.price ?? 0));
@@ -223,6 +226,7 @@ export function ProductDrawer({
     } else {
       setName('');
       setSlug('');
+      setSlugManual(false);
       setSubtitle('');
       setRibbon('Best Seller');
       setPrice('1299');
@@ -248,16 +252,15 @@ export function ProductDrawer({
       setImages([]);
     }
     setImageUrlInput('');
-    setInlineBrandOpen(false);
-    setNewBrandName('');
     setOverridePickerOpen(false);
-    setDeviceFilter('');
     setSelectedDeviceIds([]);
     setDevicesSyncedForProduct(null);
+    setInitialDeviceIds([]);
+    setActiveTab(product ? initialTab || 'view' : 'edit');
     setError('');
     setTouched({});
     setSubmitted(false);
-  }, [product, open]);
+  }, [product, open, initialTab]);
 
   // Populate selectedDeviceIds once devicesQuery loads for the current product
   useEffect(() => {
@@ -269,39 +272,67 @@ export function ProductDrawer({
         .filter((d) => (d.compatible_product_ids || []).includes(product.id))
         .map((d) => d.id);
       setSelectedDeviceIds(linked);
+      setInitialDeviceIds(linked);
     } else {
       setSelectedDeviceIds([]);
+      setInitialDeviceIds([]);
     }
     setDevicesSyncedForProduct(pid);
   }, [open, product?.id, devicesQuery.data, devicesSyncedForProduct]);
 
-  const filteredDevices = useMemo(() => {
+  const availableDevices = useMemo(() => {
     const list: AdminDeviceOption[] = (devicesQuery.data || []).filter((d) => d.status === 1);
-    const q = deviceFilter.trim().toLowerCase();
     const bLower = brand.trim().toLowerCase();
     const matching = list.filter((d) => {
       if (deviceType && d.device_type !== deviceType) return false;
-      if (q) {
-        return (
-          d.device_name.toLowerCase().includes(q) ||
-          d.model_number.toLowerCase().includes(q) ||
-          d.brand.toLowerCase().includes(q) ||
-          (d.series || '').toLowerCase().includes(q)
-        );
-      }
+      if (bLower && d.brand.toLowerCase() !== bLower) return false;
       return true;
     });
-    // Sort selected & matching-brand devices to the top
-    return [...matching].sort((a, b) => {
-      const aSel = selectedDeviceIds.includes(a.id) ? 0 : 1;
-      const bSel = selectedDeviceIds.includes(b.id) ? 0 : 1;
-      if (aSel !== bSel) return aSel - bSel;
-      const aBrand = bLower && a.brand.toLowerCase() === bLower ? 0 : 1;
-      const bBrand = bLower && b.brand.toLowerCase() === bLower ? 0 : 1;
-      if (aBrand !== bBrand) return aBrand - bBrand;
-      return a.device_name.localeCompare(b.device_name);
-    });
-  }, [devicesQuery.data, deviceFilter, brand, deviceType, selectedDeviceIds]);
+    return [...matching].sort((a, b) => a.device_name.localeCompare(b.device_name));
+  }, [devicesQuery.data, brand, deviceType]);
+
+  const selectedDevices = useMemo(() => {
+    const byId = new Map((devicesQuery.data || []).map((d) => [d.id, d]));
+    return selectedDeviceIds.map((id) => byId.get(id)).filter((d): d is AdminDeviceOption => Boolean(d));
+  }, [devicesQuery.data, selectedDeviceIds]);
+
+  const applySelectedDevices = (nextIds: string[]) => {
+    setSelectedDeviceIds(nextIds);
+    const byId = new Map((devicesQuery.data || []).map((d) => [d.id, d]));
+    const normModel = (m: string) => (m || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+    const toDeviceList = (ids: string[]) =>
+      ids.map((id) => byId.get(id)).filter((d): d is AdminDeviceOption => Boolean(d));
+    const picked = toDeviceList(nextIds);
+    const initiallyLinked = toDeviceList(initialDeviceIds);
+
+    // Preserve manual model numbers/years (not owned by originally linked devices); recompute device-derived ones
+    const initialDeviceModels = new Set(initiallyLinked.map((d) => normModel(d.model_number)).filter(Boolean));
+    const initialDeviceYears = new Set(initiallyLinked.flatMap((d) => d.model_years || []));
+    const manualModels = (product?.model_numbers || []).map(normModel).filter((m) => m && !initialDeviceModels.has(m));
+    const manualYears = (product?.model_years || []).filter((y) => !initialDeviceYears.has(y));
+
+    const nextModels = Array.from(
+      new Set([...manualModels, ...picked.map((d) => normModel(d.model_number)).filter(Boolean)]),
+    ).slice(0, 50);
+    const nextYears = Array.from(
+      new Set([...manualYears, ...picked.flatMap((d) => d.model_years || [])]),
+    )
+      .filter((y) => Number.isInteger(y) && y >= 1990 && y <= 2100)
+      .sort((a, b) => a - b)
+      .slice(0, 20);
+    setModelNumbers(nextModels);
+    setModelYears(nextYears.map(String));
+
+    // device_name must stay a single clean label (max 120 chars) for website device facets & search
+    setDeviceName(picked.length > 0 ? picked[0]!.device_name.slice(0, 120) : product?.device_name || '');
+
+    const first = picked[0];
+    if (!first) return;
+    if (!series && first.series) setSeries(first.series);
+    if (!aspectRatio && first.aspect_ratio) setAspectRatio(first.aspect_ratio);
+    if ((!size || size === '14.2') && first.screen_size) setSize(String(first.screen_size));
+    if (!brand && first.brand) setBrand(first.brand);
+  };
 
   const previewCategories = useMemo(() => {
     const cats = categoriesQuery.data || [];
@@ -410,23 +441,154 @@ export function ProductDrawer({
     }
   };
 
+  const isViewMode = Boolean(product) && activeTab === 'view';
+  const viewCategories = useMemo(() => {
+    const cats = categoriesQuery.data || [];
+    if (product?.category_ids) {
+      const savedIds = new Set(product.category_ids);
+      return cats.filter((c) => savedIds.has(c.id)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+    }
+    return previewCategories;
+  }, [categoriesQuery.data, product?.category_ids, previewCategories]);
+
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      title={product ? 'Edit Product' : 'Add Product'}
+      title={product ? (isViewMode ? 'Product Details' : 'Edit Product') : 'Add Product'}
       subtitle={product ? `Slug: ${product.slug}` : 'Create a new screen guard listing'}
       footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" form="product-form" loading={saving} disabled={saving}>
-            {product ? 'Save Changes' : 'Create Product'}
-          </Button>
-        </>
+        isViewMode ? (
+          <>
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+            <Button onClick={() => setActiveTab('edit')}>
+              <Pencil size={14} /> Edit Details
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="outline" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" form="product-form" loading={saving} disabled={saving}>
+              {product ? 'Save Changes' : 'Create Product'}
+            </Button>
+          </>
+        )
       }
     >
+      {product && (
+        <div className="mb-4">
+          <Tabs
+            stretch
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as 'view' | 'edit')}
+            tabs={[
+              { id: 'view', label: 'View Details', icon: <Eye size={14} /> },
+              { id: 'edit', label: 'Edit Details', icon: <Pencil size={14} /> },
+            ]}
+          />
+        </div>
+      )}
+
+      {isViewMode && product ? (
+        <div className="space-y-4">
+          {images.length > 0 && (
+            <div className="grid grid-cols-3 gap-2.5">
+              {images.map((img, idx) => (
+                <div key={`${img.url}-${idx}`} className="rounded-xl border border-border bg-white p-2">
+                  <img
+                    src={resolveAssetUrl(img.url)}
+                    alt={img.alt || product.name}
+                    className="h-20 w-full object-contain rounded-lg"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          <DetailGrid
+            items={[
+              { label: 'Product Name', value: product.name, full: true },
+              { label: 'URL Slug', value: product.slug, mono: true, copyValue: product.slug, full: true },
+              { label: 'Price', value: `₹${Number(product.price).toFixed(2)}` },
+              { label: 'Screen Size', value: `${product.size}"` },
+              {
+                label: 'Stock',
+                value: (
+                  <StatusBadge
+                    label={product.is_available ? 'In stock' : 'Out of stock'}
+                    tone={product.is_available ? 'success' : 'warning'}
+                  />
+                ),
+              },
+              {
+                label: 'Status',
+                value: (
+                  <StatusBadge
+                    label={product.status === 1 ? 'Published' : 'Draft'}
+                    tone={product.status === 1 ? 'success' : 'neutral'}
+                  />
+                ),
+              },
+              { label: 'Brand', value: product.brand || '—' },
+              { label: 'Device Type', value: product.device_type || 'laptop' },
+              { label: 'Product Type', value: product.product_type || 'PRIVACY' },
+              { label: 'Finish', value: product.finish || '—' },
+              { label: 'Aspect Ratio', value: product.aspect_ratio || '—' },
+              { label: 'Ribbon', value: product.ribbon || '—' },
+              ...(product.subtitle ? [{ label: 'Subtitle', value: product.subtitle, full: true }] : []),
+            ]}
+          />
+
+          <DrawerSection title="Compatible Devices">
+            {selectedDevices.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedDevices.map((d) => (
+                  <span
+                    key={d.id}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                  >
+                    {d.device_name} ({d.model_number})
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">No compatible devices linked yet.</p>
+            )}
+          </DrawerSection>
+
+          <DrawerSection title="Categories">
+            {(viewCategories.length > 0) ? (
+              <div className="flex flex-wrap gap-1.5">
+                {viewCategories.map((c) => (
+                  <span
+                    key={c.id}
+                    className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-foreground"
+                  >
+                    {c.name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">No categories matched.</p>
+            )}
+          </DrawerSection>
+
+          {(product.meta_title || product.meta_description) && (
+            <DrawerSection title="SEO Metadata">
+              <DetailGrid
+                items={[
+                  { label: 'Meta Title', value: product.meta_title || '—', full: true },
+                  { label: 'Meta Description', value: product.meta_description || '—', full: true },
+                ]}
+              />
+            </DrawerSection>
+          )}
+        </div>
+      ) : (
       <form id="product-form" noValidate onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error" message={error} />}
 
@@ -434,7 +596,12 @@ export function ProductDrawer({
           <input
             aria-label="Product name"
             value={name}
-            onChange={(e) => { setName(e.target.value); if (error) setError(''); }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setName(val);
+              if (!slugManual) setSlug(slugify(val));
+              if (error) setError('');
+            }}
             onBlur={() => setTouched((t) => ({ ...t, name: true }))}
             aria-invalid={show('name') && !!nameError}
             className={controlClass(show('name') && !!nameError)}
@@ -482,298 +649,6 @@ export function ProductDrawer({
           </FormField>
         </div>
 
-        <DrawerSection title="Device & Compatibility">
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Device Type">
-                <select
-                  aria-label="Device type"
-                  value={deviceType}
-                  onChange={(e) => setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')}
-                  className={inputClass}
-                >
-                  <option value="laptop">Laptop</option>
-                  <option value="tablet">Tablet</option>
-                  <option value="mobile">Mobile</option>
-                </select>
-              </FormField>
-              <FormField label="Brand">
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label="Product brand"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Select Brand</option>
-                    {(optionsQuery.data?.brands || []).map((b) => (
-                      <option key={b.id} value={b.name}>{b.name}</option>
-                    ))}
-                    {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
-                      <option value={brand}>{brand}</option>
-                    )}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setInlineBrandOpen((v) => !v)}
-                    aria-label="Add new brand"
-                    title="Add new brand"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-primary hover:bg-accent"
-                  >
-                    <Plus size={15} />
-                  </button>
-                </div>
-                {inlineBrandOpen && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={newBrandName}
-                      onChange={(e) => setNewBrandName(e.target.value)}
-                      placeholder="New brand name"
-                      aria-label="New brand name"
-                      className={inputClass}
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      loading={addingBrand}
-                      disabled={addingBrand || !newBrandName.trim()}
-                      onClick={async () => {
-                        const clean = newBrandName.trim();
-                        if (!clean) return;
-                        setAddingBrand(true);
-                        setError('');
-                        try {
-                          const created = await createBrand({ name: clean });
-                          await optionsQuery.refetch();
-                          setBrand(created.name);
-                          setNewBrandName('');
-                          setInlineBrandOpen(false);
-                          toast.success(`Brand "${created.name}" added.`);
-                        } catch (err: any) {
-                          toast.error(err?.message || 'Failed to create brand');
-                        } finally {
-                          setAddingBrand(false);
-                        }
-                      }}
-                    >
-                      Add
-                    </Button>
-                  </div>
-                )}
-              </FormField>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-border bg-white p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold text-foreground">
-                    Compatible Devices ({selectedDeviceIds.length} selected)
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Links directly to the Device Compatibility Database &amp; auto-syncs model numbers.
-                  </p>
-                </div>
-                {selectedDeviceIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDeviceIds([])}
-                    className="text-[11px] font-medium text-destructive hover:underline shrink-0"
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
-                value={deviceFilter}
-                onChange={(e) => setDeviceFilter(e.target.value)}
-                placeholder="Filter devices by name, brand, or model (e.g. A3241)..."
-                className={`${inputClass} py-1.5 text-xs`}
-              />
-              <div className="max-h-44 overflow-y-auto divide-y divide-border/60 rounded-lg border border-border/70">
-                {devicesQuery.isLoading ? (
-                  <p className="p-2.5 text-xs text-muted-foreground">Loading devices...</p>
-                ) : filteredDevices.length === 0 ? (
-                  <p className="p-2.5 text-xs text-muted-foreground">No matching devices found.</p>
-                ) : (
-                  filteredDevices.map((d) => {
-                    const checked = selectedDeviceIds.includes(d.id);
-                    return (
-                      <label
-                        key={d.id}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-muted/40"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setSelectedDeviceIds((prev) =>
-                              checked ? prev.filter((id) => id !== d.id) : [...prev, d.id],
-                            )
-                          }
-                          className="rounded border-border text-primary focus:ring-primary/30"
-                        />
-                        <span className="flex-1 min-w-0 truncate font-medium text-foreground">
-                          {d.device_name}
-                        </span>
-                        <span className="font-mono text-[11px] text-primary shrink-0">
-                          {d.model_number}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground shrink-0">
-                          {d.screen_size}&quot;
-                        </span>
-                      </label>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Device Name">
-                <input
-                  aria-label="Device name"
-                  list="device-suggestions"
-                  value={deviceName}
-                  onChange={(e) => setDeviceName(e.target.value)}
-                  placeholder="MacBook Pro, Dell XPS..."
-                  className={inputClass}
-                />
-                <datalist id="device-suggestions">
-                  {(optionsQuery.data?.devices || []).map((d) => (
-                    <option key={d} value={d} />
-                  ))}
-                </datalist>
-              </FormField>
-              <FormField label="Laptop Series">
-                <input
-                  aria-label="Laptop series"
-                  list="series-suggestions"
-                  value={series}
-                  onChange={(e) => setSeries(e.target.value)}
-                  placeholder="ThinkPad, IdeaPad, Inspiron..."
-                  className={inputClass}
-                />
-                <datalist id="series-suggestions">
-                  {(optionsQuery.data?.series || []).map((s) => (
-                    <option key={s} value={s} />
-                  ))}
-                </datalist>
-              </FormField>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Model Numbers" hint="Press Enter or comma to add (e.g. A-3114 → A3114)">
-                <TagInput
-                  ariaLabel="Model numbers tag input"
-                  values={modelNumbers}
-                  onChange={setModelNumbers}
-                  normalize={normalizeModelNumberTag}
-                  placeholder="A3241, A3114, A2941"
-                />
-              </FormField>
-              <FormField label="Model Years" hint="Press Enter or comma to add (1990–2100)">
-                <TagInput
-                  ariaLabel="Model years tag input"
-                  values={modelYears}
-                  onChange={setModelYears}
-                  normalize={normalizeYearTag}
-                  placeholder="2023, 2024, 2025"
-                />
-              </FormField>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Aspect Ratio">
-                <select aria-label="Aspect ratio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className={inputClass}>
-                  <option value="">Select Ratio</option>
-                  {(optionsQuery.data?.aspect_ratios || ['16:9', '16:10', '3:2', '4:3', '21:9']).map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </FormField>
-              <FormField label="Finish">
-                <select aria-label="Finish" value={finish} onChange={(e) => setFinish(e.target.value)} className={inputClass}>
-                  <option value="">Select Finish</option>
-                  {(optionsQuery.data?.finish_types || ['Matte', 'Glossy']).map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-
-            <FormField label="Extra Search Keywords" hint="Press Enter or comma to add aliases">
-              <TagInput
-                ariaLabel="Extra search keywords tag input"
-                values={keywords}
-                onChange={setKeywords}
-                normalize={normalizeKeywordTag}
-                placeholder="anti-glare, retina, touch bar"
-              />
-            </FormField>
-
-            <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
-              <p className="text-xs font-semibold text-foreground">
-                Appears in ({previewCategories.length} categor{previewCategories.length === 1 ? 'y' : 'ies'})
-              </p>
-              {previewCategories.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {categoriesQuery.isLoading ? 'Loading categories…' : 'No matching categories yet.'}
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5" data-testid="appears-in-preview">
-                  {previewCategories.map((c) => (
-                    <span
-                      key={c.id}
-                      title={`Level ${c.level} · ${c.slug}`}
-                      className={clsx(
-                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border',
-                        categoryOverrides.includes(c.id)
-                          ? 'bg-primary text-white border-primary'
-                          : 'bg-white text-foreground border-border',
-                      )}
-                    >
-                      {c.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setOverridePickerOpen((v) => !v)}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                {overridePickerOpen
-                  ? 'Hide manual category overrides'
-                  : `Manual category overrides (${categoryOverrides.length})`}
-              </button>
-              {overridePickerOpen && (
-                <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border bg-white p-2">
-                  {(categoriesQuery.data || [])
-                    .filter((c) => c.status === 1 && c.level > 0)
-                    .map((c) => (
-                      <label key={c.id} className="flex items-center gap-2 text-xs cursor-pointer py-0.5">
-                        <input
-                          type="checkbox"
-                          checked={categoryOverrides.includes(c.id)}
-                          onChange={(e) =>
-                            setCategoryOverrides((prev) =>
-                              e.target.checked
-                                ? Array.from(new Set([...prev, c.id]))
-                                : prev.filter((id) => id !== c.id),
-                            )
-                          }
-                        />
-                        <span style={{ paddingLeft: `${(c.level - 1) * 12}px` }}>{c.name}</span>
-                      </label>
-                    ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </DrawerSection>
-
         <FormField label="Subtitle">
           <input aria-label="Subtitle" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={inputClass} placeholder="Short one-line summary" />
         </FormField>
@@ -785,7 +660,12 @@ export function ProductDrawer({
         >
           <input
             value={slug}
-            onChange={(e) => { setSlug(e.target.value); if (error) setError(''); }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSlug(val);
+              setSlugManual(val.trim().length > 0);
+              if (error) setError('');
+            }}
             onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
             aria-invalid={show('slug') && !!slugError}
             className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
@@ -900,6 +780,211 @@ export function ProductDrawer({
           </FormField>
         </DrawerSection>
 
+        <DrawerSection title="Device & Compatibility">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Device Type">
+                <select
+                  aria-label="Device type"
+                  value={deviceType}
+                  onChange={(e) => setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')}
+                  className={inputClass}
+                >
+                  <option value="laptop">Laptop</option>
+                  <option value="tablet">Tablet</option>
+                  <option value="mobile">Mobile</option>
+                </select>
+              </FormField>
+              <FormField label="Brand">
+                <select
+                  aria-label="Product brand"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Select Brand</option>
+                  {(optionsQuery.data?.brands || []).map((b) => (
+                    <option key={b.id} value={b.name}>{b.name}</option>
+                  ))}
+                  {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
+                    <option value={brand}>{brand}</option>
+                  )}
+                </select>
+              </FormField>
+            </div>
+
+            <FormField
+              label="Compatible Devices"
+              hint="Select a device from the dropdown to link it and auto-fill model numbers, years & specs."
+            >
+              <select
+                aria-label="Add compatible device"
+                value=""
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id || selectedDeviceIds.includes(id)) return;
+                  applySelectedDevices([...selectedDeviceIds, id]);
+                }}
+                className={inputClass}
+                disabled={devicesQuery.isLoading}
+              >
+                <option value="">
+                  {devicesQuery.isLoading
+                    ? 'Loading devices...'
+                    : availableDevices.length === 0
+                      ? 'No devices found for selected brand/type'
+                      : '+ Select device to link...'}
+                </option>
+                {availableDevices
+                  .filter((d) => !selectedDeviceIds.includes(d.id))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.device_name} ({d.model_number}) — {d.screen_size}&quot;
+                    </option>
+                  ))}
+              </select>
+
+              {selectedDevices.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {selectedDevices.map((d) => (
+                    <span
+                      key={d.id}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                    >
+                      <span>{d.device_name}</span>
+                      <span className="font-mono text-[10px] opacity-80">({d.model_number})</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applySelectedDevices(selectedDeviceIds.filter((id) => id !== d.id))
+                        }
+                        aria-label={`Remove ${d.device_name}`}
+                        className="rounded-full p-0.5 hover:bg-primary/20"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {(deviceName || modelNumbers.length > 0 || modelYears.length > 0 || series) && (
+                <div className="mt-2 rounded-lg bg-slate-50 border border-border/70 px-3 py-2 text-[11px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
+                  {deviceName && (
+                    <span>
+                      <strong className="text-foreground">Device:</strong> {deviceName}
+                    </span>
+                  )}
+                  {series && (
+                    <span>
+                      <strong className="text-foreground">Series:</strong> {series}
+                    </span>
+                  )}
+                  {modelNumbers.length > 0 && (
+                    <span>
+                      <strong className="text-foreground">Models:</strong>{' '}
+                      <span className="font-mono">{modelNumbers.join(', ')}</span>
+                    </span>
+                  )}
+                  {modelYears.length > 0 && (
+                    <span>
+                      <strong className="text-foreground">Years:</strong> {modelYears.join(', ')}
+                    </span>
+                  )}
+                </div>
+              )}
+            </FormField>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FormField label="Aspect Ratio">
+                <select aria-label="Aspect ratio" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className={inputClass}>
+                  <option value="">Select Ratio</option>
+                  {(optionsQuery.data?.aspect_ratios || ['16:9', '16:10', '3:2', '4:3', '21:9']).map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Finish">
+                <select aria-label="Finish" value={finish} onChange={(e) => setFinish(e.target.value)} className={inputClass}>
+                  <option value="">Select Finish</option>
+                  {(optionsQuery.data?.finish_types || ['Matte', 'Glossy']).map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </FormField>
+            </div>
+
+            <FormField label="Extra Search Keywords" hint="Press Enter or comma to add aliases">
+              <TagInput
+                ariaLabel="Extra search keywords tag input"
+                values={keywords}
+                onChange={setKeywords}
+                normalize={normalizeKeywordTag}
+                placeholder="anti-glare, retina, touch bar"
+              />
+            </FormField>
+
+            <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-xs font-semibold text-foreground">
+                Appears in ({previewCategories.length} categor{previewCategories.length === 1 ? 'y' : 'ies'})
+              </p>
+              {previewCategories.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {categoriesQuery.isLoading ? 'Loading categories…' : 'No matching categories yet.'}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5" data-testid="appears-in-preview">
+                  {previewCategories.map((c) => (
+                    <span
+                      key={c.id}
+                      title={`Level ${c.level} · ${c.slug}`}
+                      className={clsx(
+                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border',
+                        categoryOverrides.includes(c.id)
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-white text-foreground border-border',
+                      )}
+                    >
+                      {c.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setOverridePickerOpen((v) => !v)}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                {overridePickerOpen
+                  ? 'Hide manual category overrides'
+                  : `Manual category overrides (${categoryOverrides.length})`}
+              </button>
+              {overridePickerOpen && (
+                <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border bg-white p-2">
+                  {(categoriesQuery.data || [])
+                    .filter((c) => c.status === 1 && c.level > 0)
+                    .map((c) => (
+                      <label key={c.id} className="flex items-center gap-2 text-xs cursor-pointer py-0.5">
+                        <input
+                          type="checkbox"
+                          checked={categoryOverrides.includes(c.id)}
+                          onChange={(e) =>
+                            setCategoryOverrides((prev) =>
+                              e.target.checked
+                                ? Array.from(new Set([...prev, c.id]))
+                                : prev.filter((id) => id !== c.id),
+                            )
+                          }
+                        />
+                        <span style={{ paddingLeft: `${(c.level - 1) * 12}px` }}>{c.name}</span>
+                      </label>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </DrawerSection>
+
         <DrawerSection title="SEO Metadata" description="Custom search engine title &amp; description">
           <FormField label="Meta Title">
             <input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} className={inputClass} placeholder="e.g., MacBook Air 15 Privacy Screen Guard (A3241)" />
@@ -919,6 +1004,7 @@ export function ProductDrawer({
           </FormField>
         </div>
       </form>
+      )}
     </Drawer>
   );
 }

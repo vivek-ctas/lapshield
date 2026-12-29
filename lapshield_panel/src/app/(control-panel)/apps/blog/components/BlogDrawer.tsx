@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Upload } from 'lucide-react';
-import { Alert, Button, Drawer, FormField, inputClass } from '@/components/ui';
+import { Eye, Pencil, Upload } from 'lucide-react';
+import { Alert, Button, DetailGrid, Drawer, DrawerSection, FormField, StatusBadge, Tabs, inputClass } from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
+import { slugify } from '@/lib/slugify';
 import { useToast } from '@/contexts/ToastContext';
 import { uploadImage } from '../../products/api/products.api';
 import { createBlogPost, updateBlogPost, type AdminBlogPost } from '../api/blog.api';
@@ -32,16 +33,20 @@ export function BlogDrawer({
   open,
   onClose,
   post,
+  initialTab,
   onSaved,
 }: {
   open: boolean;
   onClose: () => void;
   post: AdminBlogPost | null;
+  initialTab?: 'view' | 'edit';
   onSaved: () => void;
 }) {
   const toast = useToast();
+  const [activeTab, setActiveTab] = useState<'view' | 'edit'>('edit');
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugManual, setSlugManual] = useState(false);
   const [excerpt, setExcerpt] = useState('');
   const [coverImage, setCoverImage] = useState('');
   const [content, setContent] = useState('');
@@ -58,6 +63,7 @@ export function BlogDrawer({
     if (post) {
       setTitle(post.title || '');
       setSlug(post.slug || '');
+      setSlugManual(true);
       setExcerpt(post.excerpt || '');
       setCoverImage(post.cover_image || '');
       setContent(post.content || '');
@@ -67,6 +73,7 @@ export function BlogDrawer({
     } else {
       setTitle('');
       setSlug('');
+      setSlugManual(false);
       setExcerpt('');
       setCoverImage('');
       setContent('');
@@ -74,10 +81,11 @@ export function BlogDrawer({
       setReadTime('2 min read');
       setStatus(1);
     }
+    setActiveTab(post ? initialTab || 'view' : 'edit');
     setError('');
     setTouched({});
     setSubmitted(false);
-  }, [post, open]);
+  }, [post, open, initialTab]);
 
   const titleTrim = title.trim();
   const slugTrim = slug.trim();
@@ -143,30 +151,82 @@ export function BlogDrawer({
     }
   };
 
+  const isViewMode = Boolean(post) && activeTab === 'view';
+
   return (
     <Drawer
       open={open}
       onClose={onClose}
-      title={post ? 'Edit Blog Post' : 'New Blog Post'}
+      title={post ? (isViewMode ? 'Blog Post Details' : 'Edit Blog Post') : 'New Blog Post'}
       subtitle={post ? `Slug: ${post.slug}` : 'Write an article for the Lapshield blog'}
       footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" form="blog-form" loading={saving} disabled={saving}>
-            {post ? 'Save Changes' : status === 1 ? 'Publish Post' : 'Save Draft'}
-          </Button>
-        </>
+        isViewMode ? (
+          <>
+            <Button variant="outline" onClick={onClose}>Close</Button>
+            <Button onClick={() => setActiveTab('edit')}><Pencil size={14} /> Edit Details</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="outline" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" form="blog-form" loading={saving} disabled={saving}>
+              {post ? 'Save Changes' : status === 1 ? 'Publish Post' : 'Save Draft'}
+            </Button>
+          </>
+        )
       }
     >
+      {post && (
+        <div className="mb-4">
+          <Tabs
+            stretch
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as 'view' | 'edit')}
+            tabs={[
+              { id: 'view', label: 'View Details', icon: <Eye size={14} /> },
+              { id: 'edit', label: 'Edit Details', icon: <Pencil size={14} /> },
+            ]}
+          />
+        </div>
+      )}
+
+      {isViewMode && post ? (
+        <div className="space-y-4">
+          {post.cover_image && (
+            <div className="rounded-xl border border-border bg-white p-2">
+              <img src={resolveAssetUrl(post.cover_image)} alt={post.title} className="h-44 w-full object-cover rounded-lg" />
+            </div>
+          )}
+          <DetailGrid
+            items={[
+              { label: 'Title', value: post.title, full: true },
+              { label: 'Slug', value: post.slug, mono: true, copyValue: post.slug, full: true },
+              { label: 'Author', value: post.author || 'Lapshield Team' },
+              { label: 'Read Time', value: post.read_time || '2 min read' },
+              { label: 'Status', value: <StatusBadge label={post.status === 1 ? 'Published' : 'Draft'} tone={post.status === 1 ? 'success' : 'neutral'} /> },
+              { label: 'Excerpt', value: post.excerpt || '—', full: true },
+            ]}
+          />
+          {post.content && (
+            <DrawerSection title="Content Preview">
+              <div className="prose prose-sm max-w-none text-foreground/85 max-h-64 overflow-y-auto" dangerouslySetInnerHTML={{ __html: post.content }} />
+            </DrawerSection>
+          )}
+        </div>
+      ) : (
       <form id="blog-form" noValidate onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error" message={error} />}
 
         <FormField label="Title" required error={show('title') ? titleError : undefined}>
           <input
             value={title}
-            onChange={(e) => { setTitle(e.target.value); if (error) setError(''); }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setTitle(val);
+              if (!slugManual) setSlug(slugify(val));
+              if (error) setError('');
+            }}
             onBlur={() => setTouched((t) => ({ ...t, title: true }))}
             aria-invalid={show('title') && !!titleError}
             className={controlClass(show('title') && !!titleError)}
@@ -177,7 +237,12 @@ export function BlogDrawer({
         <FormField label="URL Slug" hint="Leave blank to auto-generate from title." error={show('slug') ? slugError : undefined}>
           <input
             value={slug}
-            onChange={(e) => { setSlug(e.target.value); if (error) setError(''); }}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSlug(val);
+              setSlugManual(val.trim().length > 0);
+              if (error) setError('');
+            }}
             onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
             aria-invalid={show('slug') && !!slugError}
             className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
@@ -247,6 +312,7 @@ export function BlogDrawer({
           </FormField>
         </div>
       </form>
+      )}
     </Drawer>
   );
 }

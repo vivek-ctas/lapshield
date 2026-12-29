@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -22,8 +22,12 @@ import {
   deleteProduct,
   downloadProductsCsv,
   importProductsCsv,
+  listAdminCategories,
+  listAdminDevices,
   listProducts,
   updateProductStatus,
+  type AdminCategoryOption,
+  type AdminDeviceOption,
   type AdminProduct,
 } from './api/products.api';
 import { ProductDrawer } from './components/ProductDrawer';
@@ -38,6 +42,7 @@ export default function ProductsRoute() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'view' | 'edit'>('view');
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [deleting, setDeleting] = useState<AdminProduct | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -55,6 +60,33 @@ export default function ProductsRoute() {
       listProducts({ search: debouncedQ, status: statusFilter, needs_details: needsDetails, sortBy, page, limit }),
     placeholderData: keepPreviousData,
   });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['admin-categories'],
+    queryFn: listAdminCategories,
+  });
+  const devicesQuery = useQuery({
+    queryKey: ['admin-devices-for-product'],
+    queryFn: listAdminDevices,
+  });
+
+  const catById = useMemo(() => {
+    const map = new Map<string, AdminCategoryOption>();
+    for (const c of categoriesQuery.data || []) map.set(c.id, c);
+    return map;
+  }, [categoriesQuery.data]);
+
+  const devicesByProductId = useMemo(() => {
+    const map = new Map<string, AdminDeviceOption[]>();
+    for (const d of devicesQuery.data || []) {
+      for (const pid of d.compatible_product_ids || []) {
+        const arr = map.get(pid) || [];
+        arr.push(d);
+        map.set(pid, arr);
+      }
+    }
+    return map;
+  }, [devicesQuery.data]);
 
   const clearFilters = () => {
     setSearch('');
@@ -257,7 +289,7 @@ export default function ProductsRoute() {
                 className="px-5"
               />
               <SortableHeader
-                label="Brand / Device"
+                label="Brand"
                 field="brand"
                 sortBy={sortBy}
                 onSort={(next) => {
@@ -265,9 +297,20 @@ export default function ProductsRoute() {
                   setPage(1);
                 }}
               />
+              <th className="px-4 py-3">Category</th>
+              <th className="px-4 py-3">Devices</th>
               <SortableHeader
-                label="Size / Type"
+                label="Size"
                 field="size"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <SortableHeader
+                label="Type"
+                field="product_type"
                 sortBy={sortBy}
                 onSort={(next) => {
                   setSortBy(next);
@@ -306,10 +349,10 @@ export default function ProductsRoute() {
           </thead>
           <tbody className="divide-y divide-border">
             {isLoading ? (
-              <TableSkeletonRows columns={7} rows={8} />
+              <TableSkeletonRows columns={10} rows={8} />
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={10}>
                   <EmptyState
                     title="No products found"
                     description="Add your first screen guard or adjust your search filters."
@@ -333,44 +376,88 @@ export default function ProductsRoute() {
                 </td>
               </tr>
             ) : (
-              products.map((p) => (
+              products.map((p) => {
+                const cats = (p.category_ids || [])
+                  .map((id) => catById.get(id))
+                  .filter((c): c is AdminCategoryOption => Boolean(c))
+                  .sort((a, b) => b.level - a.level);
+                const leafCats = cats.filter((c) => c.level === 2);
+                const displayCats = leafCats.length > 0 ? leafCats : cats;
+                const linkedDevs = devicesByProductId.get(p.id) || [];
+                return (
                 <tr key={p.id} className="hover:bg-blue-50/40 transition-colors">
-                  <td className="px-5 py-3.5">
+                  <td className="px-5 py-2.5">
                     <div className="flex items-center gap-3">
                       <img
                         src={resolveAssetUrl(p.images?.[0]?.url)}
                         alt={p.name}
-                        className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
                       />
-                      <div className="min-w-0">
-                        <p className="font-medium text-foreground line-clamp-1">{p.name}</p>
-                        <p className="text-xs text-muted-foreground font-mono truncate">{p.slug}</p>
-                      </div>
+                      <p className="text-xs font-semibold text-foreground line-clamp-1 max-w-[220px]">
+                        {p.name}
+                      </p>
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-muted-foreground whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-xs whitespace-nowrap">
                     {p.brand ? (
-                      <>
-                        <span className="font-medium text-foreground">{p.brand}</span>
-                        {p.device_name ? ` · ${p.device_name}` : ''}
-                      </>
+                      <span className="font-medium text-foreground">{p.brand}</span>
                     ) : (
                       <span className="text-amber-600 font-medium">Needs details</span>
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{p.size}&quot;</span> · {p.product_type || 'PRIVACY'}
+                  <td className="px-4 py-2.5 text-xs whitespace-nowrap" title={cats.map((c) => c.name).join(', ')}>
+                    {displayCats.length > 0 ? (
+                      <div className="inline-flex items-center gap-1">
+                        <span className="inline-block max-w-[150px] truncate rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                          {displayCats[0]!.name}
+                        </span>
+                        {displayCats.length > 1 && (
+                          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                            +{displayCats.length - 1}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </td>
-                  <td className="px-4 py-3.5 font-semibold text-foreground">
+                  <td
+                    className="px-4 py-2.5 text-xs whitespace-nowrap"
+                    title={linkedDevs.map((d) => `${d.device_name} (${d.model_number})`).join(', ')}
+                  >
+                    {linkedDevs.length > 0 ? (
+                      <div className="inline-flex items-center gap-1">
+                        <span className="inline-block max-w-[150px] truncate text-foreground font-medium">
+                          {linkedDevs[0]!.device_name}
+                        </span>
+                        {linkedDevs.length > 1 && (
+                          <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            +{linkedDevs.length - 1}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {p.device_name || (p.device_type ? p.device_type.charAt(0).toUpperCase() + p.device_type.slice(1) : '—')}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-xs font-medium text-foreground whitespace-nowrap">
+                    {p.size}&quot;
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
+                    {p.product_type || 'PRIVACY'}
+                  </td>
+                  <td className="px-4 py-2.5 text-xs font-semibold text-foreground whitespace-nowrap">
                     ₹{Number(p.price).toFixed(2)}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <StatusBadge
                       label={p.is_available ? 'In stock' : 'Out of stock'}
                       tone={p.is_available ? 'success' : 'warning'}
                     />
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <Switch
                       checked={p.status === 1}
                       disabled={togglingId === p.id}
@@ -384,6 +471,20 @@ export default function ProductsRoute() {
                         type="button"
                         onClick={() => {
                           setEditing(p);
+                          setDrawerTab('view');
+                          setDrawerOpen(true);
+                        }}
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary"
+                        title="View product"
+                        aria-label={`View ${p.name}`}
+                      >
+                        <Eye size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditing(p);
+                          setDrawerTab('edit');
                           setDrawerOpen(true);
                         }}
                         className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
@@ -404,7 +505,8 @@ export default function ProductsRoute() {
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
@@ -414,6 +516,7 @@ export default function ProductsRoute() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         product={editing}
+        initialTab={drawerTab}
         onSaved={invalidate}
       />
 
