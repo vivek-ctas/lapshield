@@ -13,6 +13,6 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function BlogPage() {
-  const { posts } = await fetchBlogPosts();
-  return <BlogListScreen initialPosts={posts} />;
+  const { posts, error } = await fetchBlogPosts();
+  return <BlogListScreen initialPosts={error ? undefined : posts} />;
 }

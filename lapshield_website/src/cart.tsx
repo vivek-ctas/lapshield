@@ -19,7 +19,7 @@ type CartContextValue = {
   cartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addToCart: (product: Omit<CartItem, "qty">) => void;
+  addToCart: (product: Omit<CartItem, "qty">, qty?: number) => void;
   updateQty: (id: number | string, delta: number) => void;
   removeFromCart: (id: number | string) => void;
   clearCart: () => void;
@@ -49,11 +49,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     w.__lapshieldToast = window.setTimeout(() => setToast(""), 2800);
   }, []);
 
-  const addToCart = useCallback((product: Omit<CartItem, "qty">) => {
+  const addToCart = useCallback((product: Omit<CartItem, "qty">, qty = 1) => {
+    const addCount = Math.max(1, qty);
     setItems((prev) => {
       const existing = prev.find((i) => i.id === product.id);
-      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { ...product, qty: 1 }];
+      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + addCount } : i));
+      return [...prev, { ...product, qty: addCount }];
     });
     showToast(`${product.name} added to bag`);
   }, [showToast]);

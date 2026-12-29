@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { clsx } from 'clsx';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Filter, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
@@ -35,6 +36,14 @@ interface BrandsPage {
   total_results: number;
 }
 
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
+
 export default function BrandsRoute() {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -51,6 +60,26 @@ export default function BrandsRoute() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<AdminBrand | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const parsedAliases = aliasesText
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const nameError = !name.trim()
+    ? 'Brand name is required.'
+    : name.trim().length > 80
+      ? 'Brand name must be 80 characters or less.'
+      : '';
+  const aliasesError =
+    parsedAliases.length > 30
+      ? `Add at most 30 aliases (currently ${parsedAliases.length}).`
+      : parsedAliases.some((a) => a.length > 60)
+        ? 'Each alias must be 60 characters or less.'
+        : '';
+  const show = (key: string) => submitted || !!touched[key];
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
@@ -89,6 +118,9 @@ export default function BrandsRoute() {
     setEditing(null);
     setName('');
     setAliasesText('');
+    setTouched({});
+    setSubmitted(false);
+    setFormError('');
     setDrawerOpen(true);
   };
 
@@ -96,22 +128,20 @@ export default function BrandsRoute() {
     setEditing(b);
     setName(b.name);
     setAliasesText((b.aliases || []).join(', '));
+    setTouched({});
+    setSubmitted(false);
+    setFormError('');
     setDrawerOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error('Brand name is required.');
-      return;
-    }
+    setSubmitted(true);
+    setFormError('');
+    if (nameError || aliasesError) return;
     setSaving(true);
     try {
-      const aliases = aliasesText
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter(Boolean);
-      const payload = { name: name.trim(), aliases };
+      const payload = { name: name.trim(), aliases: parsedAliases };
       if (editing) {
         await apiFetch(`/brands/${editing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
         toast.success('Brand updated.');
@@ -122,7 +152,7 @@ export default function BrandsRoute() {
       setDrawerOpen(false);
       await invalidate();
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to save brand.');
+      setFormError(err?.message || 'Failed to save brand.');
     } finally {
       setSaving(false);
     }
@@ -278,15 +308,40 @@ export default function BrandsRoute() {
       </TableShell>
 
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Brand' : 'Add Brand'} subtitle="Brands drive product catalog filters and search synonyms.">
-        <form onSubmit={handleSave} className="space-y-5">
-          <FormField label="Brand Name *">
-            <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="Apple" required />
+        <form noValidate onSubmit={handleSave} className="space-y-5">
+          {formError && <Alert tone="error" message={formError} />}
+          <FormField label="Brand Name" required error={show('name') ? nameError : undefined}>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (formError) setFormError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              aria-invalid={(show('name') && !!nameError) || undefined}
+              className={controlClass(show('name') && !!nameError)}
+              placeholder="Apple"
+            />
           </FormField>
-          <FormField label="Search Aliases" hint="Comma-separated. Example: mac, macbook, apple">
-            <input value={aliasesText} onChange={(e) => setAliasesText(e.target.value)} className={inputClass} placeholder="mac, macbook" />
+          <FormField
+            label="Search Aliases"
+            hint="Comma-separated (max 30 aliases, 60 characters each). Example: mac, macbook, apple"
+            error={show('aliases') ? aliasesError : undefined}
+          >
+            <input
+              value={aliasesText}
+              onChange={(e) => {
+                setAliasesText(e.target.value);
+                if (formError) setFormError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, aliases: true }))}
+              aria-invalid={(show('aliases') && !!aliasesError) || undefined}
+              className={controlClass(show('aliases') && !!aliasesError)}
+              placeholder="mac, macbook"
+            />
           </FormField>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Brand'}</Button>
           </div>
         </form>

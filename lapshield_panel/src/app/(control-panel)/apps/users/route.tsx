@@ -104,9 +104,14 @@ export default function UsersRoute() {
 
   const editingSelf = drawerMode === 'edit' && editingUser ? isSelf(editingUser) : false;
 
-  const nameValid = name.trim().length > 0;
+  const nameError = !name.trim()
+    ? 'Name is required.'
+    : name.trim().length > 100
+      ? 'Name must be 100 characters or less.'
+      : '';
+  const nameValid = !nameError;
   const emailValid = drawerMode === 'edit' || EMAIL_RE.test(email.trim());
-  const showNameError = (submitted || touched.name) && !nameValid;
+  const showNameError = (submitted || !!touched.name) && !!nameError;
   const showEmailError = drawerMode === 'create' && (submitted || touched.email) && !emailValid;
 
   const usersQuery = useQuery({
@@ -570,7 +575,7 @@ export default function UsersRoute() {
 
           <DrawerSection title="Account Information">
             <div className="space-y-3.5">
-              <FormField label="Name" required error={showNameError ? 'Name is required.' : undefined}>
+              <FormField label="Name" required error={showNameError ? nameError : undefined}>
                 <input
                   value={name}
                   onChange={(e) => {

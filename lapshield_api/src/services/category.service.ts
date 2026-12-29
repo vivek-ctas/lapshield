@@ -136,15 +136,55 @@ export async function updateCategory(categoryId: string, body: Record<string, an
         'Category slug cannot be changed once products belong to it',
       );
     }
-    category.slug = slugify(body.slug);
+    const nextSlug = slugify(body.slug);
+    if (!nextSlug) throw new ApiError(httpStatus.BAD_REQUEST, 'Valid category slug is required');
+    const existingSlug = await Category.findOne({ slug: nextSlug, _id: { $ne: category._id } }).lean();
+    if (existingSlug) throw new ApiError(httpStatus.CONFLICT, 'Category slug already exists');
+    category.slug = nextSlug;
   }
   if (body.parent_id !== undefined) {
     const nextParent = body.parent_id ? String(body.parent_id) : null;
-    if (nextParent === String(category._id)) {
-      throw new ApiError(httpStatus.BAD_REQUEST, 'Category cannot be its own parent');
+    const currentParent = category.parent_id ? String(category.parent_id) : null;
+    if (nextParent !== currentParent) {
+      if (nextParent === String(category._id)) {
+        throw new ApiError(httpStatus.BAD_REQUEST, 'Category cannot be its own parent');
+      }
+      const nextLevel = await computeLevel(nextParent);
+      // Prevent cycles and moving a category with children beyond the 3-level limit.
+      const allCats = await Category.find({}).select('_id parent_id').lean();
+      const childrenByParent = new Map<string, string[]>();
+      for (const c of allCats) {
+        if (!c.parent_id) continue;
+        const pid = String(c.parent_id);
+        const arr = childrenByParent.get(pid) || [];
+        arr.push(String(c._id));
+        childrenByParent.set(pid, arr);
+      }
+      const descendantIds: string[] = [];
+      const queue: string[] = [String(category._id)];
+      while (queue.length > 0) {
+        const curr = queue.shift()!;
+        const kids = childrenByParent.get(curr) || [];
+        for (const kid of kids) {
+          descendantIds.push(kid);
+          queue.push(kid);
+        }
+      }
+      if (nextParent && descendantIds.includes(nextParent)) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          'Category cannot be moved under its own subcategory',
+        );
+      }
+      if (descendantIds.length > 0 && nextLevel > 1) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          'A category with subcategories must be at Root or Level 1 so the 3-level limit is kept',
+        );
+      }
+      category.level = nextLevel;
+      category.parent_id = nextParent ? new mongoose.Types.ObjectId(nextParent) : null;
     }
-    category.level = await computeLevel(nextParent);
-    category.parent_id = nextParent ? new mongoose.Types.ObjectId(nextParent) : null;
   }
   if (body.status !== undefined) {
     const nextStatus = body.status === 0 ? 0 : 1;

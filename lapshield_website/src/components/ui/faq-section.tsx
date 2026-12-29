@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { PageSection } from "./section";
 
 export interface FaqItem {
   q: string;
@@ -105,8 +106,8 @@ export default function FaqSection({
   }
 
   return (
-    <section className="py-20 bg-muted/40 border-y border-border/60">
-      <div className="container-wide">{inner}</div>
-    </section>
+    <PageSection tone="tint">
+      {inner}
+    </PageSection>
   );
 }

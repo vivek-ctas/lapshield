@@ -51,6 +51,18 @@ export default function ProductsRoute() {
   const [csvText, setCsvText] = useState('');
   const [importPreview, setImportPreview] = useState<Array<{ row: number; slug: string; name: string; status: string; error?: string }> | null>(null);
   const [importing, setImporting] = useState(false);
+  const [csvError, setCsvError] = useState('');
+
+  const openCsvImport = () => {
+    setCsvError('');
+    setImportOpen(true);
+  };
+
+  const closeCsvImport = () => {
+    if (importing) return;
+    setCsvError('');
+    setImportOpen(false);
+  };
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
@@ -96,20 +108,29 @@ export default function ProductsRoute() {
   };
 
   const handlePreviewCsv = async () => {
-    if (!csvText.trim()) return;
+    setCsvError('');
+    if (!csvText.trim()) {
+      setCsvError('Paste CSV content or choose a CSV file before previewing.');
+      return;
+    }
     setImporting(true);
     try {
       const res = await importProductsCsv(csvText, true);
       setImportPreview(res.preview);
+      setCsvError('');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to preview CSV.');
+      setCsvError(err?.message || 'Failed to preview CSV.');
     } finally {
       setImporting(false);
     }
   };
 
   const handleApplyCsv = async () => {
-    if (!csvText.trim()) return;
+    setCsvError('');
+    if (!csvText.trim()) {
+      setCsvError('Paste CSV content or choose a CSV file before applying import.');
+      return;
+    }
     setImporting(true);
     try {
       const res = await importProductsCsv(csvText, false);
@@ -117,9 +138,10 @@ export default function ProductsRoute() {
       setImportOpen(false);
       setCsvText('');
       setImportPreview(null);
+      setCsvError('');
       invalidate();
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to import CSV.');
+      setCsvError(err?.message || 'Failed to import CSV.');
     } finally {
       setImporting(false);
     }
@@ -180,7 +202,7 @@ export default function ProductsRoute() {
               size="sm"
               onClick={() => {
                 setImportPreview(null);
-                setImportOpen(true);
+                openCsvImport();
               }}
             >
               <Upload size={14} /> Import CSV
@@ -532,12 +554,12 @@ export default function ProductsRoute() {
 
       <Drawer
         open={importOpen}
-        onClose={() => setImportOpen(false)}
+        onClose={closeCsvImport}
         title="Bulk Import Products CSV"
         subtitle="Export CSV first, fill brand / device / model numbers, then preview & apply"
         footer={
           <>
-            <Button variant="outline" onClick={() => setImportOpen(false)}>
+            <Button variant="outline" onClick={closeCsvImport} disabled={importing}>
               Close
             </Button>
             <Button variant="outline" onClick={handlePreviewCsv} loading={importing}>
@@ -563,6 +585,7 @@ export default function ProductsRoute() {
               file.text().then((txt) => {
                 setCsvText(txt);
                 setImportPreview(null);
+                setCsvError('');
               });
             }}
             className="text-xs"
@@ -573,10 +596,14 @@ export default function ProductsRoute() {
             onChange={(e) => {
               setCsvText(e.target.value);
               setImportPreview(null);
+              if (csvError) setCsvError('');
             }}
+            aria-label="CSV content"
+            aria-invalid={!!csvError || undefined}
             placeholder="Paste exported CSV content here..."
-            className={`${inputClass} font-mono text-xs`}
+            className={`${inputClass} font-mono text-xs ${csvError ? 'border-destructive focus:border-destructive focus:ring-destructive/20' : ''}`}
           />
+          {csvError && <p className="text-xs text-destructive">{csvError}</p>}
           {importPreview && (
             <div className="rounded-xl border border-border bg-white p-3 max-h-60 overflow-y-auto space-y-1.5 text-xs">
               {importPreview.map((r) => (

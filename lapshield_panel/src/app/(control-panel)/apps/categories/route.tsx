@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { clsx } from 'clsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, ChevronRight, Eye, Filter, FolderPlus, FolderTree, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2 } from 'lucide-react';
 import {
@@ -41,6 +42,16 @@ interface AdminCategory {
   rule: CategoryRule;
 }
 
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
+
 export default function CategoriesRoute() {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -66,14 +77,23 @@ export default function CategoriesRoute() {
   const [recomputing, setRecomputing] = useState(false);
   const [deleting, setDeleting] = useState<AdminCategory | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
   const brandsQuery = useQuery({
     queryKey: ['admin-brands'],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>('/brands?limit=100&sortBy=name:asc');
-      return res.data.brands;
+      const first = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }>; total_pages?: number } }>('/brands?limit=100&sortBy=name:asc&page=1');
+      const all = [...(first.data.brands || [])];
+      const totalPages = Math.min(first.data.total_pages || 1, 50);
+      for (let p = 2; p <= totalPages; p++) {
+        const next = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>(`/brands?limit=100&sortBy=name:asc&page=${p}`);
+        all.push(...(next.data.brands || []));
+      }
+      return all;
     },
     enabled: drawerOpen,
   });
@@ -82,8 +102,14 @@ export default function CategoriesRoute() {
   const allCategoriesQuery = useQuery({
     queryKey: ['admin-categories-all'],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { results?: AdminCategory[]; categories?: AdminCategory[] } }>('/categories?limit=100&sortBy=name:asc');
-      return (res.data.results || res.data.categories || []) as AdminCategory[];
+      const first = await apiFetch<{ data: { results?: AdminCategory[]; categories?: AdminCategory[]; total_pages?: number } }>('/categories?limit=100&sortBy=name:asc&page=1');
+      const all = [...(first.data.results || first.data.categories || [])];
+      const totalPages = Math.min(first.data.total_pages || 1, 50);
+      for (let p = 2; p <= totalPages; p++) {
+        const next = await apiFetch<{ data: { results?: AdminCategory[]; categories?: AdminCategory[] } }>(`/categories?limit=100&sortBy=name:asc&page=${p}`);
+        all.push(...(next.data.results || next.data.categories || []));
+      }
+      return all as AdminCategory[];
     },
   });
 
@@ -182,7 +208,8 @@ export default function CategoriesRoute() {
 
   const openCreate = () => {
     setEditing(null); setDrawerTab('edit'); setName(''); setSlug(''); setSlugManual(false); setParentId('');
-    setRuleDevice(''); setRuleBrand(''); setRulePrivacy('any'); setRuleOther(false); setDrawerOpen(true);
+    setRuleDevice(''); setRuleBrand(''); setRulePrivacy('any'); setRuleOther(false);
+    setTouched({}); setSubmitted(false); setFormError(''); setDrawerOpen(true);
   };
   const openCreateSub = (parent: AdminCategory) => {
     setEditing(null); setDrawerTab('edit'); setName(''); setSlug(''); setSlugManual(false); setParentId(parent.id);
@@ -190,21 +217,77 @@ export default function CategoriesRoute() {
     setRuleBrand('');
     setRulePrivacy(parent.rule?.privacy === true ? 'true' : parent.rule?.privacy === false ? 'false' : 'any');
     setRuleOther(false);
-    setDrawerOpen(true);
+    setTouched({}); setSubmitted(false); setFormError(''); setDrawerOpen(true);
   };
   const openEdit = (cat: AdminCategory, tab: 'view' | 'edit' = 'edit') => {
     setEditing(cat); setDrawerTab(tab); setName(cat.name); setSlug(cat.slug); setSlugManual(true); setParentId(cat.parent_id || '');
     setRuleDevice(cat.rule?.device_type || ''); setRuleBrand(cat.rule?.brand || '');
-    setRulePrivacy(cat.rule?.privacy === true ? 'true' : cat.rule?.privacy === false ? 'false' : 'any'); setRuleOther(Boolean(cat.rule?.other)); setDrawerOpen(true);
+    setRulePrivacy(cat.rule?.privacy === true ? 'true' : cat.rule?.privacy === false ? 'false' : 'any'); setRuleOther(Boolean(cat.rule?.other));
+    setTouched({}); setSubmitted(false); setFormError(''); setDrawerOpen(true);
   };
+
+  const descendantIds = useMemo(() => {
+    const set = new Set<string>();
+    if (!editing) return set;
+    const queue = [editing.id];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      for (const kid of childrenMap.get(curr) || []) {
+        if (!set.has(kid.id)) {
+          set.add(kid.id);
+          queue.push(kid.id);
+        }
+      }
+    }
+    return set;
+  }, [childrenMap, editing]);
+
+  const editingHasChildren = editing ? (childrenMap.get(editing.id) || []).length > 0 : false;
+  const slugLocked = Boolean(editing && (editing.product_count ?? 0) > 0);
+  const nameError = !name.trim()
+    ? 'Category name is required.'
+    : name.trim().length > 120
+      ? 'Category name must be 120 characters or less.'
+      : '';
+  const slugTrim = slug.trim().toLowerCase();
+  const slugError = slugLocked
+    ? ''
+    : slugTrim
+      ? slugTrim.length > 140
+        ? 'Slug must be 140 characters or less.'
+        : !SLUG_RE.test(slugTrim)
+          ? 'Use lowercase letters, numbers, and single hyphens (no leading/trailing hyphens).'
+          : ''
+      : !editing && !slugify(name, 140)
+        ? 'Enter a slug or use a name with English letters/numbers.'
+        : '';
+  const parentError = (() => {
+    if (!parentId) return '';
+    const parentCat = allCategories.find((c) => c.id === parentId);
+    if (!parentCat) {
+      return editing && parentId === (editing.parent_id || '') ? '' : 'Selected parent category is not available.';
+    }
+    if (editing && (parentId === editing.id || descendantIds.has(parentId))) {
+      return 'A category cannot be placed under itself or its own subcategory.';
+    }
+    const nextLevel = (parentCat.level ?? 0) + 1;
+    if (nextLevel > 2) return 'Maximum 3 hierarchy levels allowed (Root → Group → Subcategory).';
+    if (editingHasChildren && nextLevel > 1) {
+      return 'A category with subcategories must stay at Root or Level 1.';
+    }
+    return '';
+  })();
+  const show = (key: string) => submitted || !!touched[key];
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) { toast.error('Category name is required.'); return; }
+    setSubmitted(true);
+    setFormError('');
+    if (nameError || slugError || parentError) return;
     setSaving(true);
     try {
       const payload = {
-        name: name.trim(), ...(slug.trim() ? { slug: slug.trim() } : {}), parent_id: parentId || null,
+        name: name.trim(), ...(!slugLocked && slugTrim ? { slug: slugTrim } : {}), parent_id: parentId || null,
         rule: { device_type: ruleDevice || null, brand: ruleOther ? null : ruleBrand.trim() || null, privacy: rulePrivacy === 'true' ? true : rulePrivacy === 'false' ? false : null, other: ruleOther },
       };
       if (editing) {
@@ -215,7 +298,7 @@ export default function CategoriesRoute() {
         toast.success('Category created.');
       }
       setDrawerOpen(false); await invalidate();
-    } catch (err: any) { toast.error(err?.message || 'Failed to save category.'); } finally { setSaving(false); }
+    } catch (err: any) { setFormError(err?.message || 'Failed to save category.'); } finally { setSaving(false); }
   };
 
   const handleRecompute = async () => {
@@ -245,18 +328,19 @@ export default function CategoriesRoute() {
 
   const treeParentOptions = useMemo(() => {
     const out: Array<{ cat: AdminCategory; depth: number }> = [];
+    const maxParentDepth = editingHasChildren ? 0 : 1; // Max category level is 2 (Root 0 -> Group 1 -> Leaf 2)
     const walk = (pid: string, depth: number) => {
-      if (depth > 1) return; // Max hierarchy depth is 2 (Root 0 -> Group 1 -> Leaf 2)
+      if (depth > maxParentDepth) return;
       const list = childrenMap.get(pid) || [];
       for (const c of list) {
-        if (c.id === editing?.id) continue;
+        if (c.id === editing?.id || descendantIds.has(c.id)) continue;
         out.push({ cat: c, depth });
         walk(c.id, depth + 1);
       }
     };
     walk('__root__', 0);
     return out;
-  }, [childrenMap, editing]);
+  }, [childrenMap, editing, descendantIds, editingHasChildren]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4">
@@ -425,15 +509,53 @@ export default function CategoriesRoute() {
             ]}
           />
         ) : (
-        <form onSubmit={handleSave} className="space-y-5">
+        <form noValidate onSubmit={handleSave} className="space-y-5">
+          {formError && <Alert tone="error" message={formError} />}
           <DrawerSection title="Basic">
-            <FormField label="Name *"><input value={name} onChange={(e) => { const v = e.target.value; setName(v); if (!slugManual) setSlug(slugify(v)); }} className={inputClass} placeholder="Laptop Screen Protectors" required /></FormField>
-            <FormField label="Slug" hint="Auto-generated from name; editable if needed."><input value={slug} onChange={(e) => { const v = e.target.value; setSlug(v); setSlugManual(v.trim().length > 0); }} className={`${inputClass} font-mono text-xs`} placeholder="laptop-screen-protectors" /></FormField>
-            <FormField label="Parent Category" hint="Select where this category sits in the hierarchy.">
-              <div className="max-h-52 overflow-y-auto rounded-xl border border-border bg-slate-50/70 p-2 space-y-1">
+            <FormField label="Name" required error={show('name') ? nameError : undefined}>
+              <input
+                value={name}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setName(v);
+                  if (!slugManual) setSlug(slugify(v, 140));
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                aria-invalid={(show('name') && !!nameError) || undefined}
+                className={controlClass(show('name') && !!nameError)}
+                placeholder="Laptop Screen Protectors"
+              />
+            </FormField>
+            <FormField
+              label="Slug"
+              hint={slugLocked ? 'Slug cannot be changed once products belong to this category.' : 'Auto-generated from name; editable if needed.'}
+              error={show('slug') ? slugError : undefined}
+            >
+              <input
+                value={slug}
+                disabled={slugLocked}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSlug(v);
+                  setSlugManual(v.trim().length > 0);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+                aria-invalid={(show('slug') && !!slugError) || undefined}
+                className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+                placeholder="laptop-screen-protectors"
+              />
+            </FormField>
+            <FormField label="Parent Category" hint="Select where this category sits in the hierarchy." error={show('parent') ? parentError : undefined}>
+              <div className={clsx('max-h-52 overflow-y-auto rounded-xl border bg-slate-50/70 p-2 space-y-1', show('parent') && parentError ? 'border-destructive' : 'border-border')}>
                 <button
                   type="button"
-                  onClick={() => setParentId('')}
+                  onClick={() => {
+                    setParentId('');
+                    setTouched((t) => ({ ...t, parent: true }));
+                    if (formError) setFormError('');
+                  }}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     parentId === ''
                       ? 'bg-[#0B172A] text-white shadow-sm'
@@ -455,7 +577,11 @@ export default function CategoriesRoute() {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => setParentId(c.id)}
+                      onClick={() => {
+                        setParentId(c.id);
+                        setTouched((t) => ({ ...t, parent: true }));
+                        if (formError) setFormError('');
+                      }}
                       style={{ paddingLeft: `${12 + depth * 18}px` }}
                       className={`flex w-full items-center justify-between rounded-lg pr-3 py-1.5 text-left text-xs transition-colors ${
                         selected
@@ -485,7 +611,7 @@ export default function CategoriesRoute() {
           </DrawerSection>
           <DrawerSection title="Auto-assignment Rule" description="Products matching this rule are auto-assigned (plus manual overrides on products).">
             <FormField label="Device Type">
-              <select value={ruleDevice} onChange={(e) => setRuleDevice(e.target.value)} className={inputClass}>
+              <select value={ruleDevice} onChange={(e) => setRuleDevice(e.target.value)} className={controlClass()}>
                 <option value="">Any</option>
                 <option value="laptop">Laptop</option>
                 <option value="tablet">Tablet</option>
@@ -497,7 +623,7 @@ export default function CategoriesRoute() {
                 aria-label="Brand rule"
                 value={ruleBrand}
                 onChange={(e) => setRuleBrand(e.target.value)}
-                className={inputClass}
+                className={controlClass()}
                 disabled={ruleOther}
               >
                 <option value="">Any Brand</option>
@@ -513,7 +639,7 @@ export default function CategoriesRoute() {
             </FormField>
             <label className="flex items-center gap-2 text-xs text-foreground"><input type="checkbox" checked={ruleOther} onChange={(e) => setRuleOther(e.target.checked)} className="rounded border-border text-primary" /> “Other brands” bucket (matches brands outside named brand categories)</label>
             <FormField label="Privacy">
-              <select value={rulePrivacy} onChange={(e) => setRulePrivacy(e.target.value)} className={inputClass}>
+              <select value={rulePrivacy} onChange={(e) => setRulePrivacy(e.target.value)} className={controlClass()}>
                 <option value="any">Any</option>
                 <option value="true">Privacy only</option>
                 <option value="false">Non-privacy only</option>
@@ -521,7 +647,7 @@ export default function CategoriesRoute() {
             </FormField>
           </DrawerSection>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Category'}</Button>
           </div>
         </form>

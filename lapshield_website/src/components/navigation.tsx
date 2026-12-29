@@ -73,6 +73,21 @@ export default function Navigation() {
   const { cartCount, openCart } = useCart();
   const BRAND = useBrand();
 
+  // Use admin-configured social URLs from site settings when available, matched to icons by name.
+  const socialLinks = (() => {
+    const configured = (BRAND.socialLinks || []).filter((s) => s?.name && s?.href);
+    if (configured.length === 0) return SOCIAL_LINKS;
+    const matched = SOCIAL_LINKS.map((item) => {
+      const found = configured.find((c) => {
+        const cn = c.name.toLowerCase();
+        const iname = item.name.toLowerCase();
+        return cn === iname || (item.name === "X" && cn === "twitter");
+      });
+      return found ? { ...item, href: found.href } : null;
+    }).filter((s): s is (typeof SOCIAL_LINKS)[number] => Boolean(s));
+    return matched.length > 0 ? matched : SOCIAL_LINKS;
+  })();
+
   useEffect(() => {
     setLogoError(false);
   }, [BRAND.logoUrl]);
@@ -151,91 +166,91 @@ export default function Navigation() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.4 }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-white/95 backdrop-blur-xl border-b border-border shadow-stripe-xl"
-          : "bg-white/95 backdrop-blur-md border-b border-border/80 shadow-stripe"
+        scrolled ? "shadow-stripe-xl" : "shadow-stripe"
       }`}
     >
-      {/* Row 1: Sticky Top Bar */}
-      <div className="container-wide py-2.5 flex items-center justify-between gap-3 sm:gap-5">
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            onClick={() => setOpen(!open)}
-            className="sm:hidden text-foreground p-1.5 -ml-1.5"
-            aria-label="Toggle menu"
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
+      {/* Row 1: Deep Navy Top Bar (Logo + Wide Search + Social + Cart) */}
+      <div className="bg-[#0B172A] text-white">
+        <div className="container-wide py-2.5 flex items-center justify-between gap-3 sm:gap-5">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              onClick={() => setOpen(!open)}
+              className="sm:hidden text-white/90 hover:text-white p-1.5 -ml-1.5"
+              aria-label="Toggle menu"
+            >
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
 
-          <Link href="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
-            {!logoError && BRAND.logoUrl ? (
-              <img
-                src={BRAND.logoUrl}
-                alt={BRAND.name || "Lapshield"}
-                className="h-8 w-auto max-w-[155px] block object-contain brightness-0"
-                onError={() => setLogoError(true)}
-              />
-            ) : (
-              <span className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-foreground">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
-                  <ShieldCheck size={17} />
+            <Link href="/" className="flex items-center shrink-0" aria-label="Lapshield Home">
+              {!logoError && BRAND.logoUrl ? (
+                <img
+                  src={BRAND.logoUrl}
+                  alt={BRAND.name || "Lapshield"}
+                  className="h-8 w-auto max-w-[155px] block object-contain brightness-0 invert"
+                  onError={() => setLogoError(true)}
+                />
+              ) : (
+                <span className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
+                    <ShieldCheck size={17} />
+                  </span>
+                  {BRAND.name || "Lapshield"}
                 </span>
-                {BRAND.name || "Lapshield"}
-              </span>
-            )}
-          </Link>
-        </div>
-
-        {/* Tablet & Desktop wide top search bar */}
-        <div className="hidden sm:block flex-1 min-w-0 lg:min-w-[480px] max-w-[720px]">
-          <SearchBar />
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="hidden xl:flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-1">
-            {SOCIAL_LINKS.map((s) => (
-              <a
-                key={s.name}
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={s.name}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-white hover:text-primary transition-colors"
-              >
-                {s.icon}
-              </a>
-            ))}
+              )}
+            </Link>
           </div>
 
-          <button
-            onClick={openCart}
-            className="relative inline-flex items-center gap-2 rounded-full border border-border px-3 sm:px-3.5 py-2 text-sm font-medium text-foreground hover:border-primary/40 hover:text-primary transition-colors"
-            aria-label="Shopping bag"
-          >
-            <ShoppingBag size={16} />
-            <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">
-              {cartCount}
-            </span>
-          </button>
+          {/* Tablet & Desktop wide top search bar */}
+          <div className="hidden sm:block flex-1 min-w-0 lg:min-w-[480px] max-w-[720px] text-foreground">
+            <SearchBar />
+          </div>
 
-          <button
-            onClick={() => setOpen(!open)}
-            className="hidden sm:inline-flex lg:hidden text-foreground p-1.5"
-            aria-label="Toggle menu"
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden xl:flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2 py-1">
+              {socialLinks.map((s) => (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.name}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-300 hover:bg-white hover:text-[#0B172A] transition-colors"
+                >
+                  {s.icon}
+                </a>
+              ))}
+            </div>
+
+            <button
+              onClick={openCart}
+              className="relative inline-flex items-center gap-2 rounded-full bg-primary px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-primary/90 transition-colors"
+              aria-label="Shopping bag"
+            >
+              <ShoppingBag size={16} />
+              <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-primary">
+                {cartCount}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setOpen(!open)}
+              className="hidden sm:inline-flex lg:hidden text-white/90 hover:text-white p-1.5"
+              aria-label="Toggle menu"
+            >
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Mobile sticky search bar (Row 2 on phones < 640px) */}
-      <div className="sm:hidden border-t border-border/60 px-4 py-2 bg-white/95">
+      <div className="sm:hidden border-b border-border/70 px-4 py-2 bg-white/95 backdrop-blur-md">
         <SearchBar mobileMode />
       </div>
 
-      {/* Desktop Row 2: Centered Navigation + Categories Mega-Menu */}
-      <div className="hidden lg:block border-t border-border/60">
-        <nav className="container-wide flex items-center justify-center gap-8 py-2.5 relative">
+      {/* Desktop Row 2: Clean White Navigation + Categories Mega-Menu */}
+      <div className="hidden lg:block bg-white/95 backdrop-blur-md border-b border-border/80">
+        <nav className="container-wide flex items-center justify-center gap-2 py-2 relative">
           {navLinks.map((link) => {
             if (link.label === "Products" && categories.length > 0) {
               return (
@@ -253,10 +268,10 @@ export default function Navigation() {
                 >
                   <Link
                     href={link.href}
-                    className={`inline-flex items-center gap-1 text-sm transition-colors duration-200 relative ${
+                    className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 relative ${
                       isActive(link.href)
-                        ? "text-primary font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-foreground/75 hover:bg-slate-100 hover:text-foreground"
                     }`}
                   >
                     {link.label}
@@ -330,18 +345,13 @@ export default function Navigation() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm transition-colors duration-200 relative group ${
+                className={`rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 relative ${
                   isActive(link.href)
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-foreground/75 hover:bg-slate-100 hover:text-foreground"
                 }`}
               >
                 {link.label}
-                <span
-                  className={`absolute -bottom-0.5 left-0 h-px bg-primary transition-all duration-300 ${
-                    isActive(link.href) ? "w-full" : "w-0 group-hover:w-full"
-                  }`}
-                />
               </Link>
             );
           })}

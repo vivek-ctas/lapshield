@@ -400,7 +400,7 @@ export default function SearchBar({
       <form onSubmit={handleSubmit} className="relative w-full">
         <Search
           size={16}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
         />
         <input
           ref={inputRef}
@@ -418,7 +418,7 @@ export default function SearchBar({
           }}
           onKeyDown={handleKeyDown}
           placeholder={SEARCH_PLACEHOLDER}
-          className="h-11 w-full rounded-full border border-border bg-muted/40 pl-10 pr-10 text-base sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 focus:bg-white focus:ring-2 focus:ring-primary/15 transition-all"
+          className="h-11 w-full rounded-full border border-slate-300 bg-white pl-10 pr-10 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 shadow-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/30 transition-all"
         />
         {query && (
           <button

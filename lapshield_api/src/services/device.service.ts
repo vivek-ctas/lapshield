@@ -100,7 +100,13 @@ export async function updateDevice(deviceId: string, body: Record<string, any>) 
   if (body.brand !== undefined) device.brand = String(body.brand).trim();
   if (body.device_name !== undefined) device.device_name = String(body.device_name).trim();
   if (body.series !== undefined) device.series = String(body.series).trim();
-  if (body.model_number !== undefined) device.model_number = normalizeModelNumber(body.model_number);
+  if (body.model_number !== undefined) {
+    const model_number = normalizeModelNumber(body.model_number);
+    if (!model_number) throw new ApiError(httpStatus.BAD_REQUEST, 'Model number is required');
+    const existing = await Device.findOne({ model_number, _id: { $ne: device._id } }).lean();
+    if (existing) throw new ApiError(httpStatus.CONFLICT, `Device ${model_number} already exists`);
+    device.model_number = model_number;
+  }
   if (Array.isArray(body.model_years)) device.model_years = body.model_years.map(Number);
   if (body.screen_size !== undefined) device.screen_size = Number(body.screen_size);
   if (body.aspect_ratio !== undefined) device.aspect_ratio = String(body.aspect_ratio).trim();

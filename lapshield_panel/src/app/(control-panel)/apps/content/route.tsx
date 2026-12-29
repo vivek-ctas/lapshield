@@ -170,14 +170,18 @@ export default function ContentRoute() {
     const val = draft[f.key];
     if (!f.required) return '';
     if (f.type === 'number') {
-      if (val === '' || val === null || val === undefined || Number.isNaN(Number(val))) return `${f.label} is required.`;
-      if (f.key === 'rating' && (Number(val) < 1 || Number(val) > 5)) return 'Rating must be between 1 and 5.';
+      if (val === '' || val === null || val === undefined || !Number.isFinite(Number(val))) return `${f.label} is required.`;
+      if (f.key === 'rating' && (!Number.isInteger(Number(val)) || Number(val) < 1 || Number(val) > 5)) {
+        return 'Rating must be a whole number between 1 and 5.';
+      }
       return '';
     }
     const s = String(val ?? '').trim();
     if (!s) return `${f.label} is required.`;
     if (f.type === 'image') {
-      if (!(s.startsWith('/') || /^https?:\/\//i.test(s))) return 'Enter a valid image URL or /uploads/... path.';
+      if (/\s/.test(s) || !(s.startsWith('/') || /^https?:\/\/.+/i.test(s))) {
+        return 'Enter a valid image URL or /uploads/... path.';
+      }
     }
     return '';
   };
@@ -208,8 +212,8 @@ export default function ContentRoute() {
         editIndex === null ? `Added item to ${cfg.label}.` : `Updated item in ${cfg.label}.`,
       );
       setDrawerOpen(false);
-    } catch {
-      // error toast shown by persistItems
+    } catch (e: any) {
+      setFormError(e?.message || 'Failed to save section.');
     }
   };
 
@@ -239,6 +243,8 @@ export default function ContentRoute() {
     try {
       const url = await uploadImage(file);
       setDraft((prev) => ({ ...prev, [key]: url }));
+      setTouched((p) => ({ ...p, [key]: true }));
+      setFormError('');
       toast.success('Image uploaded.');
     } catch (e: any) {
       toast.error(e?.message || 'Upload failed');

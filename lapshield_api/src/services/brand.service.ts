@@ -86,7 +86,14 @@ export async function updateBrand(brandId: string, body: Record<string, any>) {
   const brand = await Brand.findById(brandId);
   if (!brand) throw new ApiError(httpStatus.NOT_FOUND, 'Brand not found');
 
-  if (body.name !== undefined) brand.name = String(body.name).trim();
+  if (body.name !== undefined) {
+    const nextName = String(body.name).trim();
+    if (nextName !== brand.name) {
+      const existing = await Brand.findOne({ name: nextName, _id: { $ne: brand._id } }).lean();
+      if (existing) throw new ApiError(httpStatus.CONFLICT, 'Brand already exists');
+    }
+    brand.name = nextName;
+  }
   if (body.aliases !== undefined && Array.isArray(body.aliases)) {
     brand.aliases = body.aliases.map((a: string) => String(a).trim().toLowerCase()).filter(Boolean);
   }

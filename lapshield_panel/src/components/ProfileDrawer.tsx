@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { UserCheck } from 'lucide-react';
+import { clsx } from 'clsx';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { apiFetch } from '@/utils/apiFetch';
 import {
+  Alert,
   Button,
   DetailGrid,
   Drawer,
@@ -12,6 +14,14 @@ import {
   StatusBadge,
   inputClass,
 } from '@/components/ui';
+
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
 
 export function ProfileDrawer({
   open,
@@ -24,25 +34,34 @@ export function ProfileDrawer({
   const toast = useToast();
   const [name, setName] = useState('');
   const [contactNumber, setContactNumber] = useState('');
-  const [nameTouched, setNameTouched] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const showNameError = (submitted || nameTouched) && !name.trim();
+  const nameError = !name.trim()
+    ? 'Name is required.'
+    : name.trim().length > 100
+      ? 'Name must be 100 characters or less.'
+      : '';
+  const contactError = contactNumber.trim().length > 20 ? 'Contact number must be 20 characters or less.' : '';
+  const show = (key: string) => submitted || !!touched[key];
 
   useEffect(() => {
     if (open && user) {
       setName(user.name || '');
       setContactNumber(user.contact_number || '');
-      setNameTouched(false);
+      setTouched({});
       setSubmitted(false);
+      setFormError('');
     }
   }, [open, user]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!name.trim()) return;
+    setFormError('');
+    if (nameError || contactError) return;
     setSaving(true);
     try {
       await apiFetch('/auth/me', {
@@ -52,7 +71,7 @@ export function ProfileDrawer({
       await refreshMe();
       toast.success('Profile updated successfully.');
     } catch (error: unknown) {
-      toast.error(error instanceof Error && error.message ? error.message : 'Failed to update profile.');
+      setFormError(error instanceof Error && error.message ? error.message : 'Failed to update profile.');
     } finally {
       setSaving(false);
     }
@@ -122,25 +141,34 @@ export function ProfileDrawer({
         {/* Edit Form */}
         <DrawerSection title="Edit Profile">
           <form id="profile-drawer-form" noValidate onSubmit={handleSave} className="space-y-4">
-            <FormField
-              label="Full Name"
-              required
-              error={showNameError ? 'Name is required.' : undefined}
-            >
+            {formError && <Alert tone="error" message={formError} />}
+            <FormField label="Full Name" required error={show('name') ? nameError : undefined}>
               <input
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={() => setNameTouched(true)}
-                aria-invalid={showNameError || undefined}
-                className={inputClass}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                aria-invalid={(show('name') && !!nameError) || undefined}
+                className={controlClass(show('name') && !!nameError)}
                 placeholder="Your name"
               />
             </FormField>
-            <FormField label="Contact Number" hint="Optional phone number for internal reference">
+            <FormField
+              label="Contact Number"
+              hint="Optional phone number for internal reference"
+              error={show('contactNumber') ? contactError : undefined}
+            >
               <input
                 value={contactNumber}
-                onChange={(e) => setContactNumber(e.target.value)}
-                className={inputClass}
+                onChange={(e) => {
+                  setContactNumber(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, contactNumber: true }))}
+                aria-invalid={(show('contactNumber') && !!contactError) || undefined}
+                className={controlClass(show('contactNumber') && !!contactError)}
                 placeholder="+91 9519521212"
               />
             </FormField>

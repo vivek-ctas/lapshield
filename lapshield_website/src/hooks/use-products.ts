@@ -6,13 +6,23 @@ import type { Product } from '@/types';
 
 export function useProductsList(initialProducts?: Product[]) {
   const [products, setProducts] = useState<Product[]>(initialProducts ?? []);
-  const [loading, setLoading] = useState(initialProducts === undefined);
+  const [loading, setLoading] = useState(!initialProducts || initialProducts.length === 0);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const skipInitial = useRef(initialProducts !== undefined);
+
+  // Sync fresh non-empty SSR props when server navigation provides them.
+  useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      setProducts(initialProducts);
+      setError(null);
+      setLoading(false);
+    }
+  }, [initialProducts]);
 
   useEffect(() => {
-    if (skipInitial.current && reloadKey === 0) return;
+    // Only skip mount fetch when SSR already gave non-empty products; otherwise
+    // (SSR error, undefined, or empty list) load on client so data/error/Retry stays correct.
+    if (reloadKey === 0 && initialProducts && initialProducts.length > 0) return;
     let active = true;
     setLoading(true);
     setError(null);

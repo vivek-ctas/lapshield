@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { clsx } from 'clsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
@@ -67,6 +68,20 @@ export default function LeadsRoute() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<AdminLead | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [noteTouched, setNoteTouched] = useState(false);
+  const [noteSubmitted, setNoteSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const controlClass = (invalid = false) =>
+    clsx(
+      inputClass,
+      invalid
+        ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+        : 'border-input focus:border-primary focus:ring-primary/20',
+    );
+
+  const noteError = editNote.trim().length > 1000 ? 'Admin note must be 1,000 characters or less.' : '';
+  const showNoteError = (noteSubmitted || noteTouched) && !!noteError;
 
   const debouncedQ = useDebouncedValue(search, 300);
 
@@ -100,22 +115,27 @@ export default function LeadsRoute() {
     setSelected(lead);
     setEditStatus(lead.status);
     setEditNote(lead.admin_note || '');
+    setNoteTouched(false);
+    setNoteSubmitted(false);
+    setFormError('');
   };
 
   const handleSaveLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected) return;
+    setNoteSubmitted(true);
+    setFormError('');
+    if (!selected || noteError) return;
     setSaving(true);
     try {
       await apiFetch(`/leads/${selected.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: editStatus, admin_note: editNote }),
+        body: JSON.stringify({ status: editStatus, admin_note: editNote.trim() }),
       });
       setSelected(null);
       invalidate();
       toast.success('Enquiry updated.');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to update enquiry.');
+      setFormError(err?.message || 'Failed to update enquiry.');
     } finally {
       setSaving(false);
     }
@@ -363,7 +383,8 @@ export default function LeadsRoute() {
         }
       >
         {selected && (
-          <form id="lead-form" onSubmit={handleSaveLead} className="space-y-4">
+          <form id="lead-form" noValidate onSubmit={handleSaveLead} className="space-y-4">
+            {formError && <Alert tone="error" message={formError} />}
             <DrawerSection title="Customer Details">
               <DetailGrid
                 items={[
@@ -414,21 +435,33 @@ export default function LeadsRoute() {
                 <FormField label="Status">
                   <select
                     value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value as LeadStatus)}
-                    className={inputClass}
+                    onChange={(e) => {
+                      setEditStatus(e.target.value as LeadStatus);
+                      if (formError) setFormError('');
+                    }}
+                    className={controlClass()}
                   >
                     <option value="new">New</option>
                     <option value="contacted">Contacted</option>
                     <option value="closed">Closed</option>
                   </select>
                 </FormField>
-                <FormField label="Admin Note">
+                <FormField
+                  label="Admin Note"
+                  hint="Maximum 1,000 characters"
+                  error={showNoteError ? noteError : undefined}
+                >
                   <textarea
                     rows={3}
                     value={editNote}
-                    onChange={(e) => setEditNote(e.target.value)}
+                    onChange={(e) => {
+                      setEditNote(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    onBlur={() => setNoteTouched(true)}
+                    aria-invalid={showNoteError || undefined}
                     placeholder="Internal follow-up notes..."
-                    className={inputClass}
+                    className={controlClass(showNoteError)}
                   />
                 </FormField>
               </div>

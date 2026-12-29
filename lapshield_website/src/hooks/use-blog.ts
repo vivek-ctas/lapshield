@@ -6,13 +6,23 @@ import type { BlogPost } from '@/types';
 
 export function useBlogList(initialPosts?: BlogPost[]) {
   const [posts, setPosts] = useState<BlogPost[]>(initialPosts ?? []);
-  const [loading, setLoading] = useState(initialPosts === undefined);
+  const [loading, setLoading] = useState(!initialPosts || initialPosts.length === 0);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const skipInitial = useRef(initialPosts !== undefined);
+
+  // Sync fresh non-empty SSR props when server navigation provides them.
+  useEffect(() => {
+    if (initialPosts && initialPosts.length > 0) {
+      setPosts(initialPosts);
+      setError(null);
+      setLoading(false);
+    }
+  }, [initialPosts]);
 
   useEffect(() => {
-    if (skipInitial.current && reloadKey === 0) return;
+    // Skip mount fetch only when SSR returned non-empty posts; empty/error SSR falls
+    // back to client fetch (and Retry) instead of a false empty state.
+    if (reloadKey === 0 && initialPosts && initialPosts.length > 0) return;
     let active = true;
     setLoading(true);
     setError(null);

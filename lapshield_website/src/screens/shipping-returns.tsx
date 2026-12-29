@@ -14,11 +14,16 @@ export default function ShippingReturnsScreen() {
   const buildWhatsAppUrl = useWhatsAppUrl();
 
   return (
-    <main className="pt-[calc(var(--header-h)+1.5rem)] pb-20">
-      <div className="container-wide max-w-3xl space-y-10">
-        <div>
-          <h1 className="font-display text-4xl font-bold text-foreground mb-4">Shipping &amp; Returns</h1>
-          <p className="text-muted-foreground leading-7">
+    <main className="pt-[calc(var(--header-h)+1rem)] pb-16">
+      <div className="container-wide max-w-3xl space-y-6">
+        <div className="rounded-3xl bg-[#0B172A] px-6 py-6 lg:px-8 lg:py-7 text-white shadow-stripe-lg">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-300 mb-1.5">
+            Delivery &amp; Support
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mb-2">
+            Shipping &amp; <span className="text-blue-400">Returns</span>
+          </h1>
+          <p className="text-sm text-slate-300 leading-6">
             Everything you need to know about delivery, shipping charges, and our support policy for
             Lapshield screen protectors.
           </p>

@@ -93,11 +93,33 @@ export function BlogDrawer({
   const coverTrim = coverImage.trim();
   const contentTrim = content.trim();
 
-  const titleError = !titleTrim ? 'Title is required.' : titleTrim.length < 2 ? 'Title must be at least 2 characters.' : '';
-  const slugError = slugTrim && !SLUG_RE.test(slugTrim) ? 'Slug can contain lowercase letters, numbers, and hyphens only.' : '';
-  const excerptError = !excerptTrim ? 'Excerpt is required.' : excerptTrim.length < 2 ? 'Excerpt must be at least 2 characters.' : '';
+  const titleError = !titleTrim
+    ? 'Title is required.'
+    : titleTrim.length < 2
+      ? 'Title must be at least 2 characters.'
+      : titleTrim.length > 200
+        ? 'Title must be 200 characters or less.'
+        : '';
+  const slugError = slugTrim
+    ? slugTrim.length > 200
+      ? 'Slug must be 200 characters or less.'
+      : !SLUG_RE.test(slugTrim.toLowerCase()) || slugTrim !== slugTrim.toLowerCase()
+        ? 'Use lowercase letters, numbers, and single hyphens (no leading/trailing hyphens).'
+        : ''
+    : !post && !slugify(titleTrim)
+      ? 'Enter a slug or use a title with English letters/numbers.'
+      : '';
+  const excerptError = !excerptTrim
+    ? 'Excerpt is required.'
+    : excerptTrim.length < 2
+      ? 'Excerpt must be at least 2 characters.'
+      : excerptTrim.length > 500
+        ? 'Excerpt must be 500 characters or less.'
+        : '';
   const coverError = !coverTrim ? 'Cover image is required.' : !isValidImageUrl(coverTrim) ? 'Enter a valid image URL or /uploads/... path.' : '';
-  const contentError = !contentTrim ? 'Content is required.' : '';
+  const contentError = !contentTrim ? 'Content is required.' : content.length > 50000 ? 'Content must be 50,000 characters or less.' : '';
+  const authorError = author.trim().length > 120 ? 'Author must be 120 characters or less.' : '';
+  const readTimeError = readTime.trim().length > 40 ? 'Read time must be 40 characters or less.' : '';
 
   const show = (key: string) => submitted || !!touched[key];
 
@@ -109,6 +131,7 @@ export function BlogDrawer({
     try {
       const url = await uploadImage(file);
       setCoverImage(url);
+      setError('');
       setTouched((t) => ({ ...t, cover_image: true }));
     } catch (err: any) {
       setError(err?.message || 'Cover upload failed');
@@ -122,7 +145,7 @@ export function BlogDrawer({
     e.preventDefault();
     setSubmitted(true);
     setError('');
-    if (titleError || slugError || excerptError || coverError || contentError) return;
+    if (titleError || slugError || excerptError || coverError || contentError || authorError || readTimeError) return;
     setSaving(true);
     try {
       const payload: Partial<AdminBlogPost> = {
@@ -298,14 +321,26 @@ export function BlogDrawer({
         </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <FormField label="Author">
-            <input value={author} onChange={(e) => setAuthor(e.target.value)} className={inputClass} />
+          <FormField label="Author" error={show('author') ? authorError : undefined}>
+            <input
+              value={author}
+              onChange={(e) => { setAuthor(e.target.value); if (error) setError(''); }}
+              onBlur={() => setTouched((t) => ({ ...t, author: true }))}
+              aria-invalid={(show('author') && !!authorError) || undefined}
+              className={controlClass(show('author') && !!authorError)}
+            />
           </FormField>
-          <FormField label="Read Time">
-            <input value={readTime} onChange={(e) => setReadTime(e.target.value)} className={inputClass} />
+          <FormField label="Read Time" error={show('readTime') ? readTimeError : undefined}>
+            <input
+              value={readTime}
+              onChange={(e) => { setReadTime(e.target.value); if (error) setError(''); }}
+              onBlur={() => setTouched((t) => ({ ...t, readTime: true }))}
+              aria-invalid={(show('readTime') && !!readTimeError) || undefined}
+              className={controlClass(show('readTime') && !!readTimeError)}
+            />
           </FormField>
           <FormField label="Status">
-            <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={inputClass}>
+            <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={controlClass()}>
               <option value={1}>Published</option>
               <option value={0}>Draft</option>
             </select>

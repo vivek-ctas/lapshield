@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { clsx } from 'clsx';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Filter, Laptop, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
@@ -45,6 +46,18 @@ interface DevicesPage {
   total_results: number;
 }
 
+const ASPECT_RATIOS = ['16:9', '16:10', '3:2', '4:3', '21:9'];
+
+const normalizeModelNumber = (raw: string) => raw.trim().toUpperCase().replace(/[\s\-_]+/g, '');
+
+const controlClass = (invalid = false) =>
+  clsx(
+    inputClass,
+    invalid
+      ? 'border-destructive focus:border-destructive focus:ring-destructive/20'
+      : 'border-input focus:border-primary focus:ring-primary/20',
+  );
+
 export default function DevicesRoute() {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -70,6 +83,9 @@ export default function DevicesRoute() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<AdminDevice | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
@@ -106,8 +122,14 @@ export default function DevicesRoute() {
   const brandsQuery = useQuery({
     queryKey: ['admin-brands'],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>('/brands?limit=100&sortBy=name:asc');
-      return res.data.brands;
+      const first = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }>; total_pages?: number } }>('/brands?limit=100&sortBy=name:asc&page=1');
+      const all = [...(first.data.brands || [])];
+      const totalPages = Math.min(first.data.total_pages || 1, 50);
+      for (let p = 2; p <= totalPages; p++) {
+        const next = await apiFetch<{ data: { brands: Array<{ id: string; name: string; status: number }> } }>(`/brands?limit=100&sortBy=name:asc&page=${p}`);
+        all.push(...(next.data.brands || []));
+      }
+      return all;
     },
     enabled: drawerOpen,
   });
@@ -129,6 +151,12 @@ export default function DevicesRoute() {
     if (alreadyClear) void devicesQuery.refetch();
   };
 
+  const resetFormState = () => {
+    setTouched({});
+    setSubmitted(false);
+    setFormError('');
+  };
+
   const openCreate = () => {
     setEditing(null);
     setDrawerTab('edit');
@@ -141,6 +169,7 @@ export default function DevicesRoute() {
     setAspectRatio('16:10');
     setDeviceType('laptop');
     setSelectedProductIds([]);
+    resetFormState();
     setDrawerOpen(true);
   };
 
@@ -156,22 +185,77 @@ export default function DevicesRoute() {
     setAspectRatio(d.aspect_ratio || '');
     setDeviceType(d.device_type || 'laptop');
     setSelectedProductIds(d.compatible_product_ids || []);
+    resetFormState();
     setDrawerOpen(true);
   };
 
   const toggleProduct = (pid: string) => {
+    if (formError) setFormError('');
     setSelectedProductIds((prev) => (prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid]));
   };
 
+  const brandError = !brand.trim()
+    ? 'Brand is required.'
+    : brand.trim().length > 80
+      ? 'Brand must be 80 characters or less.'
+      : '';
+  const deviceNameError = !deviceName.trim()
+    ? 'Device name is required.'
+    : deviceName.trim().length > 120
+      ? 'Device name must be 120 characters or less.'
+      : '';
+  const seriesError = series.trim().length > 80 ? 'Series must be 80 characters or less.' : '';
+  const modelNumberError = !modelNumber.trim()
+    ? 'Model number is required.'
+    : modelNumber.trim().length > 40
+      ? 'Model number must be 40 characters or less.'
+      : !normalizeModelNumber(modelNumber)
+        ? 'Model number must include letters or numbers.'
+        : devices.some(
+            (d) =>
+              d.id !== editing?.id &&
+              normalizeModelNumber(d.model_number) === normalizeModelNumber(modelNumber),
+          )
+          ? `Model ${normalizeModelNumber(modelNumber)} already exists in this list.`
+          : '';
+  const yearTokens = modelYearsText.split(',').map((s) => s.trim()).filter(Boolean);
+  const modelYearsError = yearTokens.some((t) => !/^\d{4}$/.test(t) || Number(t) < 1990 || Number(t) > 2100)
+    ? 'Enter valid 4-digit years between 1990 and 2100, separated by commas.'
+    : new Set(yearTokens).size > 20
+      ? 'Add at most 20 unique model years.'
+      : '';
+  const screenSizeNum = Number(screenSize);
+  const screenSizeError =
+    !screenSize.trim() || !Number.isFinite(screenSizeNum) || screenSizeNum < 1 || screenSizeNum > 40
+      ? 'Screen size must be a number between 1 and 40 inches.'
+      : '';
+  const aspectRatioError =
+    aspectRatio && !ASPECT_RATIOS.includes(aspectRatio) ? 'Select a valid aspect ratio.' : '';
+  const productsError =
+    selectedProductIds.length > 100
+      ? `Select at most 100 products (currently ${selectedProductIds.length}).`
+      : '';
+  const show = (key: string) => submitted || !!touched[key];
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!brand.trim() || !deviceName.trim() || !modelNumber.trim() || !screenSize) {
-      toast.error('Brand, device name, model number, and screen size are required.');
+    setSubmitted(true);
+    setFormError('');
+    if (
+      brandError ||
+      deviceNameError ||
+      seriesError ||
+      modelNumberError ||
+      modelYearsError ||
+      screenSizeError ||
+      aspectRatioError ||
+      productsError
+    ) {
       return;
     }
     setSaving(true);
     try {
-      const model_years = modelYearsText.split(',').map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 1990);
+      const model_years = Array.from(new Set(yearTokens.map((t) => Number(t)))).sort((a, b) => a - b);
       const payload = {
         brand: brand.trim(),
         device_name: deviceName.trim(),
@@ -179,7 +263,7 @@ export default function DevicesRoute() {
         model_number: modelNumber.trim(),
         model_years,
         screen_size: Number(screenSize),
-        aspect_ratio: aspectRatio.trim(),
+        aspect_ratio: aspectRatio,
         device_type: deviceType,
         compatible_product_ids: selectedProductIds,
       };
@@ -193,7 +277,7 @@ export default function DevicesRoute() {
       setDrawerOpen(false);
       invalidate();
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to save device.');
+      setFormError(err?.message || 'Failed to save device.');
     } finally {
       setSaving(false);
     }
@@ -389,15 +473,20 @@ export default function DevicesRoute() {
             </DrawerSection>
           </div>
         ) : (
-        <form onSubmit={handleSave} className="space-y-5">
+        <form noValidate onSubmit={handleSave} className="space-y-5">
+          {formError && <Alert tone="error" message={formError} />}
           <DrawerSection title="Identity">
-            <FormField label="Brand *">
+            <FormField label="Brand" required error={show('brand') ? brandError : undefined}>
               <select
                 aria-label="Device brand"
                 value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                className={inputClass}
-                required
+                onChange={(e) => {
+                  setBrand(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, brand: true }))}
+                aria-invalid={(show('brand') && !!brandError) || undefined}
+                className={controlClass(show('brand') && !!brandError)}
               >
                 <option value="">Select brand...</option>
                 {activeBrands.map((b) => (
@@ -410,18 +499,104 @@ export default function DevicesRoute() {
                 )}
               </select>
             </FormField>
-            <FormField label="Device Name *"><input value={deviceName} onChange={(e) => setDeviceName(e.target.value)} className={inputClass} placeholder="MacBook Air 15-inch M4" required /></FormField>
-            <FormField label="Series"><input value={series} onChange={(e) => setSeries(e.target.value)} className={inputClass} placeholder="MacBook Air" /></FormField>
-            <FormField label="Model Number *"><input value={modelNumber} onChange={(e) => setModelNumber(e.target.value)} className={`${inputClass} font-mono uppercase`} placeholder="A3241" required /></FormField>
-            <FormField label="Model Years" hint="Comma separated (e.g. 2024, 2025)"><input value={modelYearsText} onChange={(e) => setModelYearsText(e.target.value)} className={inputClass} placeholder="2024, 2025" /></FormField>
+            <FormField label="Device Name" required error={show('deviceName') ? deviceNameError : undefined}>
+              <input
+                value={deviceName}
+                onChange={(e) => {
+                  setDeviceName(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, deviceName: true }))}
+                aria-invalid={(show('deviceName') && !!deviceNameError) || undefined}
+                className={controlClass(show('deviceName') && !!deviceNameError)}
+                placeholder="MacBook Air 15-inch M4"
+              />
+            </FormField>
+            <FormField label="Series" error={show('series') ? seriesError : undefined}>
+              <input
+                value={series}
+                onChange={(e) => {
+                  setSeries(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, series: true }))}
+                aria-invalid={(show('series') && !!seriesError) || undefined}
+                className={controlClass(show('series') && !!seriesError)}
+                placeholder="MacBook Air"
+              />
+            </FormField>
+            <FormField label="Model Number" required error={show('modelNumber') ? modelNumberError : undefined}>
+              <input
+                value={modelNumber}
+                onChange={(e) => {
+                  setModelNumber(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, modelNumber: true }))}
+                aria-invalid={(show('modelNumber') && !!modelNumberError) || undefined}
+                className={clsx(controlClass(show('modelNumber') && !!modelNumberError), 'font-mono uppercase')}
+                placeholder="A3241"
+              />
+            </FormField>
+            <FormField
+              label="Model Years"
+              hint="Comma separated (1990–2100, max 20). Example: 2024, 2025"
+              error={show('modelYears') ? modelYearsError : undefined}
+            >
+              <input
+                value={modelYearsText}
+                onChange={(e) => {
+                  setModelYearsText(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, modelYears: true }))}
+                aria-invalid={(show('modelYears') && !!modelYearsError) || undefined}
+                className={controlClass(show('modelYears') && !!modelYearsError)}
+                placeholder="2024, 2025"
+              />
+            </FormField>
           </DrawerSection>
           <DrawerSection title="Display Specs">
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="Screen Size (in) *"><input type="number" step="0.1" min={1} value={screenSize} onChange={(e) => setScreenSize(e.target.value)} className={inputClass} required /></FormField>
-              <FormField label="Aspect Ratio"><input value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)} className={inputClass} placeholder="16:10" /></FormField>
+              <FormField label="Screen Size (in)" required error={show('screenSize') ? screenSizeError : undefined}>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={1}
+                  max={40}
+                  value={screenSize}
+                  onChange={(e) => {
+                    setScreenSize(e.target.value);
+                    if (formError) setFormError('');
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, screenSize: true }))}
+                  aria-invalid={(show('screenSize') && !!screenSizeError) || undefined}
+                  className={controlClass(show('screenSize') && !!screenSizeError)}
+                />
+              </FormField>
+              <FormField label="Aspect Ratio" error={show('aspectRatio') ? aspectRatioError : undefined}>
+                <select
+                  value={aspectRatio}
+                  onChange={(e) => {
+                    setAspectRatio(e.target.value);
+                    if (formError) setFormError('');
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, aspectRatio: true }))}
+                  aria-invalid={(show('aspectRatio') && !!aspectRatioError) || undefined}
+                  className={controlClass(show('aspectRatio') && !!aspectRatioError)}
+                >
+                  <option value="">Not specified</option>
+                  {ASPECT_RATIOS.map((ratio) => (
+                    <option key={ratio} value={ratio}>{ratio}</option>
+                  ))}
+                  {aspectRatio && !ASPECT_RATIOS.includes(aspectRatio) && (
+                    <option value={aspectRatio}>{aspectRatio}</option>
+                  )}
+                </select>
+              </FormField>
             </div>
             <FormField label="Device Type">
-              <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as any)} className={inputClass}>
+              <select value={deviceType} onChange={(e) => setDeviceType(e.target.value as any)} className={controlClass()}>
                 <option value="laptop">Laptop</option>
                 <option value="tablet">Tablet</option>
                 <option value="mobile">Mobile</option>
@@ -429,7 +604,7 @@ export default function DevicesRoute() {
             </FormField>
           </DrawerSection>
           <DrawerSection title="Compatible Screen Guards" description="Link one or more products to this device model.">
-            <div className="max-h-56 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+            <div className={clsx('max-h-56 overflow-y-auto rounded-xl border divide-y divide-border/60', show('products') && productsError ? 'border-destructive' : 'border-border')}>
               {productsQuery.isLoading ? (
                 <p className="p-3 text-xs text-muted-foreground">Loading products…</p>
               ) : (productsQuery.data?.results || []).length === 0 ? (
@@ -437,17 +612,21 @@ export default function DevicesRoute() {
               ) : (
                 (productsQuery.data?.results || []).map((p) => (
                   <label key={p.id} className="flex items-center gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-muted/40">
-                    <input type="checkbox" checked={selectedProductIds.includes(p.id)} onChange={() => toggleProduct(p.id)} className="rounded border-border text-primary focus:ring-primary/30" />
+                    <input type="checkbox" checked={selectedProductIds.includes(p.id)} onChange={() => toggleProduct(p.id)} onBlur={() => setTouched((t) => ({ ...t, products: true }))} className="rounded border-border text-primary focus:ring-primary/30" />
                     <span className="flex-1 min-w-0 truncate text-foreground">{p.name}</span>
                     <span className="shrink-0 text-muted-foreground">{p.size}&quot;</span>
                   </label>
                 ))
               )}
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">{selectedProductIds.length} product(s) selected</p>
+            {show('products') && productsError ? (
+              <p className="mt-1.5 text-xs text-destructive">{productsError}</p>
+            ) : (
+              <p className="mt-2 text-[11px] text-muted-foreground">{selectedProductIds.length} product(s) selected (max 100)</p>
+            )}
           </DrawerSection>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Device'}</Button>
           </div>
         </form>
