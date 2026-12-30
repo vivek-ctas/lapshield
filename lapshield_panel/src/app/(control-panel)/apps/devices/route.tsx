@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { clsx } from 'clsx';
+import { CatalogTabs } from '../products/components/CatalogTabs';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Filter, Laptop, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
@@ -354,7 +355,8 @@ export default function DevicesRoute() {
       <ListingHeader
         icon={<Laptop size={19} />}
         title="Device Compatibility"
-        subtitle="Centralized laptop, tablet & mobile model database mapped to compatible screen guards"
+        subtitle="Manage device compatibility"
+        tabs={<CatalogTabs active="devices" />}
         actions={
           <div className="flex items-center gap-2">
             <button

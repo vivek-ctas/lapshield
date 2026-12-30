@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CatalogTabs } from './components/CatalogTabs';
 import {
   Download,
   Eye,
@@ -240,7 +241,8 @@ export default function ProductsRoute() {
       <ListingHeader
         icon={<Package size={19} />}
         title="Products"
-        subtitle="Manage screen guards, pricing, availability, and publish status"
+        subtitle="Manage screen guards & pricing"
+        tabs={<CatalogTabs active="products" />}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void downloadProductsCsv()}>

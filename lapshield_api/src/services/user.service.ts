@@ -6,12 +6,15 @@ import { ApiError } from '../utils/ApiError.js';
 import { createResponse, normalizeEmail } from './common.service.js';
 import { systemLog } from '../utils/system-log.js';
 
-export const createUser = async (payload: {
-  name: string;
-  email: string;
-  role?: string;
-  contact_number?: string;
-}) => {
+export const createUser = async (
+  payload: {
+    name: string;
+    email: string;
+    role?: string;
+    contact_number?: string;
+  },
+  actorId?: string,
+) => {
   const email = normalizeEmail(payload.email);
   if (await User.isEmailTaken(email)) {
     throw new ApiError(httpStatus.BAD_REQUEST, 'Email is already taken');
@@ -21,6 +24,9 @@ export const createUser = async (payload: {
     operation: 'CREATE',
     key: 'user',
     data: { id: user._id, email: user.email, role: user.role },
+    actorId,
+    userEmail: user.email,
+    userName: user.name,
   });
   return createResponse(httpStatus.CREATED, 'User created successfully.', { user });
 };
@@ -101,6 +107,9 @@ export const updateUserById = async (
     key: 'user',
     data: user.toObject(),
     existingData: before,
+    actorId,
+    userEmail: user.email,
+    userName: user.name,
   });
 
   return createResponse(httpStatus.OK, 'User updated successfully.', { user });
@@ -120,6 +129,9 @@ export const deleteUserById = async (id: string, actorId?: string) => {
     key: 'user',
     data: { id: user._id },
     existingData: before,
+    actorId,
+    userEmail: user.email,
+    userName: user.name,
   });
   return createResponse(httpStatus.OK, 'User deleted successfully.');
 };

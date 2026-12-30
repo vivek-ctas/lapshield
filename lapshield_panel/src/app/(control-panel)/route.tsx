@@ -32,8 +32,13 @@ export default function ControlPanelLayout() {
     return <Navigate to="/login" replace />;
   }
 
+  const isNavMatch = (item: (typeof navigationConfig)[number]) => {
+    const paths = item.matchPaths || [item.path];
+    return paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  };
+
   const visibleNav = navigationConfig.filter((item) => hasRight(item.right));
-  const currentNav = navigationConfig.find((item) => pathname.startsWith(item.path));
+  const currentNav = navigationConfig.find(isNavMatch);
 
   if (currentNav?.right && !hasRight(currentNav.right)) {
     return (
@@ -64,7 +69,7 @@ export default function ControlPanelLayout() {
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {visibleNav.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.path || pathname.startsWith(`${item.path}/`);
+          const active = isNavMatch(item);
           return (
             <Link
               key={item.id}

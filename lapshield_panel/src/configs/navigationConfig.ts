@@ -1,10 +1,8 @@
 import {
-  Award,
-  Laptop,
+  Activity,
   LayoutDashboard,
   ShoppingBag,
   Package,
-  FolderTree,
   FileText,
   MessageSquare,
   Layers,
@@ -17,6 +15,7 @@ export interface NavItem {
   id: string;
   label: string;
   path: string;
+  matchPaths?: string[];
   icon: LucideIcon;
   right?: string;
 }
@@ -30,19 +29,24 @@ export const navigationConfig: NavItem[] = [
     right: 'viewDashboard',
   },
   { id: 'orders', label: 'Orders', path: '/orders', icon: ShoppingBag, right: 'manageOrders' },
-  { id: 'products', label: 'Products', path: '/products', icon: Package, right: 'manageProducts' },
   {
-    id: 'categories',
-    label: 'Categories',
-    path: '/categories',
-    icon: FolderTree,
+    id: 'catalog',
+    label: 'Catalog',
+    path: '/products',
+    matchPaths: ['/products', '/categories', '/brands', '/devices'],
+    icon: Package,
     right: 'manageProducts',
   },
-  { id: 'brands', label: 'Brands', path: '/brands', icon: Award, right: 'manageProducts' },
-  { id: 'devices', label: 'Devices', path: '/devices', icon: Laptop, right: 'manageProducts' },
   { id: 'blog', label: 'Blog', path: '/blog', icon: FileText, right: 'manageBlog' },
   { id: 'leads', label: 'Enquiries', path: '/leads', icon: MessageSquare, right: 'manageLeads' },
   { id: 'content', label: 'Site Content', path: '/content', icon: Layers, right: 'manageContent' },
   { id: 'settings', label: 'Settings', path: '/settings', icon: Settings, right: 'manageSettings' },
+  {
+    id: 'system-logs',
+    label: 'System Logs',
+    path: '/system-logs',
+    icon: Activity,
+    right: 'viewSystemLogs',
+  },
   { id: 'users', label: 'Users', path: '/users', icon: Users, right: 'getUsers' },
 ];

@@ -14,6 +14,7 @@ import BlogRoute from './app/(control-panel)/apps/blog/route';
 import LeadsRoute from './app/(control-panel)/apps/leads/route';
 import ContentRoute from './app/(control-panel)/apps/content/route';
 import SettingsRoute from './app/(control-panel)/apps/settings/route';
+import SystemLogsRoute from './app/(control-panel)/apps/system-logs/route';
 import UsersRoute from './app/(control-panel)/apps/users/route';
 
 const container = document.getElementById('root') || document.getElementById('app');
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
       { path: 'leads', element: <LeadsRoute /> },
       { path: 'content', element: <ContentRoute /> },
       { path: 'settings', element: <SettingsRoute /> },
+      { path: 'system-logs', element: <SystemLogsRoute /> },
       { path: 'users', element: <UsersRoute /> },
     ],
   },

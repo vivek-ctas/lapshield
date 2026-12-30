@@ -4,7 +4,8 @@ import { pick } from '../utils/pick.js';
 import * as userService from '../services/user.service.js';
 
 export const createUser = catchAsync(async (req: Request, res: Response) => {
-  const result = await userService.createUser(req.body);
+  const actorId = String((req.user as any)?._id ?? (req.user as any)?.id ?? '');
+  const result = await userService.createUser(req.body, actorId);
   res.status(result.status).json(result);
 });
 

@@ -10,6 +10,7 @@ export function ListingHeader({
   searchPlaceholder = 'Search...',
   searchControl,
   filters,
+  tabs,
   actions,
 }: {
   icon?: React.ReactNode;
@@ -21,31 +22,50 @@ export function ListingHeader({
   /** CVH-style row 2 search input rendered to the left of filters. */
   searchControl?: React.ReactNode;
   filters?: React.ReactNode;
+  tabs?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
   const showControlsRow = Boolean(searchControl || filters);
 
   return (
     <div className="space-y-3">
-      <header className="flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-[#0B172A] px-5 py-3.5 text-white shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3 min-w-0">
-          {icon && (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-blue-300">
-              {icon}
+      <header className="flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-[#0B172A] px-5 py-3.5 text-white shadow-sm xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center gap-3 xl:gap-4 min-w-0">
+          <div
+            className={
+              tabs
+                ? 'flex items-center gap-3 min-w-0 xl:w-[275px] xl:shrink-0'
+                : 'flex items-center gap-3 min-w-0'
+            }
+          >
+            {icon && (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-blue-300">
+                {icon}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-lg sm:text-xl font-bold text-white truncate">
+                  {title}
+                </h1>
+              </div>
+              {subtitle && (
+                <p className="mt-0.5 text-xs text-slate-300 truncate" title={subtitle}>
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+          {tabs && (
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="hidden h-6 w-px shrink-0 bg-white/20 sm:block" aria-hidden="true" />
+              <div className="min-w-0 shrink-0">{tabs}</div>
             </div>
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-lg sm:text-xl font-bold text-white truncate">
-                {title}
-              </h1>
-            </div>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-300 truncate">{subtitle}</p>}
-          </div>
         </div>
 
         {(onSearchChange || actions) && (
-          <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 xl:shrink-0">
             {onSearchChange && (
               <div className="relative w-full sm:w-64">
                 <Search

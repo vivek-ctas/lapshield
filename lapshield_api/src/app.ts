@@ -11,6 +11,7 @@ import { authLimiter } from './middlewares/rateLimiter.js';
 import { mongoSanitize } from './middlewares/mongoSanitize.js';
 import { auth } from './middlewares/auth.js';
 import { requestContext } from './middlewares/request-context.js';
+import { systemAuditMiddleware } from './middlewares/system-audit.middleware.js';
 import { apiRouter, PUBLIC_PATHS } from './routes/index.js';
 import { errorConverter, errorHandler as errorHandlerMiddleware } from './middlewares/error.js';
 import { ApiError } from './utils/ApiError.js';
@@ -100,6 +101,7 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api', requestContext);
+app.use('/api', systemAuditMiddleware);
 app.use('/api', apiRouter);
 
 app.get('/', (_req, res) => {

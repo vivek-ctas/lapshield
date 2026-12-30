@@ -6,6 +6,9 @@ export interface RequestContext {
   actor_id?: string | null;
   actor_role?: string | null;
   organization_id?: string | null;
+  method?: string;
+  path?: string;
+  started_at?: number;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -41,6 +44,9 @@ export const requestContext = (req: Request, _res: Response, next: NextFunction)
       actor_id: user?._id ? String(user._id) : null,
       actor_role: user?.role ?? null,
       organization_id: user?.organization_id ? String(user.organization_id) : null,
+      method: req.method,
+      path: req.originalUrl || req.url,
+      started_at: Date.now(),
     },
     () => next(),
   );

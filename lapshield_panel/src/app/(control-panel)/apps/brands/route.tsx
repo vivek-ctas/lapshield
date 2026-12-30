@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { clsx } from 'clsx';
+import { CatalogTabs } from '../products/components/CatalogTabs';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Award, Filter, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import {
@@ -202,7 +203,8 @@ export default function BrandsRoute() {
       <ListingHeader
         icon={<Award size={19} />}
         title="Brands"
-        subtitle="Manage canonical device brands and search aliases"
+        subtitle="Manage device brands & aliases"
+        tabs={<CatalogTabs active="brands" />}
         actions={
           <div className="flex items-center gap-2">
             <button

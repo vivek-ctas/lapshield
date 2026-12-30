@@ -171,10 +171,13 @@ export const verifyOtpAndLogin = async (email: string, otp: string, challengeId?
 
   await systemLog({
     operation: 'LOGIN',
-    key: 'login',
+    key: 'auth',
+    action: 'login',
     data: { email: user.email, method: 'otp' },
     actorId: user._id,
     actorRole: user.role,
+    userEmail: user.email,
+    userName: user.name,
   });
 
   return createResponse(httpStatus.OK, 'OTP verified and user logged in successfully.', {
@@ -210,7 +213,8 @@ export const logout = async (refreshToken: string) => {
 
   await systemLog({
     operation: 'LOGOUT',
-    key: 'logout',
+    key: 'auth',
+    action: 'logout',
     data: { method: 'refresh_token' },
     actorId: refreshTokenDoc.user,
     actorRole: (user as any)?.role ?? null,

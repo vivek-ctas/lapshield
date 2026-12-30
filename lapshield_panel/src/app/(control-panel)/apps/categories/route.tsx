@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
+import { CatalogTabs } from '../products/components/CatalogTabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
@@ -452,7 +453,8 @@ export default function CategoriesRoute() {
       <ListingHeader
         icon={<FolderTree size={19} />}
         title="Categories"
-        subtitle="Manage Screen Protectors hierarchy and auto-assignment rules"
+        subtitle="Manage category tree & auto-rules"
+        tabs={<CatalogTabs active="categories" />}
         actions={
           <div className="flex items-center gap-2">
             <button

@@ -14,6 +14,7 @@ import { categoryRouter } from './category.route.js';
 import { brandRouter } from './brand.route.js';
 import { metaRouter } from './meta.route.js';
 import { deviceRouter } from './device.route.js';
+import { systemLogRouter } from './system-log.route.js';
 
 export const PUBLIC_PATHS = ['/auth', '/health', '/public'];
 
@@ -34,6 +35,7 @@ router.use('/categories', categoryRouter);
 router.use('/brands', brandRouter);
 router.use('/devices', deviceRouter);
 router.use('/meta', metaRouter);
+router.use('/system-logs', systemLogRouter);
 
 router.get('/health', (_req, res) => {
   res.status(200).json({
