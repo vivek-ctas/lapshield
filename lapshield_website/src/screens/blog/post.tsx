@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
-import { useBlogPostDetail } from "@/hooks/use-blog";
-import { PageSection } from "@/components/ui/section";
-import type { BlogPost } from "@/types";
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, Clock } from 'lucide-react';
+import { useBlogPostDetail } from '@/hooks/use-blog';
+import { PageSection } from '@/components/ui/section';
+import type { BlogPost } from '@/types';
 
 export default function BlogPostScreen({
   slug,
@@ -39,7 +39,10 @@ export default function BlogPostScreen({
           >
             Retry
           </button>
-          <Link href="/blog" className="inline-flex rounded-full border border-border px-6 py-2.5 text-sm font-semibold text-foreground">
+          <Link
+            href="/blog"
+            className="inline-flex rounded-full border border-border px-6 py-2.5 text-sm font-semibold text-foreground"
+          >
             Back to blog
           </Link>
         </div>
@@ -51,7 +54,12 @@ export default function BlogPostScreen({
     return (
       <div className="pt-[calc(var(--header-h)+2rem)] pb-16 container-wide text-center">
         <h1 className="font-display text-3xl font-bold text-foreground">Post not found</h1>
-        <Link href="/blog" className="inline-flex mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white">Back to blog</Link>
+        <Link
+          href="/blog"
+          className="inline-flex mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white"
+        >
+          Back to blog
+        </Link>
       </div>
     );
   }
@@ -60,7 +68,10 @@ export default function BlogPostScreen({
     <div className="pt-[calc(var(--header-h)+1rem)]">
       <PageSection tone="white" compact>
         <div className="max-w-4xl mx-auto">
-          <Link href="/blog" className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-primary hover:underline mb-4">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-primary hover:underline mb-4"
+          >
             <ArrowLeft size={15} /> Back to blog
           </Link>
 
@@ -93,7 +104,11 @@ export default function BlogPostScreen({
       <PageSection tone="tint" compact>
         <div className="max-w-4xl mx-auto space-y-6">
           <div className="relative aspect-[16/9] overflow-hidden rounded-3xl border border-border bg-white shadow-sm">
-            <img src={post.image} alt={post.title} className="absolute inset-0 h-full w-full object-cover" />
+            <img
+              src={post.image}
+              alt={post.title}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
           </div>
 
           <div className="rounded-2xl border border-border bg-white p-6 sm:p-8 text-sm sm:text-base text-foreground/85 leading-7 sm:leading-8 shadow-sm whitespace-pre-line">

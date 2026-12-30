@@ -16,8 +16,12 @@ const createValidation = {
     model_number: Joi.string().trim().required().max(40),
     model_years: Joi.array().items(Joi.number().integer().min(1990).max(2100)).max(20),
     screen_size: Joi.number().min(1).max(40).required(),
-    aspect_ratio: Joi.string().valid(...ASPECT_RATIOS, '').allow(null, ''),
-    device_type: Joi.string().valid(...DEVICE_TYPES).default('laptop'),
+    aspect_ratio: Joi.string()
+      .valid(...ASPECT_RATIOS, '')
+      .allow(null, ''),
+    device_type: Joi.string()
+      .valid(...DEVICE_TYPES)
+      .default('laptop'),
     compatible_product_ids: Joi.array().items(Joi.string().trim()).max(100),
     status: Joi.number().valid(0, 1),
   }),
@@ -32,7 +36,9 @@ const updateValidation = {
       model_number: Joi.string().trim().max(40),
       model_years: Joi.array().items(Joi.number().integer().min(1990).max(2100)).max(20),
       screen_size: Joi.number().min(1).max(40),
-      aspect_ratio: Joi.string().valid(...ASPECT_RATIOS, '').allow(null, ''),
+      aspect_ratio: Joi.string()
+        .valid(...ASPECT_RATIOS, '')
+        .allow(null, ''),
       device_type: Joi.string().valid(...DEVICE_TYPES),
       compatible_product_ids: Joi.array().items(Joi.string().trim()).max(100),
       status: Joi.number().valid(0, 1),

@@ -27,7 +27,8 @@ export default function ProfileRoute() {
     : name.trim().length > 100
       ? 'Name must be 100 characters or less.'
       : '';
-  const contactError = contactNumber.trim().length > 20 ? 'Contact number must be 20 characters or less.' : '';
+  const contactError =
+    contactNumber.trim().length > 20 ? 'Contact number must be 20 characters or less.' : '';
   const show = (key: string) => submitted || !!touched[key];
 
   const handleSave = async (e: React.FormEvent) => {
@@ -54,7 +55,11 @@ export default function ProfileRoute() {
   return (
     <div className="space-y-6 max-w-xl">
       <ListingHeader title="Profile" subtitle="Manage your account details" />
-      <form noValidate onSubmit={handleSave} className="rounded-2xl border border-border bg-white p-6 space-y-4">
+      <form
+        noValidate
+        onSubmit={handleSave}
+        className="rounded-2xl border border-border bg-white p-6 space-y-4"
+      >
         {msg && <Alert tone="success" message={msg} />}
         {err && <Alert tone="error" message={err} />}
         <FormField label="Email">

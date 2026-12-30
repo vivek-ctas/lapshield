@@ -55,7 +55,10 @@ export interface IProduct extends Document {
 }
 
 export interface IProductModel extends Model<IProduct> {
-  paginate(filter: Record<string, any>, options: PaginateOptions): Promise<PaginateResult<IProduct>>;
+  paginate(
+    filter: Record<string, any>,
+    options: PaginateOptions,
+  ): Promise<PaginateResult<IProduct>>;
 }
 
 const productSchema = new Schema<IProduct, IProductModel>(

@@ -3,7 +3,11 @@ import Joi from 'joi';
 export const createBlogPost = {
   body: Joi.object().keys({
     title: Joi.string().trim().min(2).max(200).required(),
-    slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(200),
+    slug: Joi.string()
+      .trim()
+      .lowercase()
+      .pattern(/^[a-z0-9-]+$/)
+      .max(200),
     excerpt: Joi.string().trim().min(2).max(500).required(),
     cover_image: Joi.string().uri({ allowRelative: true }).required(),
     content: Joi.string().min(1).max(50000).required(),
@@ -24,7 +28,11 @@ export const updateBlogPost = {
   body: Joi.object()
     .keys({
       title: Joi.string().trim().min(2).max(200),
-      slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(200),
+      slug: Joi.string()
+        .trim()
+        .lowercase()
+        .pattern(/^[a-z0-9-]+$/)
+        .max(200),
       excerpt: Joi.string().trim().min(2).max(500),
       cover_image: Joi.string().uri({ allowRelative: true }),
       content: Joi.string().min(1).max(50000),

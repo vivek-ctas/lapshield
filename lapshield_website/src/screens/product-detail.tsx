@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
+import { useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -18,15 +18,15 @@ import {
   Star,
   Truck,
   XCircle,
-} from "lucide-react";
-import { useCart } from "@/cart";
-import { useProductDetail } from "@/hooks/use-products";
-import { useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
-import { apiFetch } from "@/lib/api";
-import FaqSection from "@/components/ui/faq-section";
-import { PageSection } from "@/components/ui/section";
-import type { ApiEnvelope, Product } from "@/types";
-import { mapApiProduct } from "@/services/products.service";
+} from 'lucide-react';
+import { useCart } from '@/cart';
+import { useProductDetail } from '@/hooks/use-products';
+import { useWhatsAppUrl } from '@/components/site-settings/SiteSettingsProvider';
+import { apiFetch } from '@/lib/api';
+import FaqSection from '@/components/ui/faq-section';
+import { PageSection } from '@/components/ui/section';
+import type { ApiEnvelope, Product } from '@/types';
+import { mapApiProduct } from '@/services/products.service';
 
 interface DeviceCheckMatch {
   id: string;
@@ -41,16 +41,16 @@ interface DeviceCheckMatch {
 
 const PDP_FAQS = [
   {
-    q: "Will this leave bubbles or adhesive residue?",
-    a: "No. Lapshield uses an optical-grade silicone adhesive layer that self-expels air during installation and peels off cleanly without leaving any residue.",
+    q: 'Will this leave bubbles or adhesive residue?',
+    a: 'No. Lapshield uses an optical-grade silicone adhesive layer that self-expels air during installation and peels off cleanly without leaving any residue.',
   },
   {
-    q: "Does it affect touchscreen or display sharpness?",
-    a: "All Lapshield guards maintain 99%+ optical clarity (or crisp anti-glare diffusion on Matte) and preserve full touch and stylus responsiveness.",
+    q: 'Does it affect touchscreen or display sharpness?',
+    a: 'All Lapshield guards maintain 99%+ optical clarity (or crisp anti-glare diffusion on Matte) and preserve full touch and stylus responsiveness.',
   },
   {
-    q: "What if my laptop size or model number is slightly different?",
-    a: "Use the compatibility checker above or message us on WhatsApp with your laptop model number — we custom laser-cut any size from 11\" to 18\" at no extra delay.",
+    q: 'What if my laptop size or model number is slightly different?',
+    a: 'Use the compatibility checker above or message us on WhatsApp with your laptop model number — we custom laser-cut any size from 11" to 18" at no extra delay.',
   },
 ];
 
@@ -67,7 +67,7 @@ export default function ProductDetailScreen({
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
-  const [compatQuery, setCompatQuery] = useState("");
+  const [compatQuery, setCompatQuery] = useState('');
   const [compatLoading, setCompatLoading] = useState(false);
   const [compatResult, setCompatResult] = useState<{
     checked: boolean;
@@ -98,10 +98,10 @@ export default function ProductDetailScreen({
     return (
       <div className="pt-[calc(var(--header-h)+2rem)] max-w-3xl mx-auto px-4 pb-20 text-center space-y-4">
         <h1 className="text-3xl font-extrabold text-foreground">
-          {error ? "Could not load product" : "Product not found"}
+          {error ? 'Could not load product' : 'Product not found'}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {error || "This screen guard may have moved or is no longer available."}
+          {error || 'This screen guard may have moved or is no longer available.'}
         </p>
         <Link
           href="/products"
@@ -125,7 +125,10 @@ export default function ProductDetailScreen({
   const specEntries: Array<{ label: string; value: string }> = Array.isArray(product.specs)
     ? (product.specs as unknown as Array<{ label: string; value: string }>)
     : product.specs
-      ? Object.entries(product.specs as Record<string, string>).map(([label, value]) => ({ label, value }))
+      ? Object.entries(product.specs as Record<string, string>).map(([label, value]) => ({
+          label,
+          value,
+        }))
       : [];
   const featureList = (product.features || []).filter((f) => f && f.trim());
 
@@ -170,7 +173,10 @@ export default function ProductDetailScreen({
     <div className="pt-[calc(var(--header-h)+1.25rem)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 space-y-6">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
+        >
           <Link href="/" className="hover:text-primary transition-colors">
             Home
           </Link>
@@ -231,8 +237,8 @@ export default function ProductDetailScreen({
                     onClick={() => setSelectedImageIdx(idx)}
                     className={`h-16 w-20 rounded-xl border overflow-hidden bg-white p-1 transition-all ${
                       idx === selectedImageIdx
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "border-border hover:border-primary/40"
+                        ? 'border-primary ring-2 ring-primary/20'
+                        : 'border-border hover:border-primary/40'
                     }`}
                   >
                     <img
@@ -256,11 +262,11 @@ export default function ProductDetailScreen({
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${
                   product.is_available === false
-                    ? "bg-red-50 text-red-700"
-                    : "bg-emerald-50 text-emerald-700"
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-emerald-50 text-emerald-700'
                 }`}
               >
-                {product.is_available === false ? "Out of Stock" : "In Stock — Ready to Ship"}
+                {product.is_available === false ? 'Out of Stock' : 'In Stock — Ready to Ship'}
               </span>
             </div>
 
@@ -269,7 +275,9 @@ export default function ProductDetailScreen({
                 {product.name}
               </h1>
               {product.subtitle && (
-                <p className="mt-2 text-sm sm:text-base text-muted-foreground">{product.subtitle}</p>
+                <p className="mt-2 text-sm sm:text-base text-muted-foreground">
+                  {product.subtitle}
+                </p>
               )}
             </div>
 
@@ -337,7 +345,7 @@ export default function ProductDetailScreen({
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShoppingBag size={16} />
-                {product.is_available === false ? "Out of Stock" : "Add to Cart"}
+                {product.is_available === false ? 'Out of Stock' : 'Add to Cart'}
               </button>
 
               <a
@@ -355,30 +363,42 @@ export default function ProductDetailScreen({
             {/* Technical Specs Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-2xl border border-border bg-white p-4 shadow-sm">
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Size</div>
+                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                  Size
+                </div>
                 <div className="text-xs font-bold text-foreground mt-0.5">{product.size}&quot;</div>
               </div>
               {product.brand && (
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Brand</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Brand
+                  </div>
                   <div className="text-xs font-bold text-foreground mt-0.5">{product.brand}</div>
                 </div>
               )}
               {product.aspect_ratio && (
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Aspect Ratio</div>
-                  <div className="text-xs font-bold text-foreground mt-0.5">{product.aspect_ratio}</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Aspect Ratio
+                  </div>
+                  <div className="text-xs font-bold text-foreground mt-0.5">
+                    {product.aspect_ratio}
+                  </div>
                 </div>
               )}
               {product.finish && (
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Finish</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Finish
+                  </div>
                   <div className="text-xs font-bold text-foreground mt-0.5">{product.finish}</div>
                 </div>
               )}
               {product.type && (
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Protection</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                    Protection
+                  </div>
                   <div className="text-xs font-bold text-foreground mt-0.5">{product.type}</div>
                 </div>
               )}
@@ -426,7 +446,7 @@ export default function ProductDetailScreen({
                   disabled={compatLoading || compatQuery.trim().length < 2}
                   className="rounded-xl bg-[#0B172A] px-4 py-2 text-xs font-semibold text-white hover:bg-primary transition-colors disabled:opacity-50"
                 >
-                  {compatLoading ? "Checking..." : "Check"}
+                  {compatLoading ? 'Checking...' : 'Check'}
                 </button>
               </form>
 
@@ -447,10 +467,10 @@ export default function ProductDetailScreen({
                               : `Found ${compatResult.devices[0]?.device_name} (${compatResult.devices[0]?.model_number}) — see exact-fit guards below:`}
                           </p>
                           <p className="text-muted-foreground mt-0.5">
-                            Screen: {compatResult.devices[0]?.screen_size}&quot;{" "}
+                            Screen: {compatResult.devices[0]?.screen_size}&quot;{' '}
                             {compatResult.devices[0]?.aspect_ratio
                               ? `(${compatResult.devices[0]?.aspect_ratio})`
-                              : ""}
+                              : ''}
                           </p>
                         </div>
                       </div>
@@ -470,8 +490,8 @@ export default function ProductDetailScreen({
                     </>
                   ) : (
                     <p className="text-muted-foreground">
-                      No exact match found in our device database for &quot;{compatQuery}&quot;. We still
-                      laser-cut custom sizes —{" "}
+                      No exact match found in our device database for &quot;{compatQuery}&quot;. We
+                      still laser-cut custom sizes —{' '}
                       <Link href="/contact" className="text-primary font-semibold hover:underline">
                         send us your dimensions
                       </Link>
@@ -508,8 +528,8 @@ export default function ProductDetailScreen({
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                Precision laser-cut {product.size}&quot; laptop screen guard engineered for optical clarity
-                and bubble-free installation.
+                Precision laser-cut {product.size}&quot; laptop screen guard engineered for optical
+                clarity and bubble-free installation.
               </p>
             )}
 
@@ -534,7 +554,10 @@ export default function ProductDetailScreen({
                 <h3 className="text-base font-bold text-foreground mb-3">Specifications</h3>
                 <dl className="divide-y divide-border/60 text-xs">
                   {specEntries.map((s, idx) => (
-                    <div key={`${s.label}-${idx}`} className="flex items-center justify-between gap-4 py-2.5">
+                    <div
+                      key={`${s.label}-${idx}`}
+                      className="flex items-center justify-between gap-4 py-2.5"
+                    >
                       <dt className="text-muted-foreground">{s.label}</dt>
                       <dd className="font-semibold text-foreground text-right">{s.value}</dd>
                     </div>
@@ -555,7 +578,8 @@ export default function ProductDetailScreen({
                   </span>
                   <div className="font-bold text-primary mb-1">Clean &amp; Dust-Free</div>
                   <p className="text-muted-foreground">
-                    Wipe the display with the included alcohol pad, microfiber cloth, and dust-absorber sticker.
+                    Wipe the display with the included alcohol pad, microfiber cloth, and
+                    dust-absorber sticker.
                   </p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 border border-border/70 p-4">
@@ -564,7 +588,8 @@ export default function ProductDetailScreen({
                   </span>
                   <div className="font-bold text-primary mb-1">Align with Hinges</div>
                   <p className="text-muted-foreground">
-                    Position the guard along your webcam and bezels using the alignment stickers before peeling.
+                    Position the guard along your webcam and bezels using the alignment stickers
+                    before peeling.
                   </p>
                 </div>
                 <div className="rounded-2xl bg-slate-50 border border-border/70 p-4">
@@ -573,7 +598,8 @@ export default function ProductDetailScreen({
                   </span>
                   <div className="font-bold text-primary mb-1">Peel &amp; Squeegee</div>
                   <p className="text-muted-foreground">
-                    Peel Layer 1 slowly while gliding the included squeegee card outward for zero bubbles.
+                    Peel Layer 1 slowly while gliding the included squeegee card outward for zero
+                    bubbles.
                   </p>
                 </div>
               </div>
@@ -614,10 +640,13 @@ export default function ProductDetailScreen({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-5">
-                Rated 4.9 stars across 1,400+ verified laptop owners in India for exact edge-to-edge fit
-                and zero-glare comfort.
+                Rated 4.9 stars across 1,400+ verified laptop owners in India for exact edge-to-edge
+                fit and zero-glare comfort.
               </p>
-              <Link href="/reviews" className="inline-block text-xs font-semibold text-primary hover:underline">
+              <Link
+                href="/reviews"
+                className="inline-block text-xs font-semibold text-primary hover:underline"
+              >
                 Read all customer reviews →
               </Link>
             </div>

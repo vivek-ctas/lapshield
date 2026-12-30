@@ -20,7 +20,9 @@ export const getProducts = catchAsync(async (req: Request, res: Response) => {
 
 export const getProduct = catchAsync(async (req: Request, res: Response) => {
   const product = await productService.getProductById(req.params.productId as string);
-  res.status(200).json({ status: 200, message: 'Product fetched successfully.', data: { product } });
+  res
+    .status(200)
+    .json({ status: 200, message: 'Product fetched successfully.', data: { product } });
 });
 
 export const createProduct = catchAsync(async (req: Request, res: Response) => {

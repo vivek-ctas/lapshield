@@ -103,7 +103,11 @@ export async function listAdminCategories() {
   const all: AdminCategoryOption[] = [];
   for (let page = 1; page <= 50; page++) {
     const res = await apiFetch<{
-      data: { categories?: AdminCategoryOption[]; results?: AdminCategoryOption[]; total_pages?: number };
+      data: {
+        categories?: AdminCategoryOption[];
+        results?: AdminCategoryOption[];
+        total_pages?: number;
+      };
     }>(`/categories?limit=100&sortBy=name:asc&page=${page}`);
     const items = res.data.categories || res.data.results || [];
     all.push(...items);

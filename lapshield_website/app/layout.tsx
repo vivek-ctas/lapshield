@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import Script from "next/script";
-import Layout from "@/components/layout";
-import { fetchSiteBootstrap } from "@/services/site.service";
-import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
-import Providers from "./providers";
-import "./globals.css";
+import type { Metadata } from 'next';
+import Script from 'next/script';
+import Layout from '@/components/layout';
+import { fetchSiteBootstrap } from '@/services/site.service';
+import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo';
+import Providers from './providers';
+import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -18,45 +18,45 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — Precision Laptop Screen Guards`,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    type: "website",
+    type: 'website',
     siteName: SITE_NAME,
-    locale: "en_IN",
+    locale: 'en_IN',
     images: [{ url: DEFAULT_OG_IMAGE, alt: `${SITE_NAME} laptop screen guards` }],
   },
   twitter: {
-    card: "summary_large_image",
+    card: 'summary_large_image',
     title: `${SITE_NAME} — Precision Laptop Screen Guards`,
     description: SITE_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
   icons: {
-    icon: [{ url: "/logo.avif" }],
-    shortcut: "/logo.avif",
-    apple: [{ url: "/logo.avif" }],
+    icon: [{ url: '/logo.avif' }],
+    shortcut: '/logo.avif',
+    apple: [{ url: '/logo.avif' }],
   },
 };
 
 const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}${DEFAULT_OG_IMAGE}`,
   contactPoint: [
     {
-      "@type": "ContactPoint",
-      telephone: "+91-8185047354",
-      contactType: "customer support",
-      areaServed: "IN",
-      availableLanguage: ["en", "hi"],
+      '@type': 'ContactPoint',
+      telephone: '+91-8185047354',
+      contactType: 'customer support',
+      areaServed: 'IN',
+      availableLanguage: ['en', 'hi'],
     },
   ],
 };
 
 const websiteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
   name: SITE_NAME,
   url: SITE_URL,
   description: SITE_DESCRIPTION,
@@ -66,11 +66,7 @@ const websiteJsonLd = {
 // Also add the measurement ID to Google Search Console / GA properties for §10 analytics.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { data: initialSiteData } = await fetchSiteBootstrap();
 
   return (

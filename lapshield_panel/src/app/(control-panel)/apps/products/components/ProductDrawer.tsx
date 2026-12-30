@@ -307,13 +307,19 @@ export function ProductDrawer({
 
   const selectedDevices = useMemo(() => {
     const byId = new Map((devicesQuery.data || []).map((d) => [d.id, d]));
-    return selectedDeviceIds.map((id) => byId.get(id)).filter((d): d is AdminDeviceOption => Boolean(d));
+    return selectedDeviceIds
+      .map((id) => byId.get(id))
+      .filter((d): d is AdminDeviceOption => Boolean(d));
   }, [devicesQuery.data, selectedDeviceIds]);
 
   const applySelectedDevices = (nextIds: string[]) => {
     setSelectedDeviceIds(nextIds);
     const byId = new Map((devicesQuery.data || []).map((d) => [d.id, d]));
-    const normModel = (m: string) => (m || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+    const normModel = (m: string) =>
+      (m || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[\s\-_]+/g, '');
     const toDeviceList = (ids: string[]) =>
       ids.map((id) => byId.get(id)).filter((d): d is AdminDeviceOption => Boolean(d));
     const picked = toDeviceList(nextIds);
@@ -321,15 +327,19 @@ export function ProductDrawer({
 
     if (error) setError('');
     // Preserve manual model numbers/years (not owned by originally linked devices); recompute device-derived ones
-    const initialDeviceModels = new Set(initiallyLinked.map((d) => normModel(d.model_number)).filter(Boolean));
+    const initialDeviceModels = new Set(
+      initiallyLinked.map((d) => normModel(d.model_number)).filter(Boolean),
+    );
     const initialDeviceYears = new Set(initiallyLinked.flatMap((d) => d.model_years || []));
-    const manualModels = (product?.model_numbers || []).map(normModel).filter((m) => m && !initialDeviceModels.has(m));
+    const manualModels = (product?.model_numbers || [])
+      .map(normModel)
+      .filter((m) => m && !initialDeviceModels.has(m));
     const manualYears = (product?.model_years || []).filter((y) => !initialDeviceYears.has(y));
 
     const nextModels = Array.from(
       new Set(
-        [...manualModels, ...picked.map((d) => normModel(d.model_number)).filter(Boolean)].map((m) =>
-          m.slice(0, 40),
+        [...manualModels, ...picked.map((d) => normModel(d.model_number)).filter(Boolean)].map(
+          (m) => m.slice(0, 40),
         ),
       ),
     ).slice(0, 50);
@@ -343,7 +353,9 @@ export function ProductDrawer({
     setModelYears(nextYears.map(String));
 
     // device_name must stay a single clean label (max 120 chars) for website device facets & search
-    setDeviceName(picked.length > 0 ? picked[0]!.device_name.slice(0, 120) : product?.device_name || '');
+    setDeviceName(
+      picked.length > 0 ? picked[0]!.device_name.slice(0, 120) : product?.device_name || '',
+    );
 
     const first = picked[0];
     if (!first) return;
@@ -406,15 +418,24 @@ export function ProductDrawer({
       ? 'Enter a slug or use a name with English letters/numbers.'
       : '';
   const ribbonError = ribbon.trim().length > 80 ? 'Ribbon tag must be 80 characters or less.' : '';
-  const subtitleError = subtitle.trim().length > 300 ? 'Subtitle must be 300 characters or less.' : '';
+  const subtitleError =
+    subtitle.trim().length > 300 ? 'Subtitle must be 300 characters or less.' : '';
   const brandError = brand.trim().length > 80 ? 'Brand must be 80 characters or less.' : '';
-  const aspectRatioOptions = optionsQuery.data?.aspect_ratios || ['16:9', '16:10', '3:2', '4:3', '21:9'];
+  const aspectRatioOptions = optionsQuery.data?.aspect_ratios || [
+    '16:9',
+    '16:10',
+    '3:2',
+    '4:3',
+    '21:9',
+  ];
   const finishOptions = optionsQuery.data?.finish_types || ['Matte', 'Glossy'];
   const aspectRatioError =
     aspectRatio && !aspectRatioOptions.includes(aspectRatio) ? 'Select a valid aspect ratio.' : '';
   const finishError = finish && !finishOptions.includes(finish) ? 'Select a valid finish.' : '';
-  const fullHtmlError = fullHtml.length > 20000 ? 'Description must be 20,000 characters or less.' : '';
-  const metaTitleError = metaTitle.trim().length > 200 ? 'Meta title must be 200 characters or less.' : '';
+  const fullHtmlError =
+    fullHtml.length > 20000 ? 'Description must be 20,000 characters or less.' : '';
+  const metaTitleError =
+    metaTitle.trim().length > 200 ? 'Meta title must be 200 characters or less.' : '';
   const metaDescriptionError =
     metaDescription.trim().length > 400 ? 'Meta description must be 400 characters or less.' : '';
   const featureLines = featuresText
@@ -422,9 +443,7 @@ export function ProductDrawer({
     .map((s) => s.trim())
     .filter(Boolean);
   const featuresError =
-    featureLines.length > 30
-      ? `Add at most 30 features (currently ${featureLines.length}).`
-      : '';
+    featureLines.length > 30 ? `Add at most 30 features (currently ${featureLines.length}).` : '';
   const hasIncompleteSpec = specsList.some((s) => !s.label.trim() || !s.value.trim());
   const specsError =
     specsList.length > 30
@@ -574,7 +593,9 @@ export function ProductDrawer({
     const cats = categoriesQuery.data || [];
     if (product?.category_ids) {
       const savedIds = new Set(product.category_ids);
-      return cats.filter((c) => savedIds.has(c.id)).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+      return cats
+        .filter((c) => savedIds.has(c.id))
+        .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
     }
     return previewCategories;
   }, [categoriesQuery.data, product?.category_ids, previewCategories]);
@@ -626,7 +647,10 @@ export function ProductDrawer({
           {images.length > 0 && (
             <div className="grid grid-cols-3 gap-2.5">
               {images.map((img, idx) => (
-                <div key={`${img.url}-${idx}`} className="rounded-xl border border-border bg-white p-2">
+                <div
+                  key={`${img.url}-${idx}`}
+                  className="rounded-xl border border-border bg-white p-2"
+                >
                   <img
                     src={resolveAssetUrl(img.url)}
                     alt={img.alt || product.name}
@@ -640,7 +664,13 @@ export function ProductDrawer({
           <DetailGrid
             items={[
               { label: 'Product Name', value: product.name, full: true },
-              { label: 'URL Slug', value: product.slug, mono: true, copyValue: product.slug, full: true },
+              {
+                label: 'URL Slug',
+                value: product.slug,
+                mono: true,
+                copyValue: product.slug,
+                full: true,
+              },
               { label: 'Price', value: `₹${Number(product.price).toFixed(2)}` },
               { label: 'Screen Size', value: `${product.size}"` },
               {
@@ -667,7 +697,9 @@ export function ProductDrawer({
               { label: 'Finish', value: product.finish || '—' },
               { label: 'Aspect Ratio', value: product.aspect_ratio || '—' },
               { label: 'Ribbon', value: product.ribbon || '—' },
-              ...(product.subtitle ? [{ label: 'Subtitle', value: product.subtitle, full: true }] : []),
+              ...(product.subtitle
+                ? [{ label: 'Subtitle', value: product.subtitle, full: true }]
+                : []),
             ]}
           />
 
@@ -689,7 +721,7 @@ export function ProductDrawer({
           </DrawerSection>
 
           <DrawerSection title="Categories">
-            {(viewCategories.length > 0) ? (
+            {viewCategories.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {viewCategories.map((c) => (
                   <span
@@ -717,528 +749,658 @@ export function ProductDrawer({
           )}
         </div>
       ) : (
-      <form id="product-form" noValidate onSubmit={handleSubmit} className="space-y-4">
-        {error && <Alert tone="error" message={error} />}
+        <form id="product-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+          {error && <Alert tone="error" message={error} />}
 
-        <FormField label="Product Name" required error={show('name') ? nameError : undefined}>
-          <input
-            aria-label="Product name"
-            value={name}
-            onChange={(e) => {
-              const val = e.target.value;
-              setName(val);
-              if (!slugManual) setSlug(slugify(val));
-              if (error) setError('');
-            }}
-            onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-            aria-invalid={show('name') && !!nameError}
-            className={controlClass(show('name') && !!nameError)}
-            placeholder="e.g. MacBook Pro 14.2 Inch Privacy Screen Guard"
-          />
-        </FormField>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Price (₹)" required error={show('price') ? priceError : undefined}>
+          <FormField label="Product Name" required error={show('name') ? nameError : undefined}>
             <input
-              aria-label="Product price"
-              type="number"
-              min="0"
-              step="1"
-              value={price}
-              onChange={(e) => { setPrice(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, price: true }))}
-              aria-invalid={show('price') && !!priceError}
-              className={controlClass(show('price') && !!priceError)}
+              aria-label="Product name"
+              value={name}
+              onChange={(e) => {
+                const val = e.target.value;
+                setName(val);
+                if (!slugManual) setSlug(slugify(val));
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              aria-invalid={show('name') && !!nameError}
+              className={controlClass(show('name') && !!nameError)}
+              placeholder="e.g. MacBook Pro 14.2 Inch Privacy Screen Guard"
             />
           </FormField>
-          <FormField label="Screen Size (inches)" required error={show('size') ? sizeError : undefined}>
-            <input
-              aria-label="Screen size"
-              value={size}
-              onChange={(e) => { setSize(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, size: true }))}
-              aria-invalid={show('size') && !!sizeError}
-              className={controlClass(show('size') && !!sizeError)}
-              placeholder="14.2"
-            />
-          </FormField>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Type" hint={productType === 'PRIVACY' ? 'Privacy filter: Yes (derived)' : 'Privacy filter: No (derived)'}>
-            <select aria-label="Product type" value={productType} onChange={(e) => setProductType(e.target.value)} className={controlClass()}>
-              {(optionsQuery.data?.product_types || ['PRIVACY', 'SCREEN_PROTECTOR', 'MATTE', 'GLOSSY', 'BLUE_LIGHT', 'CLEAR']).map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="Ribbon Tag" error={show('ribbon') ? ribbonError : undefined}>
-            <input
-              aria-label="Ribbon tag"
-              value={ribbon}
-              onChange={(e) => { setRibbon(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, ribbon: true }))}
-              aria-invalid={(show('ribbon') && !!ribbonError) || undefined}
-              className={controlClass(show('ribbon') && !!ribbonError)}
-              placeholder="Best Seller"
-            />
-          </FormField>
-        </div>
-
-        <FormField label="Subtitle" error={show('subtitle') ? subtitleError : undefined}>
-          <input
-            aria-label="Subtitle"
-            value={subtitle}
-            onChange={(e) => { setSubtitle(e.target.value); if (error) setError(''); }}
-            onBlur={() => setTouched((t) => ({ ...t, subtitle: true }))}
-            aria-invalid={(show('subtitle') && !!subtitleError) || undefined}
-            className={controlClass(show('subtitle') && !!subtitleError)}
-            placeholder="Short one-line summary"
-          />
-        </FormField>
-
-        <FormField
-          label="URL Slug"
-          hint={product ? 'Changing a published slug will break existing product links.' : 'Leave blank to auto-generate from product name.'}
-          error={show('slug') ? slugError : undefined}
-        >
-          <input
-            value={slug}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSlug(val);
-              setSlugManual(val.trim().length > 0);
-              if (error) setError('');
-            }}
-            onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
-            aria-invalid={show('slug') && !!slugError}
-            className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
-            aria-label="URL slug"
-            placeholder="auto-generated-from-name"
-          />
-        </FormField>
-
-        <FormField label="Product Images" hint={`Up to 12 images (${images.length}/12).`} error={imagesError || undefined}>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary">
-                <Upload size={14} />
-                {uploading ? 'Uploading...' : 'Upload Image'}
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUploadFile} className="hidden" disabled={uploading} />
-              </label>
-              <div className="flex flex-1 min-w-[200px] gap-2">
-                <input
-                  value={imageUrlInput}
-                  onChange={(e) => {
-                    setImageUrlInput(e.target.value);
-                    if (imageInputError) setImageInputError('');
-                    if (error) setError('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddImageUrl();
-                    }
-                  }}
-                  onBlur={() => setTouched((t) => ({ ...t, images: true }))}
-                  aria-label="Image URL"
-                  aria-invalid={!!imagesError || undefined}
-                  placeholder="Or paste image URL..."
-                  className={clsx(controlClass(!!imagesError), 'py-2 text-xs')}
-                />
-                <Button type="button" variant="outline" size="sm" onClick={handleAddImageUrl}>
-                  <Plus size={14} /> Add
-                </Button>
-              </div>
-            </div>
-
-            {images.length > 0 && (
-              <div className="grid grid-cols-3 gap-3 pt-2">
-                {images.map((img, idx) => (
-                  <div key={`${img.url}-${idx}`} className="relative group rounded-xl border border-border bg-muted/30 p-2">
-                    <img src={resolveAssetUrl(img.url)} alt={img.alt || 'Product'} className="h-20 w-full object-contain rounded-lg bg-white" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImages((prev) => prev.filter((_, i) => i !== idx));
-                        setImageInputError('');
-                        if (error) setError('');
-                      }}
-                      className="absolute top-1.5 right-1.5 rounded-full bg-white/90 p-1 text-destructive shadow-sm hover:bg-red-50"
-                      aria-label="Remove image"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </FormField>
-
-        <FormField label="Description (HTML)" error={show('fullHtml') ? fullHtmlError : undefined}>
-          <textarea
-            value={fullHtml}
-            onChange={(e) => { setFullHtml(e.target.value); if (error) setError(''); }}
-            onBlur={() => setTouched((t) => ({ ...t, fullHtml: true }))}
-            aria-invalid={(show('fullHtml') && !!fullHtmlError) || undefined}
-            rows={5}
-            className={controlClass(show('fullHtml') && !!fullHtmlError)}
-            placeholder="<p>Product details...</p>"
-          />
-        </FormField>
-
-        <DrawerSection
-          title="Features & Specifications"
-          description="Bullet features and spec rows shown on the product page"
-        >
-          <FormField label="Product Features" hint="One feature per line (max 30)" error={show('features') ? featuresError : undefined}>
-            <textarea
-              aria-label="Product features"
-              value={featuresText}
-              onChange={(e) => { setFeaturesText(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, features: true }))}
-              aria-invalid={(show('features') && !!featuresError) || undefined}
-              rows={4}
-              className={controlClass(show('features') && !!featuresError)}
-              placeholder={'9H hardness coating\nAnti-fingerprint oleophobic layer\n99% optical clarity'}
-            />
-          </FormField>
-          <FormField label="Specifications" hint="Label / value pairs, max 30 rows (e.g. Hardness — 9H)" error={show('specs') ? specsError : undefined}>
-            <div className="space-y-2">
-              {specsList.map((s, idx) => {
-                const labelInvalid = show('specs') && !s.label.trim();
-                const valueInvalid = show('specs') && !s.value.trim();
-                return (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      aria-label={`Specification ${idx + 1} label`}
-                      value={s.label}
-                      onChange={(e) => {
-                        if (error) setError('');
-                        setSpecsList((prev) =>
-                          prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row)),
-                        );
-                      }}
-                      onBlur={() => setTouched((t) => ({ ...t, specs: true }))}
-                      aria-invalid={labelInvalid || undefined}
-                      className={clsx(controlClass(labelInvalid), 'flex-1')}
-                      placeholder="Label (e.g. Hardness)"
-                    />
-                    <input
-                      aria-label={`Specification ${idx + 1} value`}
-                      value={s.value}
-                      onChange={(e) => {
-                        if (error) setError('');
-                        setSpecsList((prev) =>
-                          prev.map((row, i) => (i === idx ? { ...row, value: e.target.value } : row)),
-                        );
-                      }}
-                      onBlur={() => setTouched((t) => ({ ...t, specs: true }))}
-                      aria-invalid={valueInvalid || undefined}
-                      className={clsx(controlClass(valueInvalid), 'flex-1')}
-                      placeholder="Value (e.g. 9H)"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Remove specification ${idx + 1}`}
-                      onClick={() => {
-                        setSpecsList((prev) => prev.filter((_, i) => i !== idx));
-                        if (error) setError('');
-                      }}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-destructive hover:bg-red-50"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                );
-              })}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSpecsList((prev) => [...prev, { label: '', value: '' }]);
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField label="Price (₹)" required error={show('price') ? priceError : undefined}>
+              <input
+                aria-label="Product price"
+                type="number"
+                min="0"
+                step="1"
+                value={price}
+                onChange={(e) => {
+                  setPrice(e.target.value);
                   if (error) setError('');
                 }}
-              >
-                <Plus size={14} /> Add Specification
-              </Button>
-            </div>
-          </FormField>
-        </DrawerSection>
-
-        <DrawerSection title="Device & Compatibility">
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Device Type">
-                <select
-                  aria-label="Device type"
-                  value={deviceType}
-                  onChange={(e) => setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')}
-                  className={controlClass()}
-                >
-                  <option value="laptop">Laptop</option>
-                  <option value="tablet">Tablet</option>
-                  <option value="mobile">Mobile</option>
-                </select>
-              </FormField>
-              <FormField label="Brand" error={show('brand') ? brandError : undefined}>
-                <select
-                  aria-label="Product brand"
-                  value={brand}
-                  onChange={(e) => { setBrand(e.target.value); if (error) setError(''); }}
-                  onBlur={() => setTouched((t) => ({ ...t, brand: true }))}
-                  aria-invalid={(show('brand') && !!brandError) || undefined}
-                  className={controlClass(show('brand') && !!brandError)}
-                >
-                  <option value="">Select Brand</option>
-                  {(optionsQuery.data?.brands || []).map((b) => (
-                    <option key={b.id} value={b.name}>{b.name}</option>
-                  ))}
-                  {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
-                    <option value={brand}>{brand}</option>
-                  )}
-                </select>
-              </FormField>
-            </div>
-
+                onBlur={() => setTouched((t) => ({ ...t, price: true }))}
+                aria-invalid={show('price') && !!priceError}
+                className={controlClass(show('price') && !!priceError)}
+              />
+            </FormField>
             <FormField
-              label="Compatible Devices"
-              hint={`Select a device from the dropdown to link it and auto-fill model numbers, years & specs (${selectedDeviceIds.length}/200 linked).`}
-              error={show('devices') ? devicesError : undefined}
+              label="Screen Size (inches)"
+              required
+              error={show('size') ? sizeError : undefined}
+            >
+              <input
+                aria-label="Screen size"
+                value={size}
+                onChange={(e) => {
+                  setSize(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, size: true }))}
+                aria-invalid={show('size') && !!sizeError}
+                className={controlClass(show('size') && !!sizeError)}
+                placeholder="14.2"
+              />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField
+              label="Type"
+              hint={
+                productType === 'PRIVACY'
+                  ? 'Privacy filter: Yes (derived)'
+                  : 'Privacy filter: No (derived)'
+              }
             >
               <select
-                aria-label="Add compatible device"
-                value=""
-                onChange={(e) => {
-                  const id = e.target.value;
-                  if (!id || selectedDeviceIds.includes(id)) return;
-                  setTouched((t) => ({ ...t, devices: true }));
-                  applySelectedDevices([...selectedDeviceIds, id]);
-                }}
-                className={controlClass(show('devices') && !!devicesError)}
-                disabled={devicesQuery.isLoading}
+                aria-label="Product type"
+                value={productType}
+                onChange={(e) => setProductType(e.target.value)}
+                className={controlClass()}
               >
-                <option value="">
-                  {devicesQuery.isLoading
-                    ? 'Loading devices...'
-                    : availableDevices.length === 0
-                      ? 'No devices found for selected brand/type'
-                      : '+ Select device to link...'}
-                </option>
-                {availableDevices
-                  .filter((d) => !selectedDeviceIds.includes(d.id))
-                  .map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.device_name} ({d.model_number}) — {d.screen_size}&quot;
-                    </option>
-                  ))}
+                {(
+                  optionsQuery.data?.product_types || [
+                    'PRIVACY',
+                    'SCREEN_PROTECTOR',
+                    'MATTE',
+                    'GLOSSY',
+                    'BLUE_LIGHT',
+                    'CLEAR',
+                  ]
+                ).map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
+            </FormField>
+            <FormField label="Ribbon Tag" error={show('ribbon') ? ribbonError : undefined}>
+              <input
+                aria-label="Ribbon tag"
+                value={ribbon}
+                onChange={(e) => {
+                  setRibbon(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, ribbon: true }))}
+                aria-invalid={(show('ribbon') && !!ribbonError) || undefined}
+                className={controlClass(show('ribbon') && !!ribbonError)}
+                placeholder="Best Seller"
+              />
+            </FormField>
+          </div>
 
-              {selectedDevices.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {selectedDevices.map((d) => (
-                    <span
-                      key={d.id}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+          <FormField label="Subtitle" error={show('subtitle') ? subtitleError : undefined}>
+            <input
+              aria-label="Subtitle"
+              value={subtitle}
+              onChange={(e) => {
+                setSubtitle(e.target.value);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, subtitle: true }))}
+              aria-invalid={(show('subtitle') && !!subtitleError) || undefined}
+              className={controlClass(show('subtitle') && !!subtitleError)}
+              placeholder="Short one-line summary"
+            />
+          </FormField>
+
+          <FormField
+            label="URL Slug"
+            hint={
+              product
+                ? 'Changing a published slug will break existing product links.'
+                : 'Leave blank to auto-generate from product name.'
+            }
+            error={show('slug') ? slugError : undefined}
+          >
+            <input
+              value={slug}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSlug(val);
+                setSlugManual(val.trim().length > 0);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+              aria-invalid={show('slug') && !!slugError}
+              className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+              aria-label="URL slug"
+              placeholder="auto-generated-from-name"
+            />
+          </FormField>
+
+          <FormField
+            label="Product Images"
+            hint={`Up to 12 images (${images.length}/12).`}
+            error={imagesError || undefined}
+          >
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary">
+                  <Upload size={14} />
+                  {uploading ? 'Uploading...' : 'Upload Image'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleUploadFile}
+                    className="hidden"
+                    disabled={uploading}
+                  />
+                </label>
+                <div className="flex flex-1 min-w-[200px] gap-2">
+                  <input
+                    value={imageUrlInput}
+                    onChange={(e) => {
+                      setImageUrlInput(e.target.value);
+                      if (imageInputError) setImageInputError('');
+                      if (error) setError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddImageUrl();
+                      }
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, images: true }))}
+                    aria-label="Image URL"
+                    aria-invalid={!!imagesError || undefined}
+                    placeholder="Or paste image URL..."
+                    className={clsx(controlClass(!!imagesError), 'py-2 text-xs')}
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddImageUrl}>
+                    <Plus size={14} /> Add
+                  </Button>
+                </div>
+              </div>
+
+              {images.length > 0 && (
+                <div className="grid grid-cols-3 gap-3 pt-2">
+                  {images.map((img, idx) => (
+                    <div
+                      key={`${img.url}-${idx}`}
+                      className="relative group rounded-xl border border-border bg-muted/30 p-2"
                     >
-                      <span>{d.device_name}</span>
-                      <span className="font-mono text-[10px] opacity-80">({d.model_number})</span>
+                      <img
+                        src={resolveAssetUrl(img.url)}
+                        alt={img.alt || 'Product'}
+                        className="h-20 w-full object-contain rounded-lg bg-white"
+                      />
                       <button
                         type="button"
                         onClick={() => {
-                          setTouched((t) => ({ ...t, devices: true }));
-                          applySelectedDevices(selectedDeviceIds.filter((id) => id !== d.id));
+                          setImages((prev) => prev.filter((_, i) => i !== idx));
+                          setImageInputError('');
+                          if (error) setError('');
                         }}
-                        aria-label={`Remove ${d.device_name}`}
-                        className="rounded-full p-0.5 hover:bg-primary/20"
+                        className="absolute top-1.5 right-1.5 rounded-full bg-white/90 p-1 text-destructive shadow-sm hover:bg-red-50"
+                        aria-label="Remove image"
                       >
-                        <X size={11} />
+                        <Trash2 size={12} />
                       </button>
-                    </span>
+                    </div>
                   ))}
                 </div>
               )}
-
-              {(deviceName || modelNumbers.length > 0 || modelYears.length > 0 || series) && (
-                <div className="mt-2 rounded-lg bg-slate-50 border border-border/70 px-3 py-2 text-[11px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
-                  {deviceName && (
-                    <span>
-                      <strong className="text-foreground">Device:</strong> {deviceName}
-                    </span>
-                  )}
-                  {series && (
-                    <span>
-                      <strong className="text-foreground">Series:</strong> {series}
-                    </span>
-                  )}
-                  {modelNumbers.length > 0 && (
-                    <span>
-                      <strong className="text-foreground">Models:</strong>{' '}
-                      <span className="font-mono">{modelNumbers.join(', ')}</span>
-                    </span>
-                  )}
-                  {modelYears.length > 0 && (
-                    <span>
-                      <strong className="text-foreground">Years:</strong> {modelYears.join(', ')}
-                    </span>
-                  )}
-                </div>
-              )}
-            </FormField>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField label="Aspect Ratio" error={show('aspectRatio') ? aspectRatioError : undefined}>
-                <select
-                  aria-label="Aspect ratio"
-                  value={aspectRatio}
-                  onChange={(e) => { setAspectRatio(e.target.value); if (error) setError(''); }}
-                  onBlur={() => setTouched((t) => ({ ...t, aspectRatio: true }))}
-                  aria-invalid={(show('aspectRatio') && !!aspectRatioError) || undefined}
-                  className={controlClass(show('aspectRatio') && !!aspectRatioError)}
-                >
-                  <option value="">Select Ratio</option>
-                  {aspectRatioOptions.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                  {aspectRatio && !aspectRatioOptions.includes(aspectRatio) && (
-                    <option value={aspectRatio}>{aspectRatio}</option>
-                  )}
-                </select>
-              </FormField>
-              <FormField label="Finish" error={show('finish') ? finishError : undefined}>
-                <select
-                  aria-label="Finish"
-                  value={finish}
-                  onChange={(e) => { setFinish(e.target.value); if (error) setError(''); }}
-                  onBlur={() => setTouched((t) => ({ ...t, finish: true }))}
-                  aria-invalid={(show('finish') && !!finishError) || undefined}
-                  className={controlClass(show('finish') && !!finishError)}
-                >
-                  <option value="">Select Finish</option>
-                  {finishOptions.map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                  {finish && !finishOptions.includes(finish) && (
-                    <option value={finish}>{finish}</option>
-                  )}
-                </select>
-              </FormField>
             </div>
+          </FormField>
 
-            <FormField label="Extra Search Keywords" hint="Press Enter or comma to add aliases (max 40 keywords, 80 characters each)" error={keywordsError || undefined}>
-              <div onBlur={() => setTouched((t) => ({ ...t, keywords: true }))}>
-                <TagInput
-                  ariaLabel="Extra search keywords tag input"
-                  values={keywords}
-                  onChange={(next) => {
-                    setKeywords(next);
+          <FormField
+            label="Description (HTML)"
+            error={show('fullHtml') ? fullHtmlError : undefined}
+          >
+            <textarea
+              value={fullHtml}
+              onChange={(e) => {
+                setFullHtml(e.target.value);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, fullHtml: true }))}
+              aria-invalid={(show('fullHtml') && !!fullHtmlError) || undefined}
+              rows={5}
+              className={controlClass(show('fullHtml') && !!fullHtmlError)}
+              placeholder="<p>Product details...</p>"
+            />
+          </FormField>
+
+          <DrawerSection
+            title="Features & Specifications"
+            description="Bullet features and spec rows shown on the product page"
+          >
+            <FormField
+              label="Product Features"
+              hint="One feature per line (max 30)"
+              error={show('features') ? featuresError : undefined}
+            >
+              <textarea
+                aria-label="Product features"
+                value={featuresText}
+                onChange={(e) => {
+                  setFeaturesText(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, features: true }))}
+                aria-invalid={(show('features') && !!featuresError) || undefined}
+                rows={4}
+                className={controlClass(show('features') && !!featuresError)}
+                placeholder={
+                  '9H hardness coating\nAnti-fingerprint oleophobic layer\n99% optical clarity'
+                }
+              />
+            </FormField>
+            <FormField
+              label="Specifications"
+              hint="Label / value pairs, max 30 rows (e.g. Hardness — 9H)"
+              error={show('specs') ? specsError : undefined}
+            >
+              <div className="space-y-2">
+                {specsList.map((s, idx) => {
+                  const labelInvalid = show('specs') && !s.label.trim();
+                  const valueInvalid = show('specs') && !s.value.trim();
+                  return (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        aria-label={`Specification ${idx + 1} label`}
+                        value={s.label}
+                        onChange={(e) => {
+                          if (error) setError('');
+                          setSpecsList((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, label: e.target.value } : row,
+                            ),
+                          );
+                        }}
+                        onBlur={() => setTouched((t) => ({ ...t, specs: true }))}
+                        aria-invalid={labelInvalid || undefined}
+                        className={clsx(controlClass(labelInvalid), 'flex-1')}
+                        placeholder="Label (e.g. Hardness)"
+                      />
+                      <input
+                        aria-label={`Specification ${idx + 1} value`}
+                        value={s.value}
+                        onChange={(e) => {
+                          if (error) setError('');
+                          setSpecsList((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, value: e.target.value } : row,
+                            ),
+                          );
+                        }}
+                        onBlur={() => setTouched((t) => ({ ...t, specs: true }))}
+                        aria-invalid={valueInvalid || undefined}
+                        className={clsx(controlClass(valueInvalid), 'flex-1')}
+                        placeholder="Value (e.g. 9H)"
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remove specification ${idx + 1}`}
+                        onClick={() => {
+                          setSpecsList((prev) => prev.filter((_, i) => i !== idx));
+                          if (error) setError('');
+                        }}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border text-destructive hover:bg-red-50"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSpecsList((prev) => [...prev, { label: '', value: '' }]);
                     if (error) setError('');
                   }}
-                  normalize={normalizeKeywordTag}
-                  placeholder="anti-glare, retina, touch bar"
-                />
+                >
+                  <Plus size={14} /> Add Specification
+                </Button>
               </div>
             </FormField>
+          </DrawerSection>
 
-            <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
-              <p className="text-xs font-semibold text-foreground">
-                Appears in ({previewCategories.length} categor{previewCategories.length === 1 ? 'y' : 'ies'})
-              </p>
-              {previewCategories.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {categoriesQuery.isLoading ? 'Loading categories…' : 'No matching categories yet.'}
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5" data-testid="appears-in-preview">
-                  {previewCategories.map((c) => (
-                    <span
-                      key={c.id}
-                      title={`Level ${c.level} · ${c.slug}`}
-                      className={clsx(
-                        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border',
-                        categoryOverrides.includes(c.id)
-                          ? 'bg-primary text-white border-primary'
-                          : 'bg-white text-foreground border-border',
-                      )}
-                    >
-                      {c.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setOverridePickerOpen((v) => !v)}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                {overridePickerOpen
-                  ? 'Hide manual category overrides'
-                  : `Manual category overrides (${categoryOverrides.length}/20)`}
-              </button>
-              {overridesError && <p className="text-xs text-destructive">{overridesError}</p>}
-              {overridePickerOpen && (
-                <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border bg-white p-2">
-                  {(categoriesQuery.data || [])
-                    .filter((c) => c.status === 1 && c.level > 0)
-                    .map((c) => (
-                      <label key={c.id} className="flex items-center gap-2 text-xs cursor-pointer py-0.5">
-                        <input
-                          type="checkbox"
-                          checked={categoryOverrides.includes(c.id)}
-                          onChange={(e) => {
-                            if (error) setError('');
-                            setCategoryOverrides((prev) =>
-                              e.target.checked
-                                ? Array.from(new Set([...prev, c.id]))
-                                : prev.filter((id) => id !== c.id),
-                            );
-                          }}
-                        />
-                        <span style={{ paddingLeft: `${(c.level - 1) * 12}px` }}>{c.name}</span>
-                      </label>
+          <DrawerSection title="Device & Compatibility">
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Device Type">
+                  <select
+                    aria-label="Device type"
+                    value={deviceType}
+                    onChange={(e) =>
+                      setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')
+                    }
+                    className={controlClass()}
+                  >
+                    <option value="laptop">Laptop</option>
+                    <option value="tablet">Tablet</option>
+                    <option value="mobile">Mobile</option>
+                  </select>
+                </FormField>
+                <FormField label="Brand" error={show('brand') ? brandError : undefined}>
+                  <select
+                    aria-label="Product brand"
+                    value={brand}
+                    onChange={(e) => {
+                      setBrand(e.target.value);
+                      if (error) setError('');
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, brand: true }))}
+                    aria-invalid={(show('brand') && !!brandError) || undefined}
+                    className={controlClass(show('brand') && !!brandError)}
+                  >
+                    <option value="">Select Brand</option>
+                    {(optionsQuery.data?.brands || []).map((b) => (
+                      <option key={b.id} value={b.name}>
+                        {b.name}
+                      </option>
                     ))}
+                    {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
+                      <option value={brand}>{brand}</option>
+                    )}
+                  </select>
+                </FormField>
+              </div>
+
+              <FormField
+                label="Compatible Devices"
+                hint={`Select a device from the dropdown to link it and auto-fill model numbers, years & specs (${selectedDeviceIds.length}/200 linked).`}
+                error={show('devices') ? devicesError : undefined}
+              >
+                <select
+                  aria-label="Add compatible device"
+                  value=""
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    if (!id || selectedDeviceIds.includes(id)) return;
+                    setTouched((t) => ({ ...t, devices: true }));
+                    applySelectedDevices([...selectedDeviceIds, id]);
+                  }}
+                  className={controlClass(show('devices') && !!devicesError)}
+                  disabled={devicesQuery.isLoading}
+                >
+                  <option value="">
+                    {devicesQuery.isLoading
+                      ? 'Loading devices...'
+                      : availableDevices.length === 0
+                        ? 'No devices found for selected brand/type'
+                        : '+ Select device to link...'}
+                  </option>
+                  {availableDevices
+                    .filter((d) => !selectedDeviceIds.includes(d.id))
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.device_name} ({d.model_number}) — {d.screen_size}&quot;
+                      </option>
+                    ))}
+                </select>
+
+                {selectedDevices.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {selectedDevices.map((d) => (
+                      <span
+                        key={d.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                      >
+                        <span>{d.device_name}</span>
+                        <span className="font-mono text-[10px] opacity-80">({d.model_number})</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTouched((t) => ({ ...t, devices: true }));
+                            applySelectedDevices(selectedDeviceIds.filter((id) => id !== d.id));
+                          }}
+                          aria-label={`Remove ${d.device_name}`}
+                          className="rounded-full p-0.5 hover:bg-primary/20"
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {(deviceName || modelNumbers.length > 0 || modelYears.length > 0 || series) && (
+                  <div className="mt-2 rounded-lg bg-slate-50 border border-border/70 px-3 py-2 text-[11px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
+                    {deviceName && (
+                      <span>
+                        <strong className="text-foreground">Device:</strong> {deviceName}
+                      </span>
+                    )}
+                    {series && (
+                      <span>
+                        <strong className="text-foreground">Series:</strong> {series}
+                      </span>
+                    )}
+                    {modelNumbers.length > 0 && (
+                      <span>
+                        <strong className="text-foreground">Models:</strong>{' '}
+                        <span className="font-mono">{modelNumbers.join(', ')}</span>
+                      </span>
+                    )}
+                    {modelYears.length > 0 && (
+                      <span>
+                        <strong className="text-foreground">Years:</strong> {modelYears.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </FormField>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField
+                  label="Aspect Ratio"
+                  error={show('aspectRatio') ? aspectRatioError : undefined}
+                >
+                  <select
+                    aria-label="Aspect ratio"
+                    value={aspectRatio}
+                    onChange={(e) => {
+                      setAspectRatio(e.target.value);
+                      if (error) setError('');
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, aspectRatio: true }))}
+                    aria-invalid={(show('aspectRatio') && !!aspectRatioError) || undefined}
+                    className={controlClass(show('aspectRatio') && !!aspectRatioError)}
+                  >
+                    <option value="">Select Ratio</option>
+                    {aspectRatioOptions.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                    {aspectRatio && !aspectRatioOptions.includes(aspectRatio) && (
+                      <option value={aspectRatio}>{aspectRatio}</option>
+                    )}
+                  </select>
+                </FormField>
+                <FormField label="Finish" error={show('finish') ? finishError : undefined}>
+                  <select
+                    aria-label="Finish"
+                    value={finish}
+                    onChange={(e) => {
+                      setFinish(e.target.value);
+                      if (error) setError('');
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, finish: true }))}
+                    aria-invalid={(show('finish') && !!finishError) || undefined}
+                    className={controlClass(show('finish') && !!finishError)}
+                  >
+                    <option value="">Select Finish</option>
+                    {finishOptions.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                    {finish && !finishOptions.includes(finish) && (
+                      <option value={finish}>{finish}</option>
+                    )}
+                  </select>
+                </FormField>
+              </div>
+
+              <FormField
+                label="Extra Search Keywords"
+                hint="Press Enter or comma to add aliases (max 40 keywords, 80 characters each)"
+                error={keywordsError || undefined}
+              >
+                <div onBlur={() => setTouched((t) => ({ ...t, keywords: true }))}>
+                  <TagInput
+                    ariaLabel="Extra search keywords tag input"
+                    values={keywords}
+                    onChange={(next) => {
+                      setKeywords(next);
+                      if (error) setError('');
+                    }}
+                    normalize={normalizeKeywordTag}
+                    placeholder="anti-glare, retina, touch bar"
+                  />
                 </div>
-              )}
+              </FormField>
+
+              <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+                <p className="text-xs font-semibold text-foreground">
+                  Appears in ({previewCategories.length} categor
+                  {previewCategories.length === 1 ? 'y' : 'ies'})
+                </p>
+                {previewCategories.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {categoriesQuery.isLoading
+                      ? 'Loading categories…'
+                      : 'No matching categories yet.'}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5" data-testid="appears-in-preview">
+                    {previewCategories.map((c) => (
+                      <span
+                        key={c.id}
+                        title={`Level ${c.level} · ${c.slug}`}
+                        className={clsx(
+                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium border',
+                          categoryOverrides.includes(c.id)
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-white text-foreground border-border',
+                        )}
+                      >
+                        {c.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOverridePickerOpen((v) => !v)}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  {overridePickerOpen
+                    ? 'Hide manual category overrides'
+                    : `Manual category overrides (${categoryOverrides.length}/20)`}
+                </button>
+                {overridesError && <p className="text-xs text-destructive">{overridesError}</p>}
+                {overridePickerOpen && (
+                  <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-border bg-white p-2">
+                    {(categoriesQuery.data || [])
+                      .filter((c) => c.status === 1 && c.level > 0)
+                      .map((c) => (
+                        <label
+                          key={c.id}
+                          className="flex items-center gap-2 text-xs cursor-pointer py-0.5"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={categoryOverrides.includes(c.id)}
+                            onChange={(e) => {
+                              if (error) setError('');
+                              setCategoryOverrides((prev) =>
+                                e.target.checked
+                                  ? Array.from(new Set([...prev, c.id]))
+                                  : prev.filter((id) => id !== c.id),
+                              );
+                            }}
+                          />
+                          <span style={{ paddingLeft: `${(c.level - 1) * 12}px` }}>{c.name}</span>
+                        </label>
+                      ))}
+                  </div>
+                )}
+              </div>
             </div>
+          </DrawerSection>
+
+          <DrawerSection
+            title="SEO Metadata"
+            description="Custom search engine title &amp; description"
+          >
+            <FormField label="Meta Title" error={show('metaTitle') ? metaTitleError : undefined}>
+              <input
+                value={metaTitle}
+                onChange={(e) => {
+                  setMetaTitle(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, metaTitle: true }))}
+                aria-invalid={(show('metaTitle') && !!metaTitleError) || undefined}
+                className={controlClass(show('metaTitle') && !!metaTitleError)}
+                placeholder="e.g., MacBook Air 15 Privacy Screen Guard (A3241)"
+              />
+            </FormField>
+            <FormField
+              label="Meta Description"
+              error={show('metaDescription') ? metaDescriptionError : undefined}
+            >
+              <textarea
+                value={metaDescription}
+                onChange={(e) => {
+                  setMetaDescription(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, metaDescription: true }))}
+                aria-invalid={(show('metaDescription') && !!metaDescriptionError) || undefined}
+                rows={2}
+                className={controlClass(show('metaDescription') && !!metaDescriptionError)}
+                placeholder="Short summary for Google search results..."
+              />
+            </FormField>
+          </DrawerSection>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-border bg-white p-4">
+            <Switch checked={isAvailable} onChange={setIsAvailable} label="In Stock / Available" />
+            <FormField label="Publish Status">
+              <select
+                aria-label="Publish status"
+                value={status}
+                onChange={(e) => setStatus(Number(e.target.value))}
+                className={controlClass()}
+              >
+                <option value={1}>Published</option>
+                <option value={0}>Draft</option>
+              </select>
+            </FormField>
           </div>
-        </DrawerSection>
-
-        <DrawerSection title="SEO Metadata" description="Custom search engine title &amp; description">
-          <FormField label="Meta Title" error={show('metaTitle') ? metaTitleError : undefined}>
-            <input
-              value={metaTitle}
-              onChange={(e) => { setMetaTitle(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, metaTitle: true }))}
-              aria-invalid={(show('metaTitle') && !!metaTitleError) || undefined}
-              className={controlClass(show('metaTitle') && !!metaTitleError)}
-              placeholder="e.g., MacBook Air 15 Privacy Screen Guard (A3241)"
-            />
-          </FormField>
-          <FormField label="Meta Description" error={show('metaDescription') ? metaDescriptionError : undefined}>
-            <textarea
-              value={metaDescription}
-              onChange={(e) => { setMetaDescription(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, metaDescription: true }))}
-              aria-invalid={(show('metaDescription') && !!metaDescriptionError) || undefined}
-              rows={2}
-              className={controlClass(show('metaDescription') && !!metaDescriptionError)}
-              placeholder="Short summary for Google search results..."
-            />
-          </FormField>
-        </DrawerSection>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-border bg-white p-4">
-          <Switch checked={isAvailable} onChange={setIsAvailable} label="In Stock / Available" />
-          <FormField label="Publish Status">
-            <select aria-label="Publish status" value={status} onChange={(e) => setStatus(Number(e.target.value))} className={controlClass()}>
-              <option value={1}>Published</option>
-              <option value={0}>Draft</option>
-            </select>
-          </FormField>
-        </div>
-      </form>
+        </form>
       )}
     </Drawer>
   );

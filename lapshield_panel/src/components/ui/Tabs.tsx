@@ -63,9 +63,7 @@ export function Tabs({
               <span
                 className={clsx(
                   'rounded-full px-1.5 py-0.2 text-[10px] font-semibold',
-                  isDark
-                    ? 'bg-white/20 text-white'
-                    : 'bg-primary/10 text-primary',
+                  isDark ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary',
                 )}
               >
                 {tab.badge}

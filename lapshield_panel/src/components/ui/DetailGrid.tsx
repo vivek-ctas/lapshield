@@ -34,7 +34,9 @@ export function DetailGrid({ items }: { items: DetailItem[] }) {
               )}
               title={typeof item.value === 'string' ? item.value : undefined}
             >
-              {item.value !== undefined && item.value !== null && item.value !== '' ? item.value : '—'}
+              {item.value !== undefined && item.value !== null && item.value !== ''
+                ? item.value
+                : '—'}
             </span>
             {item.copyValue && <CopyButton value={item.copyValue} className="shrink-0" />}
           </dd>

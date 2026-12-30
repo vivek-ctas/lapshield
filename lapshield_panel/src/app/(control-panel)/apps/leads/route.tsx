@@ -80,16 +80,14 @@ export default function LeadsRoute() {
         : 'border-input focus:border-primary focus:ring-primary/20',
     );
 
-  const noteError = editNote.trim().length > 1000 ? 'Admin note must be 1,000 characters or less.' : '';
+  const noteError =
+    editNote.trim().length > 1000 ? 'Admin note must be 1,000 characters or less.' : '';
   const showNoteError = (noteSubmitted || noteTouched) && !!noteError;
 
   const debouncedQ = useDebouncedValue(search, 300);
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: [
-      'admin-leads',
-      { statusFilter, q: debouncedQ, sortBy, page, limit },
-    ],
+    queryKey: ['admin-leads', { statusFilter, q: debouncedQ, sortBy, page, limit }],
     queryFn: async () => {
       const qs = new URLSearchParams();
       if (debouncedQ) qs.set('q', debouncedQ);
@@ -315,9 +313,7 @@ export default function LeadsRoute() {
                 >
                   <td className="px-5 py-3.5 whitespace-nowrap">
                     <p className="font-medium text-foreground">{lead.name}</p>
-                    {lead.phone && (
-                      <p className="text-xs text-muted-foreground">{lead.phone}</p>
-                    )}
+                    {lead.phone && <p className="text-xs text-muted-foreground">{lead.phone}</p>}
                   </td>
                   <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                     <div className="inline-flex items-center gap-2">
@@ -370,7 +366,11 @@ export default function LeadsRoute() {
         open={!!selected}
         onClose={() => setSelected(null)}
         title={selected ? selected.name : 'Enquiry'}
-        subtitle={selected ? `${selected.email}${selected.created_at ? ` · ${formatDateTime(selected.created_at)}` : ''}` : ''}
+        subtitle={
+          selected
+            ? `${selected.email}${selected.created_at ? ` · ${formatDateTime(selected.created_at)}` : ''}`
+            : ''
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setSelected(null)}>

@@ -50,7 +50,8 @@ export async function seedBrands() {
   logger.info(`[SEED] Seeded ${DEFAULT_BRANDS.length} brands.`);
 }
 
-const isDirectRun = process.argv[1]?.endsWith('seed-brands.ts') || process.argv[1]?.endsWith('seed-brands.js');
+const isDirectRun =
+  process.argv[1]?.endsWith('seed-brands.ts') || process.argv[1]?.endsWith('seed-brands.js');
 if (isDirectRun) {
   mongoose
     .connect(config.mongoose.url)

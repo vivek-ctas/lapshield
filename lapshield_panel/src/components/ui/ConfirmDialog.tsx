@@ -52,9 +52,7 @@ export function ConfirmDialog({
             <AlertTriangle size={20} />
           </div>
           <div>
-            <h2 className="font-display text-base font-semibold text-foreground">
-              {title}
-            </h2>
+            <h2 className="font-display text-base font-semibold text-foreground">{title}</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">{message}</p>
           </div>
         </div>
@@ -62,11 +60,7 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button
-            variant={danger ? 'danger' : 'primary'}
-            onClick={onConfirm}
-            loading={loading}
-          >
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>
             {confirmLabel}
           </Button>
         </div>

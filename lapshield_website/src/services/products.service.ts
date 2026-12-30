@@ -1,15 +1,12 @@
 import { apiFetch, resolveImageUrl } from '@/lib/api';
-import type {
-  ApiEnvelope,
-  CatalogParams,
-  CatalogResponse,
-  Product,
-  SearchResponse,
-} from '@/types';
+import type { ApiEnvelope, CatalogParams, CatalogResponse, Product, SearchResponse } from '@/types';
 
 export function mapApiProduct(p: any, idx = 0): Product {
   const images = Array.isArray(p.images)
-    ? p.images.map((img: any) => ({ url: resolveImageUrl(img?.url || img), alt: img?.alt || p.name }))
+    ? p.images.map((img: any) => ({
+        url: resolveImageUrl(img?.url || img),
+        alt: img?.alt || p.name,
+      }))
     : [];
   return {
     ...p,
@@ -24,9 +21,8 @@ export async function fetchProducts(): Promise<{
   products: Product[];
   error: string | null;
 }> {
-  const { data, error } = await apiFetch<ApiEnvelope<{ products?: any[] } | any[]>>(
-    '/public/products',
-  );
+  const { data, error } =
+    await apiFetch<ApiEnvelope<{ products?: any[] } | any[]>>('/public/products');
   if (error || !data) {
     return { products: [], error: error ?? 'Failed to load products' };
   }

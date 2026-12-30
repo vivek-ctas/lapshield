@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, Pencil, Upload } from 'lucide-react';
-import { Alert, Button, DetailGrid, Drawer, DrawerSection, FormField, StatusBadge, Tabs, inputClass } from '@/components/ui';
+import {
+  Alert,
+  Button,
+  DetailGrid,
+  Drawer,
+  DrawerSection,
+  FormField,
+  StatusBadge,
+  Tabs,
+  inputClass,
+} from '@/components/ui';
 import { resolveAssetUrl } from '@/utils/api';
 import { slugify } from '@/lib/slugify';
 import { useToast } from '@/contexts/ToastContext';
@@ -116,10 +126,19 @@ export function BlogDrawer({
       : excerptTrim.length > 500
         ? 'Excerpt must be 500 characters or less.'
         : '';
-  const coverError = !coverTrim ? 'Cover image is required.' : !isValidImageUrl(coverTrim) ? 'Enter a valid image URL or /uploads/... path.' : '';
-  const contentError = !contentTrim ? 'Content is required.' : content.length > 50000 ? 'Content must be 50,000 characters or less.' : '';
+  const coverError = !coverTrim
+    ? 'Cover image is required.'
+    : !isValidImageUrl(coverTrim)
+      ? 'Enter a valid image URL or /uploads/... path.'
+      : '';
+  const contentError = !contentTrim
+    ? 'Content is required.'
+    : content.length > 50000
+      ? 'Content must be 50,000 characters or less.'
+      : '';
   const authorError = author.trim().length > 120 ? 'Author must be 120 characters or less.' : '';
-  const readTimeError = readTime.trim().length > 40 ? 'Read time must be 40 characters or less.' : '';
+  const readTimeError =
+    readTime.trim().length > 40 ? 'Read time must be 40 characters or less.' : '';
 
   const show = (key: string) => submitted || !!touched[key];
 
@@ -145,7 +164,16 @@ export function BlogDrawer({
     e.preventDefault();
     setSubmitted(true);
     setError('');
-    if (titleError || slugError || excerptError || coverError || contentError || authorError || readTimeError) return;
+    if (
+      titleError ||
+      slugError ||
+      excerptError ||
+      coverError ||
+      contentError ||
+      authorError ||
+      readTimeError
+    )
+      return;
     setSaving(true);
     try {
       const payload: Partial<AdminBlogPost> = {
@@ -185,8 +213,12 @@ export function BlogDrawer({
       footer={
         isViewMode ? (
           <>
-            <Button variant="outline" onClick={onClose}>Close</Button>
-            <Button onClick={() => setActiveTab('edit')}><Pencil size={14} /> Edit Details</Button>
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+            <Button onClick={() => setActiveTab('edit')}>
+              <Pencil size={14} /> Edit Details
+            </Button>
           </>
         ) : (
           <>
@@ -218,7 +250,11 @@ export function BlogDrawer({
         <div className="space-y-4">
           {post.cover_image && (
             <div className="rounded-xl border border-border bg-white p-2">
-              <img src={resolveAssetUrl(post.cover_image)} alt={post.title} className="h-44 w-full object-cover rounded-lg" />
+              <img
+                src={resolveAssetUrl(post.cover_image)}
+                alt={post.title}
+                className="h-44 w-full object-cover rounded-lg"
+              />
             </div>
           )}
           <DetailGrid
@@ -227,126 +263,178 @@ export function BlogDrawer({
               { label: 'Slug', value: post.slug, mono: true, copyValue: post.slug, full: true },
               { label: 'Author', value: post.author || 'Lapshield Team' },
               { label: 'Read Time', value: post.read_time || '2 min read' },
-              { label: 'Status', value: <StatusBadge label={post.status === 1 ? 'Published' : 'Draft'} tone={post.status === 1 ? 'success' : 'neutral'} /> },
+              {
+                label: 'Status',
+                value: (
+                  <StatusBadge
+                    label={post.status === 1 ? 'Published' : 'Draft'}
+                    tone={post.status === 1 ? 'success' : 'neutral'}
+                  />
+                ),
+              },
               { label: 'Excerpt', value: post.excerpt || '—', full: true },
             ]}
           />
           {post.content && (
             <DrawerSection title="Content Preview">
-              <div className="prose prose-sm max-w-none text-foreground/85 max-h-64 overflow-y-auto" dangerouslySetInnerHTML={{ __html: post.content }} />
+              <div
+                className="prose prose-sm max-w-none text-foreground/85 max-h-64 overflow-y-auto"
+                dangerouslySetInnerHTML={{ __html: post.content }}
+              />
             </DrawerSection>
           )}
         </div>
       ) : (
-      <form id="blog-form" noValidate onSubmit={handleSubmit} className="space-y-4">
-        {error && <Alert tone="error" message={error} />}
+        <form id="blog-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+          {error && <Alert tone="error" message={error} />}
 
-        <FormField label="Title" required error={show('title') ? titleError : undefined}>
-          <input
-            value={title}
-            onChange={(e) => {
-              const val = e.target.value;
-              setTitle(val);
-              if (!slugManual) setSlug(slugify(val));
-              if (error) setError('');
-            }}
-            onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-            aria-invalid={show('title') && !!titleError}
-            className={controlClass(show('title') && !!titleError)}
-            placeholder="How to Choose a Laptop Privacy Screen"
-          />
-        </FormField>
+          <FormField label="Title" required error={show('title') ? titleError : undefined}>
+            <input
+              value={title}
+              onChange={(e) => {
+                const val = e.target.value;
+                setTitle(val);
+                if (!slugManual) setSlug(slugify(val));
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+              aria-invalid={show('title') && !!titleError}
+              className={controlClass(show('title') && !!titleError)}
+              placeholder="How to Choose a Laptop Privacy Screen"
+            />
+          </FormField>
 
-        <FormField label="URL Slug" hint="Leave blank to auto-generate from title." error={show('slug') ? slugError : undefined}>
-          <input
-            value={slug}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSlug(val);
-              setSlugManual(val.trim().length > 0);
-              if (error) setError('');
-            }}
-            onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
-            aria-invalid={show('slug') && !!slugError}
-            className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
-            placeholder="how-to-choose-privacy-screen"
-          />
-        </FormField>
+          <FormField
+            label="URL Slug"
+            hint="Leave blank to auto-generate from title."
+            error={show('slug') ? slugError : undefined}
+          >
+            <input
+              value={slug}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSlug(val);
+                setSlugManual(val.trim().length > 0);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+              aria-invalid={show('slug') && !!slugError}
+              className={clsx(controlClass(show('slug') && !!slugError), 'font-mono text-xs')}
+              placeholder="how-to-choose-privacy-screen"
+            />
+          </FormField>
 
-        <FormField label="Excerpt / Description" required error={show('excerpt') ? excerptError : undefined}>
-          <textarea
-            value={excerpt}
-            onChange={(e) => { setExcerpt(e.target.value); if (error) setError(''); }}
-            onBlur={() => setTouched((t) => ({ ...t, excerpt: true }))}
-            aria-invalid={show('excerpt') && !!excerptError}
-            rows={2}
-            className={controlClass(show('excerpt') && !!excerptError)}
-            placeholder="Short summary shown on the blog listing..."
-          />
-        </FormField>
+          <FormField
+            label="Excerpt / Description"
+            required
+            error={show('excerpt') ? excerptError : undefined}
+          >
+            <textarea
+              value={excerpt}
+              onChange={(e) => {
+                setExcerpt(e.target.value);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, excerpt: true }))}
+              aria-invalid={show('excerpt') && !!excerptError}
+              rows={2}
+              className={controlClass(show('excerpt') && !!excerptError)}
+              placeholder="Short summary shown on the blog listing..."
+            />
+          </FormField>
 
-        <FormField label="Cover Image URL" required error={show('cover_image') ? coverError : undefined}>
-          <div className="space-y-2">
-            <div className="flex gap-2">
-              <input
-                value={coverImage}
-                onChange={(e) => { setCoverImage(e.target.value); if (error) setError(''); }}
-                onBlur={() => setTouched((t) => ({ ...t, cover_image: true }))}
-                aria-invalid={show('cover_image') && !!coverError}
-                className={controlClass(show('cover_image') && !!coverError)}
-                placeholder="https://... or /uploads/..."
-              />
-              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary">
-                <Upload size={14} />
-                {uploading ? '...' : 'Upload'}
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUpload} className="hidden" disabled={uploading} />
-              </label>
+          <FormField
+            label="Cover Image URL"
+            required
+            error={show('cover_image') ? coverError : undefined}
+          >
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  value={coverImage}
+                  onChange={(e) => {
+                    setCoverImage(e.target.value);
+                    if (error) setError('');
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, cover_image: true }))}
+                  aria-invalid={show('cover_image') && !!coverError}
+                  className={controlClass(show('cover_image') && !!coverError)}
+                  placeholder="https://... or /uploads/..."
+                />
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary">
+                  <Upload size={14} />
+                  {uploading ? '...' : 'Upload'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleUpload}
+                    className="hidden"
+                    disabled={uploading}
+                  />
+                </label>
+              </div>
+              {coverImage && (
+                <img
+                  src={resolveAssetUrl(coverImage)}
+                  alt="Cover preview"
+                  className="h-32 w-full rounded-xl border border-border object-cover"
+                />
+              )}
             </div>
-            {coverImage && (
-              <img src={resolveAssetUrl(coverImage)} alt="Cover preview" className="h-32 w-full rounded-xl border border-border object-cover" />
-            )}
+          </FormField>
+
+          <FormField label="Content" required error={show('content') ? contentError : undefined}>
+            <textarea
+              value={content}
+              onChange={(e) => {
+                setContent(e.target.value);
+                if (error) setError('');
+              }}
+              onBlur={() => setTouched((t) => ({ ...t, content: true }))}
+              aria-invalid={show('content') && !!contentError}
+              rows={8}
+              className={controlClass(show('content') && !!contentError)}
+              placeholder="Write the full article content..."
+            />
+          </FormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField label="Author" error={show('author') ? authorError : undefined}>
+              <input
+                value={author}
+                onChange={(e) => {
+                  setAuthor(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, author: true }))}
+                aria-invalid={(show('author') && !!authorError) || undefined}
+                className={controlClass(show('author') && !!authorError)}
+              />
+            </FormField>
+            <FormField label="Read Time" error={show('readTime') ? readTimeError : undefined}>
+              <input
+                value={readTime}
+                onChange={(e) => {
+                  setReadTime(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, readTime: true }))}
+                aria-invalid={(show('readTime') && !!readTimeError) || undefined}
+                className={controlClass(show('readTime') && !!readTimeError)}
+              />
+            </FormField>
+            <FormField label="Status">
+              <select
+                value={status}
+                onChange={(e) => setStatus(Number(e.target.value))}
+                className={controlClass()}
+              >
+                <option value={1}>Published</option>
+                <option value={0}>Draft</option>
+              </select>
+            </FormField>
           </div>
-        </FormField>
-
-        <FormField label="Content" required error={show('content') ? contentError : undefined}>
-          <textarea
-            value={content}
-            onChange={(e) => { setContent(e.target.value); if (error) setError(''); }}
-            onBlur={() => setTouched((t) => ({ ...t, content: true }))}
-            aria-invalid={show('content') && !!contentError}
-            rows={8}
-            className={controlClass(show('content') && !!contentError)}
-            placeholder="Write the full article content..."
-          />
-        </FormField>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <FormField label="Author" error={show('author') ? authorError : undefined}>
-            <input
-              value={author}
-              onChange={(e) => { setAuthor(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, author: true }))}
-              aria-invalid={(show('author') && !!authorError) || undefined}
-              className={controlClass(show('author') && !!authorError)}
-            />
-          </FormField>
-          <FormField label="Read Time" error={show('readTime') ? readTimeError : undefined}>
-            <input
-              value={readTime}
-              onChange={(e) => { setReadTime(e.target.value); if (error) setError(''); }}
-              onBlur={() => setTouched((t) => ({ ...t, readTime: true }))}
-              aria-invalid={(show('readTime') && !!readTimeError) || undefined}
-              className={controlClass(show('readTime') && !!readTimeError)}
-            />
-          </FormField>
-          <FormField label="Status">
-            <select value={status} onChange={(e) => setStatus(Number(e.target.value))} className={controlClass()}>
-              <option value={1}>Published</option>
-              <option value={0}>Draft</option>
-            </select>
-          </FormField>
-        </div>
-      </form>
+        </form>
       )}
     </Drawer>
   );

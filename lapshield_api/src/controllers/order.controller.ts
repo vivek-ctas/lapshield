@@ -49,10 +49,7 @@ export const updateOrderNote = catchAsync(async (req: Request, res: Response) =>
 });
 
 export const resendOrderEmail = catchAsync(async (req: Request, res: Response) => {
-  const result = await orderService.resendOrderEmail(
-    req.params.orderId as string,
-    req.body.type,
-  );
+  const result = await orderService.resendOrderEmail(req.params.orderId as string, req.body.type);
   res.status(result.status).json(result);
 });
 

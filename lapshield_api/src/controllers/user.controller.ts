@@ -11,7 +11,13 @@ export const createUser = catchAsync(async (req: Request, res: Response) => {
 export const getUsers = catchAsync(async (req: Request, res: Response) => {
   const filter = pick(req.query as Record<string, any>, ['role', 'status']);
   if (filter.status !== undefined) filter.status = Number(filter.status);
-  const options = pick(req.query as Record<string, any>, ['sortBy', 'limit', 'page', 'populate', 'q']);
+  const options = pick(req.query as Record<string, any>, [
+    'sortBy',
+    'limit',
+    'page',
+    'populate',
+    'q',
+  ]);
   if (options.limit !== undefined) options.limit = Number(options.limit);
   if (options.page !== undefined) options.page = Number(options.page);
   const result = await userService.queryUsers(filter, options);

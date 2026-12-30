@@ -12,9 +12,7 @@ export async function fetchBlogPosts(): Promise<{
   posts: BlogPost[];
   error: string | null;
 }> {
-  const { data, error } = await apiFetch<ApiEnvelope<{ posts?: any[] } | any[]>>(
-    '/public/blog',
-  );
+  const { data, error } = await apiFetch<ApiEnvelope<{ posts?: any[] } | any[]>>('/public/blog');
   if (error || !data) {
     return { posts: [], error: error ?? 'Failed to load blog posts' };
   }

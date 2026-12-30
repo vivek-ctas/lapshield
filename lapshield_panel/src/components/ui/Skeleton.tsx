@@ -21,9 +21,7 @@ export function Skeleton({
   const resolvedVariant: SkeletonVariant = variant ?? (hasExplicitSize ? 'block' : 'row');
   const resolvedRows =
     rows ??
-    (resolvedVariant === 'row' || resolvedVariant === 'card' || resolvedVariant === 'kpi'
-      ? 3
-      : 1);
+    (resolvedVariant === 'row' || resolvedVariant === 'card' || resolvedVariant === 'kpi' ? 3 : 1);
 
   if (resolvedVariant === 'text' || resolvedVariant === 'block' || resolvedVariant === 'circle') {
     return (
@@ -156,7 +154,10 @@ export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
       </div>
       <div className="space-y-3">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center justify-between gap-3 border-b border-border/60 pb-2.5 last:border-0 last:pb-0">
+          <div
+            key={i}
+            className="flex items-center justify-between gap-3 border-b border-border/60 pb-2.5 last:border-0 last:pb-0"
+          >
             <div className="space-y-1.5 flex-1">
               <Skeleton variant="text" className="h-3.5 w-3/5" />
               <Skeleton variant="text" className="h-3 w-2/5" />

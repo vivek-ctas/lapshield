@@ -96,7 +96,10 @@ export default function ControlPanelLayout() {
             <p className="text-sm font-semibold text-white truncate">{user?.name}</p>
             <p className="text-xs text-slate-400 truncate">{user?.email}</p>
           </div>
-          <ChevronRight size={15} className="shrink-0 text-slate-500 group-hover:text-slate-200 transition-colors" />
+          <ChevronRight
+            size={15}
+            className="shrink-0 text-slate-500 group-hover:text-slate-200 transition-colors"
+          />
         </button>
         <button
           type="button"
@@ -121,7 +124,10 @@ export default function ControlPanelLayout() {
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            onClick={() => setMobileOpen(false)}
+          />
           <aside className="fixed inset-y-0 left-0 w-64 bg-[#0B172A] shadow-2xl">
             <button
               type="button"

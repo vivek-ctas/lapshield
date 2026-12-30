@@ -3,11 +3,7 @@ import { toJSON } from './plugins/toJSON.plugin.js';
 import { paginate, type PaginateOptions, type PaginateResult } from './plugins/paginate.plugin.js';
 
 export type OrderStatus =
-  | 'pending_payment'
-  | 'payment_verified'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled';
+  'pending_payment' | 'payment_verified' | 'shipped' | 'delivered' | 'cancelled';
 
 export interface IOrderItem {
   product_id: mongoose.Types.ObjectId;
@@ -184,7 +180,10 @@ const orderSchema = new Schema<IOrder, IOrderModel>(
     customer_note: { type: String, trim: true },
     emails: {
       confirmation: { type: emailLogSchema, default: () => ({ status: 'pending', attempts: 0 }) },
-      payment_verified: { type: emailLogSchema, default: () => ({ status: 'pending', attempts: 0 }) },
+      payment_verified: {
+        type: emailLogSchema,
+        default: () => ({ status: 'pending', attempts: 0 }),
+      },
       shipped: { type: emailLogSchema, default: () => ({ status: 'pending', attempts: 0 }) },
     },
     meta: {

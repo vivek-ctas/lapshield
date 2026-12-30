@@ -25,7 +25,13 @@ async function computeLevel(parentId: string | null | undefined): Promise<number
   return nextLevel;
 }
 
-type CategoryListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
+type CategoryListOptions = {
+  q?: string;
+  status?: string;
+  sortBy?: string;
+  page?: number;
+  limit?: number;
+};
 
 function parseSort(sortBy?: string): Record<string, 1 | -1> {
   const fallback: Record<string, 1 | -1> = { level: 1, name: 1 };
@@ -52,7 +58,11 @@ export async function listCategories(options: CategoryListOptions = {}) {
   const sort = parseSort(options.sortBy);
   const [total_results, categories, counts] = await Promise.all([
     Category.countDocuments(filter),
-    Category.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Category.find(filter)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
     Product.aggregate([
       { $match: { status: { $ne: 2 } } },
       { $unwind: '$category_ids' },
@@ -138,7 +148,10 @@ export async function updateCategory(categoryId: string, body: Record<string, an
     }
     const nextSlug = slugify(body.slug);
     if (!nextSlug) throw new ApiError(httpStatus.BAD_REQUEST, 'Valid category slug is required');
-    const existingSlug = await Category.findOne({ slug: nextSlug, _id: { $ne: category._id } }).lean();
+    const existingSlug = await Category.findOne({
+      slug: nextSlug,
+      _id: { $ne: category._id },
+    }).lean();
     if (existingSlug) throw new ApiError(httpStatus.CONFLICT, 'Category slug already exists');
     category.slug = nextSlug;
   }
@@ -189,7 +202,7 @@ export async function updateCategory(categoryId: string, body: Record<string, an
   if (body.status !== undefined) {
     const nextStatus = body.status === 0 ? 0 : 1;
     // Collect all descendant category IDs (Level 0 -> Level 1 -> Level 2)
-    const allCats = await Category.find({}).select('_id parent_id').lean();
+    const allCats = await Category.find({}).select('_id parent_id status').lean();
     const childrenByParent = new Map<string, string[]>();
     for (const c of allCats) {
       if (!c.parent_id) continue;
@@ -209,8 +222,21 @@ export async function updateCategory(categoryId: string, body: Record<string, an
       }
     }
 
+    if (nextStatus === 1 && category.parent_id) {
+      const parent = allCats.find((c: any) => String(c._id) === String(category.parent_id));
+      if (parent && Number((parent as any).status) === 0) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          'Cannot activate this category while its parent category is inactive. Activate the parent first.',
+        );
+      }
+    }
+
     if (nextStatus === 0) {
-      const checkObjectIds = [category._id, ...descendantIds.map((id) => new mongoose.Types.ObjectId(id))];
+      const checkObjectIds = [
+        category._id,
+        ...descendantIds.map((id) => new mongoose.Types.ObjectId(id)),
+      ];
       const inUseCount = await Product.countDocuments({
         status: { $ne: 2 },
         $or: [

@@ -50,9 +50,7 @@ export const transitionOrderStatus = {
     orderId: Joi.string().required(),
   }),
   body: Joi.object().keys({
-    status: Joi.string()
-      .valid('payment_verified', 'shipped', 'delivered', 'cancelled')
-      .required(),
+    status: Joi.string().valid('payment_verified', 'shipped', 'delivered', 'cancelled').required(),
     utr: Joi.string().trim().allow('').max(100),
     paid_amount: Joi.number().min(0).max(10000000),
     confirm_mismatch: Joi.boolean(),

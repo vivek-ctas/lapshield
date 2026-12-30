@@ -43,7 +43,10 @@ function isValidHttpUrl(value: string): boolean {
   }
 }
 
-export const STATUS_TONE: Record<OrderStatus, 'warning' | 'info' | 'success' | 'danger' | 'neutral'> = {
+export const STATUS_TONE: Record<
+  OrderStatus,
+  'warning' | 'info' | 'success' | 'danger' | 'neutral'
+> = {
   pending_payment: 'warning',
   payment_verified: 'info',
   shipped: 'info',
@@ -132,10 +135,13 @@ export function OrderDetailDrawer({
         : paidAmountNum > 10000000
           ? 'Paid amount cannot exceed ₹1,00,00,000.'
           : '';
-  const utrError = utr.trim().length > 100 ? 'UTR / reference number must be 100 characters or less.' : '';
-  const payNoteError = payNote.trim().length > 500 ? 'Verification note must be 500 characters or less.' : '';
+  const utrError =
+    utr.trim().length > 100 ? 'UTR / reference number must be 100 characters or less.' : '';
+  const payNoteError =
+    payNote.trim().length > 500 ? 'Verification note must be 500 characters or less.' : '';
   const amountMismatch = !paidAmountError && paidAmountNum !== Number(order.total);
-  const mismatchError = amountMismatch && !confirmMismatch ? 'Confirm the amount mismatch to continue.' : '';
+  const mismatchError =
+    amountMismatch && !confirmMismatch ? 'Confirm the amount mismatch to continue.' : '';
   const showPay = (k: string) => paySubmitted || !!payTouched[k];
 
   const trackingUrlTrim = trackingUrl.trim();
@@ -149,10 +155,12 @@ export function OrderDetailDrawer({
   const courierError = courier.trim().length > 120 ? 'Courier must be 120 characters or less.' : '';
   const trackingNumberError =
     trackingNumber.trim().length > 120 ? 'Tracking number must be 120 characters or less.' : '';
-  const shipNoteError = shipNote.trim().length > 500 ? 'Shipping note must be 500 characters or less.' : '';
+  const shipNoteError =
+    shipNote.trim().length > 500 ? 'Shipping note must be 500 characters or less.' : '';
   const showShip = (k: string) => shipSubmitted || !!shipTouched[k];
 
-  const adminNoteError = adminNote.trim().length > 1000 ? 'Private note must be 1,000 characters or less.' : '';
+  const adminNoteError =
+    adminNote.trim().length > 1000 ? 'Private note must be 1,000 characters or less.' : '';
   const showNoteError = (noteSubmitted || noteTouched) && !!adminNoteError;
 
   const handleVerifyPayment = async (e: React.FormEvent) => {
@@ -278,9 +286,7 @@ export function OrderDetailDrawer({
     { key: 'delivered', label: 'Delivered' },
   ];
   const activeStepIdx =
-    order.status === 'cancelled'
-      ? -1
-      : steps.findIndex((s) => s.key === order.status);
+    order.status === 'cancelled' ? -1 : steps.findIndex((s) => s.key === order.status);
 
   const line1Lower = order.shipping_address.line1.toLowerCase();
   const formattedAddress =
@@ -315,7 +321,10 @@ export function OrderDetailDrawer({
           <div className="rounded-2xl border border-border bg-white p-4 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <StatusBadge label={order.status.replace('_', ' ')} tone={STATUS_TONE[order.status]} />
+                <StatusBadge
+                  label={order.status.replace('_', ' ')}
+                  tone={STATUS_TONE[order.status]}
+                />
                 <span className="font-display text-lg font-bold text-foreground">
                   ₹{order.total.toFixed(2)}
                 </span>
@@ -376,9 +385,23 @@ export function OrderDetailDrawer({
                 <DetailGrid
                   items={[
                     { label: 'Customer', value: order.customer.name },
-                    { label: 'Phone', value: order.customer.phone, mono: true, copyValue: order.customer.phone },
-                    { label: 'Email', value: order.customer.email, copyValue: order.customer.email, full: true },
-                    { label: 'State & Pincode', value: `${order.shipping_address.state} (${order.shipping_address.pincode})`, full: true },
+                    {
+                      label: 'Phone',
+                      value: order.customer.phone,
+                      mono: true,
+                      copyValue: order.customer.phone,
+                    },
+                    {
+                      label: 'Email',
+                      value: order.customer.email,
+                      copyValue: order.customer.email,
+                      full: true,
+                    },
+                    {
+                      label: 'State & Pincode',
+                      value: `${order.shipping_address.state} (${order.shipping_address.pincode})`,
+                      full: true,
+                    },
                     {
                       label: 'Shipping Address',
                       full: true,
@@ -398,12 +421,16 @@ export function OrderDetailDrawer({
                         className="h-11 w-11 rounded-lg border border-border bg-muted/20 object-contain p-1"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground line-clamp-1">{item.name}</p>
+                        <p className="text-sm font-medium text-foreground line-clamp-1">
+                          {item.name}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           ₹{item.unit_price.toFixed(2)} × {item.quantity}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold text-foreground">₹{item.line_total.toFixed(2)}</span>
+                      <span className="text-sm font-semibold text-foreground">
+                        ₹{item.line_total.toFixed(2)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -431,24 +458,37 @@ export function OrderDetailDrawer({
                   <form noValidate onSubmit={handleVerifyPayment} className="space-y-3">
                     {payError && <Alert tone="error" message={payError} />}
                     <div className="grid sm:grid-cols-2 gap-3">
-                      <FormField label="UTR / Reference Number" error={showPay('utr') ? utrError : undefined}>
+                      <FormField
+                        label="UTR / Reference Number"
+                        error={showPay('utr') ? utrError : undefined}
+                      >
                         <input
                           value={utr}
-                          onChange={(e) => { setUtr(e.target.value); if (payError) setPayError(''); }}
+                          onChange={(e) => {
+                            setUtr(e.target.value);
+                            if (payError) setPayError('');
+                          }}
                           onBlur={() => setPayTouched((p) => ({ ...p, utr: true }))}
                           aria-invalid={(showPay('utr') && !!utrError) || undefined}
                           className={controlClass(showPay('utr') && !!utrError)}
                           placeholder="e.g. 435812345678"
                         />
                       </FormField>
-                      <FormField label="Paid Amount (₹)" required error={showPay('paidAmount') ? paidAmountError : undefined}>
+                      <FormField
+                        label="Paid Amount (₹)"
+                        required
+                        error={showPay('paidAmount') ? paidAmountError : undefined}
+                      >
                         <input
                           type="number"
                           step="0.01"
                           min="0"
                           max="10000000"
                           value={paidAmount}
-                          onChange={(e) => { setPaidAmount(e.target.value); if (payError) setPayError(''); }}
+                          onChange={(e) => {
+                            setPaidAmount(e.target.value);
+                            if (payError) setPayError('');
+                          }}
                           onBlur={() => setPayTouched((p) => ({ ...p, paidAmount: true }))}
                           aria-invalid={(showPay('paidAmount') && !!paidAmountError) || undefined}
                           className={controlClass(showPay('paidAmount') && !!paidAmountError)}
@@ -459,16 +499,31 @@ export function OrderDetailDrawer({
                     {amountMismatch && (
                       <div className="space-y-1">
                         <label className="flex items-center gap-2 text-xs text-amber-800 cursor-pointer">
-                          <input type="checkbox" checked={confirmMismatch} onChange={(e) => { setConfirmMismatch(e.target.checked); if (payError) setPayError(''); }} />
+                          <input
+                            type="checkbox"
+                            checked={confirmMismatch}
+                            onChange={(e) => {
+                              setConfirmMismatch(e.target.checked);
+                              if (payError) setPayError('');
+                            }}
+                          />
                           Paid amount differs from order total (₹{order.total}). Confirm mismatch.
                         </label>
-                        {mismatchError && paySubmitted && <p className="text-xs text-destructive">{mismatchError}</p>}
+                        {mismatchError && paySubmitted && (
+                          <p className="text-xs text-destructive">{mismatchError}</p>
+                        )}
                       </div>
                     )}
-                    <FormField label="Verification Note" error={showPay('payNote') ? payNoteError : undefined}>
+                    <FormField
+                      label="Verification Note"
+                      error={showPay('payNote') ? payNoteError : undefined}
+                    >
                       <input
                         value={payNote}
-                        onChange={(e) => { setPayNote(e.target.value); if (payError) setPayError(''); }}
+                        onChange={(e) => {
+                          setPayNote(e.target.value);
+                          if (payError) setPayError('');
+                        }}
                         onBlur={() => setPayTouched((p) => ({ ...p, payNote: true }))}
                         aria-invalid={(showPay('payNote') && !!payNoteError) || undefined}
                         className={controlClass(showPay('payNote') && !!payNoteError)}
@@ -479,7 +534,12 @@ export function OrderDetailDrawer({
                       <Button type="submit" loading={busy}>
                         Verify Payment
                       </Button>
-                      <Button type="button" variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        onClick={() => setCancelConfirmOpen(true)}
+                        disabled={busy}
+                      >
                         Cancel Order
                       </Button>
                     </div>
@@ -495,42 +555,70 @@ export function OrderDetailDrawer({
                   <form noValidate onSubmit={handleMarkShipped} className="space-y-3">
                     {shipError && <Alert tone="error" message={shipError} />}
                     <div className="grid sm:grid-cols-2 gap-3">
-                      <FormField label="Courier" error={showShip('courier') ? courierError : undefined}>
+                      <FormField
+                        label="Courier"
+                        error={showShip('courier') ? courierError : undefined}
+                      >
                         <input
                           value={courier}
-                          onChange={(e) => { setCourier(e.target.value); if (shipError) setShipError(''); }}
+                          onChange={(e) => {
+                            setCourier(e.target.value);
+                            if (shipError) setShipError('');
+                          }}
                           onBlur={() => setShipTouched((s) => ({ ...s, courier: true }))}
                           aria-invalid={(showShip('courier') && !!courierError) || undefined}
                           className={controlClass(showShip('courier') && !!courierError)}
                           placeholder="Delhivery / BlueDart"
                         />
                       </FormField>
-                      <FormField label="Tracking Number" error={showShip('trackingNumber') ? trackingNumberError : undefined}>
+                      <FormField
+                        label="Tracking Number"
+                        error={showShip('trackingNumber') ? trackingNumberError : undefined}
+                      >
                         <input
                           value={trackingNumber}
-                          onChange={(e) => { setTrackingNumber(e.target.value); if (shipError) setShipError(''); }}
+                          onChange={(e) => {
+                            setTrackingNumber(e.target.value);
+                            if (shipError) setShipError('');
+                          }}
                           onBlur={() => setShipTouched((s) => ({ ...s, trackingNumber: true }))}
-                          aria-invalid={(showShip('trackingNumber') && !!trackingNumberError) || undefined}
-                          className={controlClass(showShip('trackingNumber') && !!trackingNumberError)}
+                          aria-invalid={
+                            (showShip('trackingNumber') && !!trackingNumberError) || undefined
+                          }
+                          className={controlClass(
+                            showShip('trackingNumber') && !!trackingNumberError,
+                          )}
                           placeholder="AWB / Tracking ID"
                         />
                       </FormField>
                     </div>
-                    <FormField label="Tracking URL" error={showShip('trackingUrl') ? trackingUrlError : undefined}>
+                    <FormField
+                      label="Tracking URL"
+                      error={showShip('trackingUrl') ? trackingUrlError : undefined}
+                    >
                       <input
                         type="url"
                         value={trackingUrl}
-                        onChange={(e) => { setTrackingUrl(e.target.value); if (shipError) setShipError(''); }}
+                        onChange={(e) => {
+                          setTrackingUrl(e.target.value);
+                          if (shipError) setShipError('');
+                        }}
                         onBlur={() => setShipTouched((s) => ({ ...s, trackingUrl: true }))}
                         aria-invalid={(showShip('trackingUrl') && !!trackingUrlError) || undefined}
                         className={controlClass(showShip('trackingUrl') && !!trackingUrlError)}
                         placeholder="https://..."
                       />
                     </FormField>
-                    <FormField label="Shipping Note" error={showShip('shipNote') ? shipNoteError : undefined}>
+                    <FormField
+                      label="Shipping Note"
+                      error={showShip('shipNote') ? shipNoteError : undefined}
+                    >
                       <input
                         value={shipNote}
-                        onChange={(e) => { setShipNote(e.target.value); if (shipError) setShipError(''); }}
+                        onChange={(e) => {
+                          setShipNote(e.target.value);
+                          if (shipError) setShipError('');
+                        }}
                         onBlur={() => setShipTouched((s) => ({ ...s, shipNote: true }))}
                         aria-invalid={(showShip('shipNote') && !!shipNoteError) || undefined}
                         className={controlClass(showShip('shipNote') && !!shipNoteError)}
@@ -541,7 +629,12 @@ export function OrderDetailDrawer({
                       <Button type="submit" loading={busy}>
                         Mark Shipped
                       </Button>
-                      <Button type="button" variant="danger" onClick={() => setCancelConfirmOpen(true)} disabled={busy}>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        onClick={() => setCancelConfirmOpen(true)}
+                        disabled={busy}
+                      >
                         Cancel Order
                       </Button>
                     </div>
@@ -553,7 +646,11 @@ export function OrderDetailDrawer({
                 <DrawerSection
                   title="Shipment Details"
                   action={
-                    <Button size="sm" onClick={() => handleQuickTransition('delivered')} loading={busy}>
+                    <Button
+                      size="sm"
+                      onClick={() => handleQuickTransition('delivered')}
+                      loading={busy}
+                    >
                       Mark Delivered
                     </Button>
                   }
@@ -561,7 +658,12 @@ export function OrderDetailDrawer({
                   <DetailGrid
                     items={[
                       { label: 'Courier', value: order.tracking?.courier },
-                      { label: 'Tracking Number', value: order.tracking?.tracking_number, mono: true, copyValue: order.tracking?.tracking_number },
+                      {
+                        label: 'Tracking Number',
+                        value: order.tracking?.tracking_number,
+                        mono: true,
+                        copyValue: order.tracking?.tracking_number,
+                      },
                       { label: 'Tracking URL', value: order.tracking?.tracking_url, full: true },
                     ]}
                   />
@@ -571,10 +673,16 @@ export function OrderDetailDrawer({
               <DrawerSection title="Internal Admin Note">
                 <div className="space-y-3">
                   {noteSaveError && <Alert tone="error" message={noteSaveError} />}
-                  <FormField label="Private Note" error={showNoteError ? adminNoteError : undefined}>
+                  <FormField
+                    label="Private Note"
+                    error={showNoteError ? adminNoteError : undefined}
+                  >
                     <textarea
                       value={adminNote}
-                      onChange={(e) => { setAdminNote(e.target.value); if (noteSaveError) setNoteSaveError(''); }}
+                      onChange={(e) => {
+                        setAdminNote(e.target.value);
+                        if (noteSaveError) setNoteSaveError('');
+                      }}
                       onBlur={() => setNoteTouched(true)}
                       aria-invalid={showNoteError || undefined}
                       rows={2}
@@ -582,7 +690,12 @@ export function OrderDetailDrawer({
                       placeholder="Private note visible only to admins..."
                     />
                   </FormField>
-                  <Button variant="outline" size="sm" onClick={() => void handleSaveNote()} loading={busy}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleSaveNote()}
+                    loading={busy}
+                  >
                     Save Note
                   </Button>
                 </div>
@@ -596,15 +709,30 @@ export function OrderDetailDrawer({
               >
                 {(['confirmation', 'payment_verified', 'shipped'] as const).map((t) => {
                   const log = order.emails?.[t];
-                  const statusTone = log?.status === 'sent' ? 'success' : log?.status === 'failed' ? 'danger' : 'neutral';
+                  const statusTone =
+                    log?.status === 'sent'
+                      ? 'success'
+                      : log?.status === 'failed'
+                        ? 'danger'
+                        : 'neutral';
                   return (
-                    <div key={t} className="flex items-center justify-between gap-2 text-xs border-b border-border/60 pb-2.5 last:border-0">
+                    <div
+                      key={t}
+                      className="flex items-center justify-between gap-2 text-xs border-b border-border/60 pb-2.5 last:border-0"
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="font-medium capitalize text-foreground">{t.replace('_', ' ')}</span>
+                        <span className="font-medium capitalize text-foreground">
+                          {t.replace('_', ' ')}
+                        </span>
                         <StatusBadge label={log?.status || 'pending'} tone={statusTone} />
                         <span className="text-muted-foreground">({log?.attempts || 0} tries)</span>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => handleResend(t)} disabled={busy}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleResend(t)}
+                        disabled={busy}
+                      >
                         <Send size={12} /> Resend
                       </Button>
                     </div>
@@ -615,9 +743,14 @@ export function OrderDetailDrawer({
               <DrawerSection title="Status History">
                 <div className="space-y-2.5 text-xs">
                   {(order.status_history || []).map((h, idx) => (
-                    <div key={idx} className="flex items-start justify-between gap-3 border-l-2 border-primary/40 pl-3 py-0.5">
+                    <div
+                      key={idx}
+                      className="flex items-start justify-between gap-3 border-l-2 border-primary/40 pl-3 py-0.5"
+                    >
                       <div>
-                        <span className="font-semibold capitalize text-foreground">{h.status.replace('_', ' ')}</span>
+                        <span className="font-semibold capitalize text-foreground">
+                          {h.status.replace('_', ' ')}
+                        </span>
                         {h.note && <span className="text-muted-foreground"> — {h.note}</span>}
                         {h.by && <p className="text-[11px] text-muted-foreground">by {h.by}</p>}
                       </div>

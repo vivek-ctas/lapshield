@@ -9,6 +9,10 @@ const router = Router();
 router
   .route('/')
   .get(auth('manageSettings'), settingsController.getSettings)
-  .put(auth('manageSettings'), validate(settingsValidation.updateSettings), settingsController.updateSettings);
+  .put(
+    auth('manageSettings'),
+    validate(settingsValidation.updateSettings),
+    settingsController.updateSettings,
+  );
 
 export const settingsRouter = router;

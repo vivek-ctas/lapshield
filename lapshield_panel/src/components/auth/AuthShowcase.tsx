@@ -75,11 +75,46 @@ export function AuthShowcase() {
             />
 
             {/* Connector lines */}
-            <line x1="180" y1="52" x2="180" y2="128" stroke="rgba(96,165,250,0.35)" strokeWidth="1.2" />
-            <line x1="292" y1="120" x2="224" y2="160" stroke="rgba(96,165,250,0.35)" strokeWidth="1.2" />
-            <line x1="292" y1="240" x2="224" y2="200" stroke="rgba(96,165,250,0.35)" strokeWidth="1.2" />
-            <line x1="68" y1="120" x2="136" y2="160" stroke="rgba(96,165,250,0.35)" strokeWidth="1.2" />
-            <line x1="68" y1="240" x2="136" y2="200" stroke="rgba(96,165,250,0.35)" strokeWidth="1.2" />
+            <line
+              x1="180"
+              y1="52"
+              x2="180"
+              y2="128"
+              stroke="rgba(96,165,250,0.35)"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="292"
+              y1="120"
+              x2="224"
+              y2="160"
+              stroke="rgba(96,165,250,0.35)"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="292"
+              y1="240"
+              x2="224"
+              y2="200"
+              stroke="rgba(96,165,250,0.35)"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="68"
+              y1="120"
+              x2="136"
+              y2="160"
+              stroke="rgba(96,165,250,0.35)"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="68"
+              y1="240"
+              x2="136"
+              y2="200"
+              stroke="rgba(96,165,250,0.35)"
+              strokeWidth="1.2"
+            />
 
             {/* Center Shield Emblem */}
             <path
@@ -143,11 +178,11 @@ export function AuthShowcase() {
           Factory-Direct · 11&quot; to 18&quot; Displays
         </span>
         <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-          Precision protection.{' '}
-          <span className="text-blue-400">Managed in real time.</span>
+          Precision protection. <span className="text-blue-400">Managed in real time.</span>
         </h2>
         <p className="text-xs sm:text-sm text-slate-300/90 leading-relaxed max-w-md">
-          Manage millimeter-exact screen guards, verify manual UPI orders, publish blog guides, and track Pan-India dispatches from one unified control panel.
+          Manage millimeter-exact screen guards, verify manual UPI orders, publish blog guides, and
+          track Pan-India dispatches from one unified control panel.
         </p>
         <p className="pt-2 text-[11px] text-slate-400">
           Lapshield · Laptop Screen Guard Manufacturer &amp; Storefront Control

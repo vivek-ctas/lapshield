@@ -107,6 +107,9 @@ export async function fetchSiteBootstrap(): Promise<{
   return { data: mapped, error: null };
 }
 
-export function buildWhatsAppLink(whatsappNumber: string, message = WHATSAPP_DEFAULT_MESSAGE): string {
+export function buildWhatsAppLink(
+  whatsappNumber: string,
+  message = WHATSAPP_DEFAULT_MESSAGE,
+): string {
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }

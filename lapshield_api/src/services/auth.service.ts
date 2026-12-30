@@ -49,7 +49,9 @@ export const sendOtp = async (email: string) => {
     });
   }
 
-  const latestSession = await UserSession.findOne({ email: normalizedEmail }).sort({ createdAt: -1 });
+  const latestSession = await UserSession.findOne({ email: normalizedEmail }).sort({
+    createdAt: -1,
+  });
   if (latestSession) {
     const elapsedSeconds = moment().diff(moment(latestSession.createdAt), 'seconds');
     const waitSeconds = OTP_RESEND_COOLDOWN_SECONDS - elapsedSeconds;
@@ -76,7 +78,10 @@ export const sendOtp = async (email: string) => {
   const { delivered } = await emailService.sendOtpEmail(normalizedEmail, otp);
   if (delivered === 'failed') {
     await UserSession.deleteOne({ _id: session._id });
-    throw new ApiError(httpStatus.INTERNAL_SERVER_ERROR, 'Failed to send OTP email. Please try again.');
+    throw new ApiError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      'Failed to send OTP email. Please try again.',
+    );
   }
 
   return createResponse(httpStatus.OK, 'OTP sent successfully to your registered email.', {
@@ -93,7 +98,10 @@ export const verifyOtpAndLogin = async (email: string, otp: string, challengeId?
     logger.info(`[BYPASS] Login via bypass OTP for ${normalizedEmail}`);
   } else {
     if (!challengeId || !String(challengeId).trim()) {
-      throw new ApiError(httpStatus.BAD_REQUEST, 'OTP challenge is missing. Please request a new OTP.');
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        'OTP challenge is missing. Please request a new OTP.',
+      );
     }
 
     // Bypass send-otp returns challengeId "bypass" (no DB session). Only the configured
@@ -103,7 +111,10 @@ export const verifyOtpAndLogin = async (email: string, otp: string, challengeId?
     }
 
     if (!mongoose.isValidObjectId(challengeId)) {
-      throw new ApiError(httpStatus.BAD_REQUEST, 'OTP session is invalid. Please request a new OTP.');
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        'OTP session is invalid. Please request a new OTP.',
+      );
     }
 
     const session = await UserSession.findOne({ _id: challengeId, email: normalizedEmail });

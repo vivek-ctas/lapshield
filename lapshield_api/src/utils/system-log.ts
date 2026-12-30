@@ -54,7 +54,12 @@ const getServerIpAddress = (): string => {
       const iface = interfaces[devName];
       if (!iface) continue;
       for (const alias of iface) {
-        if (alias.family === 'IPv4' && alias.address !== '127.0.0.1' && !alias.internal && !alias.address.startsWith('169.254.')) {
+        if (
+          alias.family === 'IPv4' &&
+          alias.address !== '127.0.0.1' &&
+          !alias.internal &&
+          !alias.address.startsWith('169.254.')
+        ) {
           return alias.address;
         }
       }
@@ -111,7 +116,11 @@ const stableStringify = (value: unknown): string => {
 const capPayload = (value: unknown): unknown => {
   const json = stableStringify(value);
   if (json.length <= MAX_PAYLOAD_CHARS) return value;
-  return { _truncated: true, size: json.length, note: 'Payload exceeded the system log size limit.' };
+  return {
+    _truncated: true,
+    size: json.length,
+    note: 'Payload exceeded the system log size limit.',
+  };
 };
 
 const IGNORED_DIFF_KEYS = new Set(['__v', 'updated_at', 'updatedAt']);

@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Eye, Filter, Package, Pencil, Plus, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
+import {
+  Download,
+  Eye,
+  Filter,
+  Package,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   Alert,
   Button,
@@ -47,9 +58,16 @@ export default function ProductsRoute() {
   const [deleting, setDeleting] = useState<AdminProduct | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [statusTarget, setStatusTarget] = useState<AdminProduct | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [csvText, setCsvText] = useState('');
-  const [importPreview, setImportPreview] = useState<Array<{ row: number; slug: string; name: string; status: string; error?: string }> | null>(null);
+  const [importPreview, setImportPreview] = useState<Array<{
+    row: number;
+    slug: string;
+    name: string;
+    status: string;
+    error?: string;
+  }> | null>(null);
   const [importing, setImporting] = useState(false);
   const [csvError, setCsvError] = useState('');
 
@@ -67,9 +85,19 @@ export default function ProductsRoute() {
   const debouncedQ = useDebouncedValue(search.trim(), 300);
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['admin-products', { search: debouncedQ, statusFilter, needsDetails, sortBy, page, limit }],
+    queryKey: [
+      'admin-products',
+      { search: debouncedQ, statusFilter, needsDetails, sortBy, page, limit },
+    ],
     queryFn: () =>
-      listProducts({ search: debouncedQ, status: statusFilter, needs_details: needsDetails, sortBy, page, limit }),
+      listProducts({
+        search: debouncedQ,
+        status: statusFilter,
+        needs_details: needsDetails,
+        sortBy,
+        page,
+        limit,
+      }),
     placeholderData: keepPreviousData,
   });
 
@@ -155,11 +183,17 @@ export default function ProductsRoute() {
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin-products'] });
 
-  const handleToggleStatus = async (p: AdminProduct) => {
-    setTogglingId(p.id);
+  const handleToggleStatus = (p: AdminProduct) => {
+    setStatusTarget(p);
+  };
+
+  const handleConfirmStatus = async () => {
+    if (!statusTarget) return;
+    const next = statusTarget.status === 1 ? 0 : 1;
+    setTogglingId(statusTarget.id);
     try {
-      const next = p.status === 1 ? 0 : 1;
-      await updateProductStatus(p.id, next);
+      await updateProductStatus(statusTarget.id, next);
+      setStatusTarget(null);
       invalidate();
       toast.success(next === 1 ? 'Product published.' : 'Product moved to draft.');
     } catch (err: any) {
@@ -407,126 +441,134 @@ export default function ProductsRoute() {
                 const displayCats = leafCats.length > 0 ? leafCats : cats;
                 const linkedDevs = devicesByProductId.get(p.id) || [];
                 return (
-                <tr key={p.id} className="hover:bg-blue-50/40 transition-colors">
-                  <td className="px-5 py-2.5">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={resolveAssetUrl(p.images?.[0]?.url)}
-                        alt={p.name}
-                        className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
+                  <tr key={p.id} className="hover:bg-blue-50/40 transition-colors">
+                    <td className="px-5 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={resolveAssetUrl(p.images?.[0]?.url)}
+                          alt={p.name}
+                          className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
+                        />
+                        <p className="text-xs font-semibold text-foreground line-clamp-1 max-w-[220px]">
+                          {p.name}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-xs whitespace-nowrap">
+                      {p.brand ? (
+                        <span className="font-medium text-foreground">{p.brand}</span>
+                      ) : (
+                        <span className="text-amber-600 font-medium">Needs details</span>
+                      )}
+                    </td>
+                    <td
+                      className="px-4 py-2.5 text-xs whitespace-nowrap"
+                      title={cats.map((c) => c.name).join(', ')}
+                    >
+                      {displayCats.length > 0 ? (
+                        <div className="inline-flex items-center gap-1">
+                          <span className="inline-block max-w-[150px] truncate rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                            {displayCats[0]!.name}
+                          </span>
+                          {displayCats.length > 1 && (
+                            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                              +{displayCats.length - 1}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </td>
+                    <td
+                      className="px-4 py-2.5 text-xs whitespace-nowrap"
+                      title={linkedDevs
+                        .map((d) => `${d.device_name} (${d.model_number})`)
+                        .join(', ')}
+                    >
+                      {linkedDevs.length > 0 ? (
+                        <div className="inline-flex items-center gap-1">
+                          <span className="inline-block max-w-[150px] truncate text-foreground font-medium">
+                            {linkedDevs[0]!.device_name}
+                          </span>
+                          {linkedDevs.length > 1 && (
+                            <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                              +{linkedDevs.length - 1}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {p.device_name ||
+                            (p.device_type
+                              ? p.device_type.charAt(0).toUpperCase() + p.device_type.slice(1)
+                              : '—')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs font-medium text-foreground whitespace-nowrap">
+                      {p.size}&quot;
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
+                      {p.product_type || 'PRIVACY'}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs font-semibold text-foreground whitespace-nowrap">
+                      ₹{Number(p.price).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <StatusBadge
+                        label={p.is_available ? 'In stock' : 'Out of stock'}
+                        tone={p.is_available ? 'success' : 'warning'}
                       />
-                      <p className="text-xs font-semibold text-foreground line-clamp-1 max-w-[220px]">
-                        {p.name}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5 text-xs whitespace-nowrap">
-                    {p.brand ? (
-                      <span className="font-medium text-foreground">{p.brand}</span>
-                    ) : (
-                      <span className="text-amber-600 font-medium">Needs details</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs whitespace-nowrap" title={cats.map((c) => c.name).join(', ')}>
-                    {displayCats.length > 0 ? (
-                      <div className="inline-flex items-center gap-1">
-                        <span className="inline-block max-w-[150px] truncate rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-foreground">
-                          {displayCats[0]!.name}
-                        </span>
-                        {displayCats.length > 1 && (
-                          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
-                            +{displayCats.length - 1}
-                          </span>
-                        )}
+                    </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <Switch
+                        checked={p.status === 1}
+                        disabled={togglingId === p.id}
+                        onChange={() => handleToggleStatus(p)}
+                        ariaLabel={`Set ${p.name} ${p.status === 1 ? 'draft' : 'published'}`}
+                      />
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditing(p);
+                            setDrawerTab('view');
+                            setDrawerOpen(true);
+                          }}
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary"
+                          title="View product"
+                          aria-label={`View ${p.name}`}
+                        >
+                          <Eye size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditing(p);
+                            setDrawerTab('edit');
+                            setDrawerOpen(true);
+                          }}
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
+                          title="Edit product"
+                          aria-label={`Edit ${p.name}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleting(p)}
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-destructive transition-colors hover:bg-red-50"
+                          title="Delete product"
+                          aria-label={`Delete ${p.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td
-                    className="px-4 py-2.5 text-xs whitespace-nowrap"
-                    title={linkedDevs.map((d) => `${d.device_name} (${d.model_number})`).join(', ')}
-                  >
-                    {linkedDevs.length > 0 ? (
-                      <div className="inline-flex items-center gap-1">
-                        <span className="inline-block max-w-[150px] truncate text-foreground font-medium">
-                          {linkedDevs[0]!.device_name}
-                        </span>
-                        {linkedDevs.length > 1 && (
-                          <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
-                            +{linkedDevs.length - 1}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {p.device_name || (p.device_type ? p.device_type.charAt(0).toUpperCase() + p.device_type.slice(1) : '—')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs font-medium text-foreground whitespace-nowrap">
-                    {p.size}&quot;
-                  </td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
-                    {p.product_type || 'PRIVACY'}
-                  </td>
-                  <td className="px-4 py-2.5 text-xs font-semibold text-foreground whitespace-nowrap">
-                    ₹{Number(p.price).toFixed(2)}
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <StatusBadge
-                      label={p.is_available ? 'In stock' : 'Out of stock'}
-                      tone={p.is_available ? 'success' : 'warning'}
-                    />
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <Switch
-                      checked={p.status === 1}
-                      disabled={togglingId === p.id}
-                      onChange={() => handleToggleStatus(p)}
-                      ariaLabel={`Set ${p.name} ${p.status === 1 ? 'draft' : 'published'}`}
-                    />
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <div className="inline-flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditing(p);
-                          setDrawerTab('view');
-                          setDrawerOpen(true);
-                        }}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-slate-600 transition-colors hover:bg-slate-100 hover:text-primary"
-                        title="View product"
-                        aria-label={`View ${p.name}`}
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditing(p);
-                          setDrawerTab('edit');
-                          setDrawerOpen(true);
-                        }}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-primary transition-colors hover:bg-accent"
-                        title="Edit product"
-                        aria-label={`Edit ${p.name}`}
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleting(p)}
-                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent text-destructive transition-colors hover:bg-red-50"
-                        title="Delete product"
-                        aria-label={`Delete ${p.name}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
                 );
               })
             )}
@@ -550,6 +592,25 @@ export default function ProductsRoute() {
         title="Delete product?"
         message={`Are you sure you want to delete "${deleting?.name}"? Existing orders will keep their snapshot.`}
         confirmLabel="Delete"
+      />
+
+      <ConfirmDialog
+        open={!!statusTarget}
+        onClose={() => {
+          if (togglingId === null) setStatusTarget(null);
+        }}
+        onConfirm={() => void handleConfirmStatus()}
+        loading={togglingId !== null}
+        title={statusTarget?.status === 1 ? 'Move Product to Draft' : 'Publish Product'}
+        message={
+          statusTarget
+            ? statusTarget.status === 1
+              ? `Move "${statusTarget.name}" to draft? This product will be hidden from the website.`
+              : `Publish "${statusTarget.name}"? This product will be visible on the website (if its brand and category are active).`
+            : ''
+        }
+        confirmLabel={statusTarget?.status === 1 ? 'Move to Draft' : 'Publish'}
+        danger={statusTarget?.status === 1}
       />
 
       <Drawer
@@ -607,11 +668,20 @@ export default function ProductsRoute() {
           {importPreview && (
             <div className="rounded-xl border border-border bg-white p-3 max-h-60 overflow-y-auto space-y-1.5 text-xs">
               {importPreview.map((r) => (
-                <div key={r.row} className="flex items-center justify-between gap-2 border-b border-border/50 pb-1">
+                <div
+                  key={r.row}
+                  className="flex items-center justify-between gap-2 border-b border-border/50 pb-1"
+                >
                   <span className="font-mono truncate">
                     Row {r.row}: {r.slug}
                   </span>
-                  <span className={r.status === 'error' ? 'text-destructive font-semibold' : 'text-emerald-600 font-semibold'}>
+                  <span
+                    className={
+                      r.status === 'error'
+                        ? 'text-destructive font-semibold'
+                        : 'text-emerald-600 font-semibold'
+                    }
+                  >
                     {r.error || 'Ready'}
                   </span>
                 </div>

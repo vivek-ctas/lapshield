@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProductBySlug, fetchProducts } from '@/services/products.service';
@@ -61,21 +61,19 @@ export function useProductDetail(slug: string, initialProduct?: Product | null) 
       setLoading(true);
       setError(null);
     }
-    Promise.all([fetchProductBySlug(slug), fetchProducts()]).then(
-      ([detailRes, listRes]) => {
-        if (!active) return;
-        if (detailRes.error && !detailRes.product) {
-          if (!isInitial) {
-            setProduct(null);
-            setError(detailRes.error);
-          }
-        } else {
-          setProduct(detailRes.product);
+    Promise.all([fetchProductBySlug(slug), fetchProducts()]).then(([detailRes, listRes]) => {
+      if (!active) return;
+      if (detailRes.error && !detailRes.product) {
+        if (!isInitial) {
+          setProduct(null);
+          setError(detailRes.error);
         }
-        setAllProducts(listRes.products);
-        setLoading(false);
-      },
-    );
+      } else {
+        setProduct(detailRes.product);
+      }
+      setAllProducts(listRes.products);
+      setLoading(false);
+    });
     return () => {
       active = false;
     };

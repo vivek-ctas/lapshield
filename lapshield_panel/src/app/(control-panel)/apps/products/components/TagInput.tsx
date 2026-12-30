@@ -81,7 +81,10 @@ export function TagInput({
             removeAt(values.length - 1);
           }
         }}
-        className={clsx(inputClass, 'min-w-[140px] flex-1 border-0 bg-transparent px-1 py-1 shadow-none focus:ring-0 focus:border-0')}
+        className={clsx(
+          inputClass,
+          'min-w-[140px] flex-1 border-0 bg-transparent px-1 py-1 shadow-none focus:ring-0 focus:border-0',
+        )}
       />
     </div>
   );

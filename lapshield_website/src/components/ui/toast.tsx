@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { CheckCircle2 } from "lucide-react";
-import { useCart } from "@/cart";
+import { CheckCircle2 } from 'lucide-react';
+import { useCart } from '@/cart';
 
 export default function Toast() {
   const { toast } = useCart();

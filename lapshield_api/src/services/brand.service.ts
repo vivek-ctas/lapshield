@@ -1,5 +1,7 @@
 import httpStatus from 'http-status';
 import { Brand } from '../models/brand.model.js';
+import { Category } from '../models/category.model.js';
+import { Device } from '../models/device.model.js';
 import { Product } from '../models/product.model.js';
 import { ApiError } from '../utils/ApiError.js';
 import { recomputeAllProductCategoriesAndSearch } from './category-rules.service.js';
@@ -13,7 +15,13 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-type BrandListOptions = { q?: string; status?: string; sortBy?: string; page?: number; limit?: number };
+type BrandListOptions = {
+  q?: string;
+  status?: string;
+  sortBy?: string;
+  page?: number;
+  limit?: number;
+};
 
 function parseSort(sortBy?: string, fallback: Record<string, 1 | -1> = { name: 1 }) {
   if (!sortBy) return fallback;
@@ -36,7 +44,11 @@ export async function listBrands(options: BrandListOptions = {}) {
   const sort = parseSort(options.sortBy);
   const [total_results, brands] = await Promise.all([
     Brand.countDocuments(filter),
-    Brand.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Brand.find(filter)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
   ]);
   const total_pages = Math.max(1, Math.ceil(total_results / limit));
   const results = brands.map((b: any) => {
@@ -114,11 +126,21 @@ export async function deleteBrand(brandId: string) {
   const brand = await Brand.findById(brandId);
   if (!brand) throw new ApiError(httpStatus.NOT_FOUND, 'Brand not found');
 
-  const count = await Product.countDocuments({ status: { $ne: 2 }, brand: brand.name });
-  if (count > 0) {
+  const [productCount, deviceCount, categoryCount] = await Promise.all([
+    Product.countDocuments({ status: { $ne: 2 }, brand: brand.name }),
+    Device.countDocuments({ brand: brand.name }),
+    Category.countDocuments({ 'rule.brand': brand.name }),
+  ]);
+
+  const linkedParts: string[] = [];
+  if (productCount > 0) linkedParts.push(`${productCount} product(s)`);
+  if (deviceCount > 0) linkedParts.push(`${deviceCount} device(s)`);
+  if (categoryCount > 0) linkedParts.push(`${categoryCount} category rule(s)`);
+
+  if (linkedParts.length > 0) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
-      `Cannot delete brand with ${count} linked product(s). Deactivate it instead.`,
+      `Cannot delete brand linked to ${linkedParts.join(', ')}. Deactivate it instead.`,
     );
   }
 

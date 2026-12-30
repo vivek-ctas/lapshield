@@ -18,7 +18,11 @@ const specSchema = Joi.object().keys({
 export const createProduct = {
   body: Joi.object().keys({
     name: Joi.string().trim().min(2).max(200).required(),
-    slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(200),
+    slug: Joi.string()
+      .trim()
+      .lowercase()
+      .pattern(/^[a-z0-9-]+$/)
+      .max(200),
     subtitle: Joi.string().trim().allow('').max(300),
     ribbon: Joi.string().trim().allow('').max(80),
     short_description: Joi.string().trim().allow('').max(500),
@@ -29,15 +33,21 @@ export const createProduct = {
     size: Joi.string().trim().max(40).default('14.2'),
     screen_size: Joi.number().min(1).max(40).allow(null),
     product_type: Joi.string().trim().max(60).default('PRIVACY'),
-    device_type: Joi.string().valid(...DEVICE_TYPES).default('laptop'),
+    device_type: Joi.string()
+      .valid(...DEVICE_TYPES)
+      .default('laptop'),
     brand_id: Joi.string().allow(null, ''),
     brand: Joi.string().trim().allow('').max(80),
     device_name: Joi.string().trim().allow('').max(120),
     series: Joi.string().trim().allow('').max(80),
     model_numbers: Joi.array().items(Joi.string().trim().max(40)).max(50).default([]),
     model_years: Joi.array().items(Joi.number().integer().min(1990).max(2100)).max(20).default([]),
-    aspect_ratio: Joi.string().valid(...ASPECT_RATIOS, '').allow(null, ''),
-    finish: Joi.string().valid(...FINISH_TYPES, '').allow(null, ''),
+    aspect_ratio: Joi.string()
+      .valid(...ASPECT_RATIOS, '')
+      .allow(null, ''),
+    finish: Joi.string()
+      .valid(...FINISH_TYPES, '')
+      .allow(null, ''),
     search_keywords: Joi.array().items(Joi.string().trim().max(80)).max(40).default([]),
     category_overrides: Joi.array().items(Joi.string().trim()).max(20).default([]),
     compatible_device_ids: Joi.array().items(Joi.string().trim()).max(200),
@@ -61,7 +71,11 @@ export const updateProduct = {
   body: Joi.object()
     .keys({
       name: Joi.string().trim().min(2).max(200),
-      slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(200),
+      slug: Joi.string()
+        .trim()
+        .lowercase()
+        .pattern(/^[a-z0-9-]+$/)
+        .max(200),
       subtitle: Joi.string().trim().allow('').max(300),
       ribbon: Joi.string().trim().allow('').max(80),
       short_description: Joi.string().trim().allow('').max(500),
@@ -79,8 +93,12 @@ export const updateProduct = {
       series: Joi.string().trim().allow('').max(80),
       model_numbers: Joi.array().items(Joi.string().trim().max(40)).max(50),
       model_years: Joi.array().items(Joi.number().integer().min(1990).max(2100)).max(20),
-      aspect_ratio: Joi.string().valid(...ASPECT_RATIOS, '').allow(null, ''),
-      finish: Joi.string().valid(...FINISH_TYPES, '').allow(null, ''),
+      aspect_ratio: Joi.string()
+        .valid(...ASPECT_RATIOS, '')
+        .allow(null, ''),
+      finish: Joi.string()
+        .valid(...FINISH_TYPES, '')
+        .allow(null, ''),
       search_keywords: Joi.array().items(Joi.string().trim().max(80)).max(40),
       category_overrides: Joi.array().items(Joi.string().trim()).max(20),
       compatible_device_ids: Joi.array().items(Joi.string().trim()).max(200),
@@ -106,4 +124,3 @@ export const updateProductStatus = {
     status: Joi.number().valid(0, 1).required(),
   }),
 };
-

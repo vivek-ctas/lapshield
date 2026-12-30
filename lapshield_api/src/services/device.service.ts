@@ -5,12 +5,30 @@ import { ApiError } from '../utils/ApiError.js';
 import { normalizeModelNumber } from '../config/catalog-constants.js';
 import { invalidateCatalogSnapshot } from './catalog-snapshot.service.js';
 
-type DeviceListOptions = { q?: string; status?: string; device_type?: string; sortBy?: string; page?: number; limit?: number };
+type DeviceListOptions = {
+  q?: string;
+  status?: string;
+  device_type?: string;
+  sortBy?: string;
+  page?: number;
+  limit?: number;
+};
 
-function parseSort(sortBy?: string, fallback: Record<string, 1 | -1> = { brand: 1, device_name: 1 }) {
+function parseSort(
+  sortBy?: string,
+  fallback: Record<string, 1 | -1> = { brand: 1, device_name: 1 },
+) {
   if (!sortBy) return fallback;
   const [field, dir] = String(sortBy).split(':');
-  const allowed = new Set(['brand', 'device_name', 'model_number', 'screen_size', 'device_type', 'status', 'created_at']);
+  const allowed = new Set([
+    'brand',
+    'device_name',
+    'model_number',
+    'screen_size',
+    'device_type',
+    'status',
+    'created_at',
+  ]);
   if (!field || !allowed.has(field)) return fallback;
   return { [field]: dir === 'desc' ? -1 : 1 } as Record<string, 1 | -1>;
 }
@@ -32,12 +50,17 @@ export async function listDevices(options: DeviceListOptions | string = {}) {
     ];
   }
   if (opts.status === '0' || opts.status === '1') query.status = Number(opts.status);
-  if (opts.device_type && ['laptop', 'tablet', 'mobile'].includes(opts.device_type)) query.device_type = opts.device_type;
+  if (opts.device_type && ['laptop', 'tablet', 'mobile'].includes(opts.device_type))
+    query.device_type = opts.device_type;
 
   const sort = parseSort(opts.sortBy);
   const [total_results, devices] = await Promise.all([
     Device.countDocuments(query),
-    Device.find(query).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+    Device.find(query)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
   ]);
   const total_pages = Math.max(1, Math.ceil(total_results / limit));
   const results = devices.map((d: any) => ({

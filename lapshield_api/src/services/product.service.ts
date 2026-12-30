@@ -101,10 +101,15 @@ async function prepareComputedFields(product: IProduct, body: Record<string, any
   product.search_tokens = search_tokens;
 }
 
-async function syncCompatibleDevices(productId: mongoose.Types.ObjectId, compatibleDeviceIds: unknown) {
+async function syncCompatibleDevices(
+  productId: mongoose.Types.ObjectId,
+  compatibleDeviceIds: unknown,
+) {
   if (!Array.isArray(compatibleDeviceIds)) return;
   const validIds = compatibleDeviceIds
-    .filter((id: unknown): id is string => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id))
+    .filter(
+      (id: unknown): id is string => typeof id === 'string' && mongoose.Types.ObjectId.isValid(id),
+    )
     .map((id) => new mongoose.Types.ObjectId(id));
 
   await Promise.all([
@@ -138,7 +143,9 @@ export const queryProducts = async (filter: Record<string, any>, options: Pagina
     query.$or = needsDetailsOr;
   }
   if (filter.search) {
-    const escaped = String(filter.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = String(filter.search)
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'i');
     const searchCond = [
       { name: regex },
@@ -156,11 +163,12 @@ export const queryProducts = async (filter: Record<string, any>, options: Pagina
     }
   }
 
-  const sortBy = String(options.sortBy || 'created_at:desc')
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s && !s.startsWith('sort_order:'))
-    .join(',') || 'created_at:desc';
+  const sortBy =
+    String(options.sortBy || 'created_at:desc')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !s.startsWith('sort_order:'))
+      .join(',') || 'created_at:desc';
   const [result, needsDetailsCount] = await Promise.all([
     Product.paginate(query, {
       ...options,
@@ -266,7 +274,9 @@ function csvEscape(val: unknown): string {
 }
 
 export const exportProductsCsv = async (): Promise<string> => {
-  const products = await Product.find({ status: { $ne: 2 } }).sort({ created_at: -1 }).lean();
+  const products = await Product.find({ status: { $ne: 2 } })
+    .sort({ created_at: -1 })
+    .lean();
   const header = [
     'slug',
     'name',
@@ -395,13 +405,25 @@ export const importProductsCsv = async (csvText: string, dryRun = true) => {
     const r = rows[i]!;
     const slug = (r.slug || '').trim().toLowerCase();
     if (!slug) {
-      preview.push({ row: i + 2, slug: '', name: r.name || '', status: 'error', error: 'Missing slug' });
+      preview.push({
+        row: i + 2,
+        slug: '',
+        name: r.name || '',
+        status: 'error',
+        error: 'Missing slug',
+      });
       continue;
     }
 
     const product = await Product.findOne({ slug, status: { $ne: 2 } });
     if (!product) {
-      preview.push({ row: i + 2, slug, name: r.name || '', status: 'error', error: 'Product slug not found' });
+      preview.push({
+        row: i + 2,
+        slug,
+        name: r.name || '',
+        status: 'error',
+        error: 'Product slug not found',
+      });
       continue;
     }
 
@@ -433,9 +455,11 @@ export const importProductsCsv = async (csvText: string, dryRun = true) => {
     }
     if (r.device_name !== undefined && r.device_name !== '') product.device_name = r.device_name;
     if (r.series !== undefined && r.series !== '') product.series = r.series;
-    if (r.aspect_ratio !== undefined && r.aspect_ratio !== '') product.aspect_ratio = r.aspect_ratio;
+    if (r.aspect_ratio !== undefined && r.aspect_ratio !== '')
+      product.aspect_ratio = r.aspect_ratio;
     if (r.finish !== undefined && r.finish !== '') product.finish = r.finish;
-    if (r.product_type !== undefined && r.product_type !== '') product.product_type = r.product_type;
+    if (r.product_type !== undefined && r.product_type !== '')
+      product.product_type = r.product_type;
     if (r.size !== undefined && r.size !== '') product.size = r.size;
 
     const modelNums = (r.model_numbers || '')

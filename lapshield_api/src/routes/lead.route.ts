@@ -15,12 +15,7 @@ router.post(
   leadController.createPublicLead,
 );
 
-router.get(
-  '/',
-  auth('manageLeads'),
-  validate(leadValidation.getLeads),
-  leadController.getLeads,
-);
+router.get('/', auth('manageLeads'), validate(leadValidation.getLeads), leadController.getLeads);
 router.patch(
   '/:leadId',
   auth('manageLeads'),

@@ -263,7 +263,8 @@ export default function DashboardRoute() {
                   Revenue &amp; Orders Trend
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Daily non-cancelled order revenue ({range === '30d' ? 'Last 30 days' : 'Last 7 days'})
+                  Daily non-cancelled order revenue (
+                  {range === '30d' ? 'Last 30 days' : 'Last 7 days'})
                 </p>
               </div>
               <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-primary">
@@ -494,7 +495,8 @@ export default function DashboardRoute() {
                           />
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground truncate">
-                          {order.customer_name} · <DateText value={order.created_at} showTime inline />
+                          {order.customer_name} ·{' '}
+                          <DateText value={order.created_at} showTime inline />
                         </p>
                       </div>
                       <span className="text-xs font-semibold text-foreground whitespace-nowrap">
@@ -520,9 +522,7 @@ export default function DashboardRoute() {
                 </Link>
               </div>
               {!s?.recentLeads?.length ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
-                  No enquiries yet.
-                </p>
+                <p className="py-10 text-center text-sm text-muted-foreground">No enquiries yet.</p>
               ) : (
                 <div className="space-y-3">
                   {s.recentLeads.map((lead) => (
@@ -532,7 +532,9 @@ export default function DashboardRoute() {
                       className="flex items-center justify-between gap-3 border-b border-border/60 pb-2.5 last:border-0 last:pb-0 hover:bg-slate-50/70 rounded-lg px-1.5 py-1 transition-colors"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground truncate">{lead.name}</p>
+                        <p className="text-xs font-semibold text-foreground truncate">
+                          {lead.name}
+                        </p>
                         <p className="text-[11px] text-muted-foreground truncate">
                           {lead.email} · <DateText value={lead.created_at} showTime inline />
                         </p>

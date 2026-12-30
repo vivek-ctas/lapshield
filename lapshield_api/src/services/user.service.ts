@@ -17,7 +17,11 @@ export const createUser = async (payload: {
     throw new ApiError(httpStatus.BAD_REQUEST, 'Email is already taken');
   }
   const user = await User.create({ ...payload, email });
-  await systemLog({ operation: 'CREATE', key: 'user', data: { id: user._id, email: user.email, role: user.role } });
+  await systemLog({
+    operation: 'CREATE',
+    key: 'user',
+    data: { id: user._id, email: user.email, role: user.role },
+  });
   return createResponse(httpStatus.CREATED, 'User created successfully.', { user });
 };
 
@@ -49,11 +53,7 @@ export const getUserById = async (id: string) => {
   return user;
 };
 
-const assertNotLastAdmin = async (
-  user: IUser,
-  nextRole?: string,
-  nextStatus?: number,
-) => {
+const assertNotLastAdmin = async (user: IUser, nextRole?: string, nextStatus?: number) => {
   const losesAdminAccess =
     user.role === 'ADMIN' &&
     ((nextStatus !== undefined && nextStatus !== 1) ||
@@ -84,7 +84,10 @@ export const updateUserById = async (
       (updateBody.status !== undefined && updateBody.status !== 1) ||
       (updateBody.role !== undefined && updateBody.role !== user.role);
     if (losesOwnAccess) {
-      throw new ApiError(httpStatus.BAD_REQUEST, 'You cannot deactivate or demote your own account');
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        'You cannot deactivate or demote your own account',
+      );
     }
   }
   await assertNotLastAdmin(user, updateBody.role, updateBody.status);
@@ -112,6 +115,11 @@ export const deleteUserById = async (id: string, actorId?: string) => {
   const before = user.toObject();
   user.status = 2;
   await user.save();
-  await systemLog({ operation: 'DELETE', key: 'user', data: { id: user._id }, existingData: before });
+  await systemLog({
+    operation: 'DELETE',
+    key: 'user',
+    data: { id: user._id },
+    existingData: before,
+  });
   return createResponse(httpStatus.OK, 'User deleted successfully.');
 };

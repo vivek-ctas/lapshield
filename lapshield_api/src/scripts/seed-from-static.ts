@@ -12,22 +12,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const run = async () => {
-  const catalogPath = pathToFileURL(
-    path.resolve(__dirname, './seed-data/catalog.ts'),
-  ).href;
-  const blogPath = pathToFileURL(
-    path.resolve(__dirname, './seed-data/blog.ts'),
-  ).href;
+  const catalogPath = pathToFileURL(path.resolve(__dirname, './seed-data/catalog.ts')).href;
+  const blogPath = pathToFileURL(path.resolve(__dirname, './seed-data/blog.ts')).href;
 
-  const {
-    BRAND,
-    HOME_GALLERY,
-    PILLARS,
-    INSTALL_STEPS,
-    REVIEWS,
-    STATS,
-    PRODUCTS,
-  } = (await import(catalogPath)) as any;
+  const { BRAND, HOME_GALLERY, PILLARS, INSTALL_STEPS, REVIEWS, STATS, PRODUCTS } = (await import(
+    catalogPath
+  )) as any;
   const { BLOG_ENTRIES } = (await import(blogPath)) as any;
 
   await mongoose.connect(config.mongoose.url);

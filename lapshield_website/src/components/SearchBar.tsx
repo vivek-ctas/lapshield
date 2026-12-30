@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Clock, Search, Tag, X } from 'lucide-react';
 import { useProductSearch } from '@/hooks/use-product-search';
 
-const SEARCH_PLACEHOLDER =
-  'Search by Laptop Model, Device Name, Brand or Model Number...';
+const SEARCH_PLACEHOLDER = 'Search by Laptop Model, Device Name, Brand or Model Number...';
 
 function HighlightText({ text, query }: { text: string; query: string }) {
   const tokens = query
@@ -293,7 +292,7 @@ export default function SearchBar({
                       }
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary"
                     >
-                      <Tag size={11} className="text-primary" />{" "}
+                      <Tag size={11} className="text-primary" />{' '}
                       <HighlightText text={c.name} query={query} />
                     </button>
                   ))}
@@ -320,9 +319,7 @@ export default function SearchBar({
                 role="option"
                 aria-selected={activeOptionId === 'opt-view-all'}
                 type="button"
-                onClick={() =>
-                  navigateTo(`/products?q=${encodeURIComponent(query.trim())}`, query)
-                }
+                onClick={() => navigateTo(`/products?q=${encodeURIComponent(query.trim())}`, query)}
                 className={`w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-primary transition-colors ${
                   activeOptionId === 'opt-view-all' ? 'bg-accent' : 'hover:bg-muted/40'
                 }`}
@@ -436,9 +433,7 @@ export default function SearchBar({
       </form>
 
       <div className="sr-only" aria-live="polite">
-        {hasQuery && !loading && results
-          ? `${products.length} product suggestions available`
-          : ''}
+        {hasQuery && !loading && results ? `${products.length} product suggestions available` : ''}
       </div>
 
       {showDropdown && (

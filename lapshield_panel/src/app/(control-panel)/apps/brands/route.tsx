@@ -7,7 +7,6 @@ import {
   Button,
   ConfirmDialog,
   Drawer,
-  DrawerSection,
   EmptyState,
   FormField,
   ListingHeader,
@@ -60,6 +59,8 @@ export default function BrandsRoute() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<AdminBrand | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<AdminBrand | null>(null);
+  const [statusLoading, setStatusLoading] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState('');
@@ -158,14 +159,26 @@ export default function BrandsRoute() {
     }
   };
 
-  const handleToggleStatus = async (b: AdminBrand) => {
+  const handleToggleStatus = (b: AdminBrand) => {
+    setStatusTarget(b);
+  };
+
+  const handleConfirmStatus = async () => {
+    if (!statusTarget) return;
+    const next = statusTarget.status === 1 ? 0 : 1;
+    setStatusLoading(true);
     try {
-      const next = b.status === 1 ? 0 : 1;
-      await apiFetch(`/brands/${b.id}`, { method: 'PATCH', body: JSON.stringify({ status: next }) });
+      await apiFetch(`/brands/${statusTarget.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: next }),
+      });
+      setStatusTarget(null);
       await invalidate();
       toast.success(next === 1 ? 'Brand activated.' : 'Brand deactivated.');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to update status.');
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -260,9 +273,27 @@ export default function BrandsRoute() {
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
             <tr>
-              <SortableHeader label="Brand" field="name" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-5 py-3" />
+              <SortableHeader
+                label="Brand"
+                field="name"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+                className="px-5 py-3"
+              />
               <th className="px-4 py-3">Search Aliases</th>
-              <SortableHeader label="Status" field="status" sortBy={sortBy} onSort={(next) => { setSortBy(next); setPage(1); }} className="px-4 py-3" />
+              <SortableHeader
+                label="Status"
+                field="status"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+                className="px-4 py-3"
+              />
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -274,8 +305,22 @@ export default function BrandsRoute() {
                 <td colSpan={4}>
                   <EmptyState
                     title="No brands found"
-                    description={debouncedQ || statusFilter !== 'all' ? 'Try adjusting your search or filters.' : 'Add brands like Apple, Dell, HP, Lenovo, Asus, Acer, Samsung.'}
-                    action={debouncedQ || statusFilter !== 'all' ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button> : <Button onClick={openCreate}><Plus size={15} /> Add Brand</Button>}
+                    description={
+                      debouncedQ || statusFilter !== 'all'
+                        ? 'Try adjusting your search or filters.'
+                        : 'Add brands like Apple, Dell, HP, Lenovo, Asus, Acer, Samsung.'
+                    }
+                    action={
+                      debouncedQ || statusFilter !== 'all' ? (
+                        <Button variant="outline" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      ) : (
+                        <Button onClick={openCreate}>
+                          <Plus size={15} /> Add Brand
+                        </Button>
+                      )
+                    }
                   />
                 </td>
               </tr>
@@ -286,16 +331,28 @@ export default function BrandsRoute() {
                     <p className="text-xs font-semibold text-foreground">{b.name}</p>
                     <p className="text-[11px] font-mono text-muted-foreground">{b.slug}</p>
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground">{(b.aliases || []).join(', ') || '—'}</td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                    {(b.aliases || []).join(', ') || '—'}
+                  </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <Switch checked={b.status === 1} onChange={() => void handleToggleStatus(b)} />
                   </td>
                   <td className="px-5 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-2">
-                      <button type="button" onClick={() => openEdit(b)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent" title="Edit brand">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(b)}
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
+                        title="Edit brand"
+                      >
                         <Pencil size={14} />
                       </button>
-                      <button type="button" onClick={() => setDeleting(b)} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50" title="Delete brand">
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(b)}
+                        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-red-50"
+                        title="Delete brand"
+                      >
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -307,7 +364,12 @@ export default function BrandsRoute() {
         </table>
       </TableShell>
 
-      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title={editing ? 'Edit Brand' : 'Add Brand'} subtitle="Brands drive product catalog filters and search synonyms.">
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={editing ? 'Edit Brand' : 'Add Brand'}
+        subtitle="Brands drive product catalog filters and search synonyms."
+      >
         <form noValidate onSubmit={handleSave} className="space-y-5">
           {formError && <Alert tone="error" message={formError} />}
           <FormField label="Brand Name" required error={show('name') ? nameError : undefined}>
@@ -341,8 +403,17 @@ export default function BrandsRoute() {
             />
           </FormField>
           <div className="flex justify-end gap-2 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Brand'}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDrawerOpen(false)}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Brand'}
+            </Button>
           </div>
         </form>
       </Drawer>
@@ -356,6 +427,25 @@ export default function BrandsRoute() {
         loading={deleteLoading}
         onClose={() => setDeleting(null)}
         onConfirm={() => void handleDelete()}
+      />
+
+      <ConfirmDialog
+        open={!!statusTarget}
+        title={statusTarget?.status === 1 ? 'Deactivate Brand' : 'Activate Brand'}
+        message={
+          statusTarget
+            ? statusTarget.status === 1
+              ? `Deactivate "${statusTarget.name}"? All products and devices under this brand will be hidden from the website until the brand is reactivated.`
+              : `Activate "${statusTarget.name}"? Active products and devices linked to this brand will become visible on the website.`
+            : ''
+        }
+        confirmLabel={statusTarget?.status === 1 ? 'Deactivate' : 'Activate'}
+        danger={statusTarget?.status === 1}
+        loading={statusLoading}
+        onClose={() => {
+          if (!statusLoading) setStatusTarget(null);
+        }}
+        onConfirm={() => void handleConfirmStatus()}
       />
     </div>
   );

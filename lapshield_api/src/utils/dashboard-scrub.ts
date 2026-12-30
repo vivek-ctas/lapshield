@@ -3,8 +3,7 @@ const JWT_SHAPE = /\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\
 const BEARER = /Bearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const SECRET_PAIR =
   /((?:secret|token|otp|password|passwd|pin|api[_-]?key|authorization|auth)["']?\s*[:=]\s*["']?)([^\s"',}]+)/gi;
-const UUID =
-  /\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g;
+const UUID = /\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g;
 const OBJECT_ID = /\b[0-9a-fA-F]{24}\b/g;
 const ABSOLUTE_PATH =
   /(?:\bfile:\/\/\/?|\b[A-Za-z]:\\|\/(?:home|Users|var|usr|opt|root|etc|srv|mnt|tmp|workspace|builds)\/)[^\s"',)]*/g;
@@ -69,7 +68,8 @@ const coerceError = (value: unknown): { message: string; stack?: string } => {
     const stack = typeof obj.stack === 'string' ? obj.stack : undefined;
     if (message || stack) {
       const name = typeof obj.name === 'string' ? obj.name : '';
-      const prefixed = name && name !== 'Error' && !message.startsWith(name) ? `${name}: ${message}` : message;
+      const prefixed =
+        name && name !== 'Error' && !message.startsWith(name) ? `${name}: ${message}` : message;
       return { message: prefixed || name, stack };
     }
     return { message: safeStringify(value) };

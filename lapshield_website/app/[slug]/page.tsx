@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { fetchBlogPostBySlug } from "@/services/blog.service";
-import { fetchProductBySlug } from "@/services/products.service";
-import { buildMetadata } from "@/lib/seo";
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { fetchBlogPostBySlug } from '@/services/blog.service';
+import { fetchProductBySlug } from '@/services/products.service';
+import { buildMetadata } from '@/lib/seo';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
@@ -16,10 +16,10 @@ export async function generateMetadata({
   if (post) {
     return buildMetadata({
       title: post.title,
-      description: post.description || "Lapshield blog post.",
+      description: post.description || 'Lapshield blog post.',
       path: `/blog/${post.slug}`,
       ogImage: post.image || undefined,
-      type: "article",
+      type: 'article',
     });
   }
   const { product } = await fetchProductBySlug(slug);
@@ -35,18 +35,14 @@ export async function generateMetadata({
     });
   }
   return buildMetadata({
-    title: "Page Not Found",
-    description: "The requested page could not be found.",
+    title: 'Page Not Found',
+    description: 'The requested page could not be found.',
     path: `/${slug}`,
     noIndex: true,
   });
 }
 
-export default async function RootSlugPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function RootSlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
   // Prefer canonical routes for SEO; keep root-slug URLs working.

@@ -87,17 +87,28 @@ export function invalidateCatalogSnapshot() {
 }
 
 async function buildSnapshot(): Promise<CatalogSnapshot> {
-  const [rawProducts, rawBrands, rawCategories, rawDevices] = await Promise.all([
+  const [allRawProducts, allBrands, rawCategories, allRawDevices] = await Promise.all([
     Product.find({ status: 1 })
       .sort({ created_at: -1 })
       .select(
         'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish tags search_keywords category_ids search_tokens is_available created_at',
       )
       .lean(),
-    Brand.find({ status: 1 }).sort({ name: 1 }).lean(),
+    Brand.find().sort({ name: 1 }).lean(),
     Category.find({ status: 1 }).sort({ level: 1, name: 1 }).lean(),
     Device.find({ status: 1 }).lean(),
   ]);
+
+  const inactiveBrandSet = new Set(
+    allBrands.filter((b: any) => b.status === 0).map((b: any) => String(b.name).toLowerCase()),
+  );
+  const rawBrands = allBrands.filter((b: any) => b.status === 1);
+  const rawProducts = allRawProducts.filter(
+    (p: any) => !p.brand || !inactiveBrandSet.has(String(p.brand).toLowerCase()),
+  );
+  const rawDevices = allRawDevices.filter(
+    (d: any) => !d.brand || !inactiveBrandSet.has(String(d.brand).toLowerCase()),
+  );
 
   const brandAliases = new Map<string, string[]>();
   const brands = rawBrands.map((b: any) => {
@@ -559,9 +570,7 @@ export async function searchAutocomplete(rawQuery: string, limit = 8) {
         .filter((c) => c.level <= 1)
         .slice(0, 3)
         .map((c) => ({ id: c.id, name: c.name, slug: c.slug, level: c.level }));
-      brands = snap.brands
-        .slice(0, 3)
-        .map((b) => ({ id: b.id, name: b.name, slug: b.slug }));
+      brands = snap.brands.slice(0, 3).map((b) => ({ id: b.id, name: b.name, slug: b.slug }));
     }
 
     const payload = {
@@ -583,14 +592,18 @@ export async function searchAutocomplete(rawQuery: string, limit = 8) {
     const fallbackDocs = await Product.find({ status: 1 })
       .sort({ created_at: -1 })
       .limit(50)
-      .select('slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish is_available created_at category_ids')
+      .select(
+        'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish is_available created_at category_ids',
+      )
       .lean();
     const qLower = q.toLowerCase();
     const matched = fallbackDocs
       .filter(
         (p: any) =>
           String(p.name).toLowerCase().includes(qLower) ||
-          String(p.brand || '').toLowerCase().includes(qLower),
+          String(p.brand || '')
+            .toLowerCase()
+            .includes(qLower),
       )
       .slice(0, safeLimit)
       .map((p: any) => ({
@@ -754,9 +767,7 @@ export async function queryCatalog(params: CatalogQueryParams) {
   const sortMode = params.sort || (params.q ? 'relevance' : 'default');
   if (sortMode === 'relevance' && params.q) {
     finalIndices.sort(
-      (a, b) =>
-        (relevanceScores.get(b) ?? 0) - (relevanceScores.get(a) ?? 0) ||
-        a - b,
+      (a, b) => (relevanceScores.get(b) ?? 0) - (relevanceScores.get(a) ?? 0) || a - b,
     );
   } else if (sortMode === 'price_asc') {
     finalIndices.sort((a, b) => snap.products[a]!.price - snap.products[b]!.price);
@@ -774,8 +785,7 @@ export async function queryCatalog(params: CatalogQueryParams) {
     finalIndices.sort(
       (a, b) =>
         new Date(snap.products[b]!.created_at).getTime() -
-          new Date(snap.products[a]!.created_at).getTime() ||
-        a - b,
+          new Date(snap.products[a]!.created_at).getTime() || a - b,
     );
   }
 

@@ -10,6 +10,10 @@ router.get('/', auth('manageContent'), contentController.listSections);
 router
   .route('/:key')
   .get(auth('manageContent'), validate(contentValidation.getSection), contentController.getSection)
-  .put(auth('manageContent'), validate(contentValidation.updateSection), contentController.updateSection);
+  .put(
+    auth('manageContent'),
+    validate(contentValidation.updateSection),
+    contentController.updateSection,
+  );
 
 export const contentRouter = router;

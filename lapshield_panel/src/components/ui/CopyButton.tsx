@@ -3,7 +3,11 @@ import { Check, Copy } from 'lucide-react';
 import { clsx } from 'clsx';
 
 async function copyToClipboard(text: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText && window.isSecureContext) {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard?.writeText &&
+    window.isSecureContext
+  ) {
     try {
       await navigator.clipboard.writeText(text);
       return;
@@ -57,9 +61,12 @@ export function CopyButton({
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   if (!value) return null;
 
@@ -85,9 +92,7 @@ export function CopyButton({
         aria-label={copied ? 'Copied' : `Copy ${label.toLowerCase()}`}
         className={clsx(
           'inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent transition-colors',
-          copied
-            ? 'text-emerald-600'
-            : 'text-muted-foreground hover:bg-accent hover:text-primary',
+          copied ? 'text-emerald-600' : 'text-muted-foreground hover:bg-accent hover:text-primary',
           className,
         )}
       >

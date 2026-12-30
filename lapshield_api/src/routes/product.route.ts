@@ -9,7 +9,11 @@ const router = Router();
 router
   .route('/')
   .get(auth('manageProducts'), productController.getProducts)
-  .post(auth('manageProducts'), validate(productValidation.createProduct), productController.createProduct);
+  .post(
+    auth('manageProducts'),
+    validate(productValidation.createProduct),
+    productController.createProduct,
+  );
 
 router.get('/export', auth('manageProducts'), productController.exportProducts);
 router.post('/import', auth('manageProducts'), productController.importProducts);
@@ -17,7 +21,11 @@ router.post('/import', auth('manageProducts'), productController.importProducts)
 router
   .route('/:productId')
   .get(auth('manageProducts'), productController.getProduct)
-  .patch(auth('manageProducts'), validate(productValidation.updateProduct), productController.updateProduct)
+  .patch(
+    auth('manageProducts'),
+    validate(productValidation.updateProduct),
+    productController.updateProduct,
+  )
   .delete(auth('manageProducts'), productController.deleteProduct);
 
 router.patch(

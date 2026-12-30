@@ -23,13 +23,7 @@ const controlClass = (invalid = false) =>
       : 'border-input focus:border-primary focus:ring-primary/20',
   );
 
-export function ProfileDrawer({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function ProfileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, refreshMe } = useAuth();
   const toast = useToast();
   const [name, setName] = useState('');
@@ -44,7 +38,8 @@ export function ProfileDrawer({
     : name.trim().length > 100
       ? 'Name must be 100 characters or less.'
       : '';
-  const contactError = contactNumber.trim().length > 20 ? 'Contact number must be 20 characters or less.' : '';
+  const contactError =
+    contactNumber.trim().length > 20 ? 'Contact number must be 20 characters or less.' : '';
   const show = (key: string) => submitted || !!touched[key];
 
   useEffect(() => {
@@ -71,7 +66,9 @@ export function ProfileDrawer({
       await refreshMe();
       toast.success('Profile updated successfully.');
     } catch (error: unknown) {
-      setFormError(error instanceof Error && error.message ? error.message : 'Failed to update profile.');
+      setFormError(
+        error instanceof Error && error.message ? error.message : 'Failed to update profile.',
+      );
     } finally {
       setSaving(false);
     }

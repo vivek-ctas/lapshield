@@ -54,7 +54,9 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
   let { statusCode, message } = err as ApiError;
   if (config.env === 'production' && !(err as ApiError).isOperational) {
     statusCode = httpStatus.INTERNAL_SERVER_ERROR;
-    message = String((httpStatus as any)[httpStatus.INTERNAL_SERVER_ERROR] ?? 'Internal Server Error');
+    message = String(
+      (httpStatus as any)[httpStatus.INTERNAL_SERVER_ERROR] ?? 'Internal Server Error',
+    );
   }
 
   res.locals.errorMessage = err.message;
@@ -62,7 +64,9 @@ export const errorHandler = (err: Error, req: Request, res: Response, _next: Nex
   const response: Record<string, unknown> = {
     code: statusCode,
     message,
-    ...((err instanceof ApiError && err.isOperational && err.details) ? { details: err.details } : {}),
+    ...(err instanceof ApiError && err.isOperational && err.details
+      ? { details: err.details }
+      : {}),
     ...(config.env === 'development' && { stack: err.stack }),
   };
 

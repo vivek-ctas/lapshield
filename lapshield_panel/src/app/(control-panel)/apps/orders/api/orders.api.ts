@@ -2,11 +2,7 @@ import { API_BASE_URL } from '@/utils/api';
 import { apiFetch, getAccessToken } from '@/utils/apiFetch';
 
 export type OrderStatus =
-  | 'pending_payment'
-  | 'payment_verified'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled';
+  'pending_payment' | 'payment_verified' | 'shipped' | 'delivered' | 'cancelled';
 
 export interface AdminOrder {
   id: string;

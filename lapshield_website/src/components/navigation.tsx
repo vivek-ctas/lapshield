@@ -1,29 +1,29 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
-import { ChevronDown, ChevronRight, Menu, X, ShoppingBag, ShieldCheck } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useCart } from "@/cart";
-import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
-import { fetchCategoryTree } from "@/services/categories.service";
-import type { CategoryNode } from "@/types";
-import SearchBar from "./SearchBar";
+import { ChevronDown, ChevronRight, Menu, X, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useCart } from '@/cart';
+import { useBrand } from '@/components/site-settings/SiteSettingsProvider';
+import { fetchCategoryTree } from '@/services/categories.service';
+import type { CategoryNode } from '@/types';
+import SearchBar from './SearchBar';
 
 const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "Products", href: "/laptop-screen-protector" },
-  { label: "Reviews", href: "/laptop-privacy-screen-reviews-or-real-customer-ratings" },
-  { label: "Contact", href: "/laptop-privacy-screen-guard" },
-  { label: "Blog", href: "/blog" },
+  { label: 'Home', href: '/' },
+  { label: 'Products', href: '/laptop-screen-protector' },
+  { label: 'Reviews', href: '/laptop-privacy-screen-reviews-or-real-customer-ratings' },
+  { label: 'Contact', href: '/laptop-privacy-screen-guard' },
+  { label: 'Blog', href: '/blog' },
 ];
 
 const SOCIAL_LINKS = [
   {
-    name: "Facebook",
-    href: "https://www.facebook.com/",
+    name: 'Facebook',
+    href: 'https://www.facebook.com/',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94Z" />
@@ -31,10 +31,20 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    name: "Instagram",
-    href: "https://www.instagram.com/",
+    name: 'Instagram',
+    href: 'https://www.instagram.com/',
     icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
         <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
@@ -42,8 +52,8 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/",
+    name: 'LinkedIn',
+    href: 'https://www.linkedin.com/',
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
@@ -51,8 +61,8 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    name: "X",
-    href: "https://www.twitter.com/",
+    name: 'X',
+    href: 'https://www.twitter.com/',
     icon: (
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -69,7 +79,7 @@ export default function Navigation() {
   const [activeCatPath, setActiveCatPath] = useState<string[]>([]);
   const [logoError, setLogoError] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const pathname = usePathname() || "/";
+  const pathname = usePathname() || '/';
   const { cartCount, openCart } = useCart();
   const BRAND = useBrand();
 
@@ -81,7 +91,7 @@ export default function Navigation() {
       const found = configured.find((c) => {
         const cn = c.name.toLowerCase();
         const iname = item.name.toLowerCase();
-        return cn === iname || (item.name === "X" && cn === "twitter");
+        return cn === iname || (item.name === 'X' && cn === 'twitter');
       });
       return found ? { ...item, href: found.href } : null;
     }).filter((s): s is (typeof SOCIAL_LINKS)[number] => Boolean(s));
@@ -99,22 +109,24 @@ export default function Navigation() {
   }, []);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+    if (href === '/') return pathname === '/';
     const aliases: Record<string, string[]> = {
-      "/laptop-screen-protector": ["/products"],
-      "/laptop-privacy-screen-reviews-or-real-customer-ratings": ["/reviews"],
-      "/laptop-privacy-screen-guard": ["/contact"],
-      "/blog": ["/blog-list"],
+      '/laptop-screen-protector': ['/products'],
+      '/laptop-privacy-screen-reviews-or-real-customer-ratings': ['/reviews'],
+      '/laptop-privacy-screen-guard': ['/contact'],
+      '/blog': ['/blog-list'],
     };
-    return pathname.startsWith(href) || (aliases[href]?.some((a) => pathname.startsWith(a)) ?? false);
+    return (
+      pathname.startsWith(href) || (aliases[href]?.some((a) => pathname.startsWith(a)) ?? false)
+    );
   };
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   // Keep --header-h in sync with the real header height (varies by breakpoint, mobile menu,
@@ -123,16 +135,16 @@ export default function Navigation() {
     const el = headerRef.current;
     if (!el) return;
     const sync = () => {
-      document.documentElement.style.setProperty("--header-h", `${Math.ceil(el.offsetHeight)}px`);
+      document.documentElement.style.setProperty('--header-h', `${Math.ceil(el.offsetHeight)}px`);
     };
     sync();
-    if (typeof ResizeObserver !== "undefined") {
+    if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(sync);
       ro.observe(el);
       return () => ro.disconnect();
     }
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
   }, []);
 
   const groups = categories.flatMap((main) => main.children || []);
@@ -143,7 +155,7 @@ export default function Navigation() {
     if (categories.length === 0) return cols;
 
     let currentItems = categories;
-    let currentTitle = "All Categories";
+    let currentTitle = 'All Categories';
 
     for (let depth = 0; depth < 4 && currentItems.length > 0; depth += 1) {
       cols.push({ title: currentTitle, items: currentItems, depth });
@@ -160,13 +172,10 @@ export default function Navigation() {
   })();
 
   return (
-    <motion.header
+    <header
       ref={headerRef}
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4 }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? "shadow-stripe-xl" : "shadow-stripe"
+        scrolled ? 'shadow-stripe-xl' : 'shadow-stripe'
       }`}
     >
       {/* Row 1: Deep Navy Top Bar (Logo + Wide Search + Social + Cart) */}
@@ -185,7 +194,7 @@ export default function Navigation() {
               {!logoError && BRAND.logoUrl ? (
                 <img
                   src={BRAND.logoUrl}
-                  alt={BRAND.name || "Lapshield"}
+                  alt={BRAND.name || 'Lapshield'}
                   className="h-8 w-auto max-w-[155px] block object-contain brightness-0 invert"
                   onError={() => setLogoError(true)}
                 />
@@ -194,7 +203,7 @@ export default function Navigation() {
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
                     <ShieldCheck size={17} />
                   </span>
-                  {BRAND.name || "Lapshield"}
+                  {BRAND.name || 'Lapshield'}
                 </span>
               )}
             </Link>
@@ -252,7 +261,7 @@ export default function Navigation() {
       <div className="hidden lg:block bg-white/95 backdrop-blur-md border-b border-border/80">
         <nav className="container-wide flex items-center justify-center gap-2 py-2 relative">
           {navLinks.map((link) => {
-            if (link.label === "Products" && categories.length > 0) {
+            if (link.label === 'Products' && categories.length > 0) {
               return (
                 <div
                   key={link.href}
@@ -270,8 +279,8 @@ export default function Navigation() {
                     href={link.href}
                     className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 relative ${
                       isActive(link.href)
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "text-foreground/75 hover:bg-slate-100 hover:text-foreground"
+                        ? 'bg-primary/10 text-primary font-semibold'
+                        : 'text-foreground/75 hover:bg-slate-100 hover:text-foreground'
                     }`}
                   >
                     {link.label}
@@ -293,7 +302,9 @@ export default function Navigation() {
                               </div>
                               <ul className="space-y-0.5">
                                 {col.items.map((item) => {
-                                  const hasChildren = Boolean(item.children && item.children.length > 0);
+                                  const hasChildren = Boolean(
+                                    item.children && item.children.length > 0,
+                                  );
                                   const isSelected = selectedId === item.id;
                                   return (
                                     <li key={item.id}>
@@ -308,8 +319,8 @@ export default function Navigation() {
                                         onClick={() => setCatMenuOpen(false)}
                                         className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors ${
                                           isSelected
-                                            ? "bg-primary/10 text-primary font-semibold"
-                                            : "text-foreground/80 hover:bg-slate-50 hover:text-primary"
+                                            ? 'bg-primary/10 text-primary font-semibold'
+                                            : 'text-foreground/80 hover:bg-slate-50 hover:text-primary'
                                         }`}
                                       >
                                         <span className="truncate">{item.name}</span>
@@ -322,7 +333,11 @@ export default function Navigation() {
                                           {hasChildren && (
                                             <ChevronRight
                                               size={13}
-                                              className={isSelected ? "text-primary" : "text-muted-foreground/60"}
+                                              className={
+                                                isSelected
+                                                  ? 'text-primary'
+                                                  : 'text-muted-foreground/60'
+                                              }
                                             />
                                           )}
                                         </span>
@@ -347,8 +362,8 @@ export default function Navigation() {
                 href={link.href}
                 className={`rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200 relative ${
                   isActive(link.href)
-                    ? "bg-primary/10 text-primary font-semibold"
-                    : "text-foreground/75 hover:bg-slate-100 hover:text-foreground"
+                    ? 'bg-primary/10 text-primary font-semibold'
+                    : 'text-foreground/75 hover:bg-slate-100 hover:text-foreground'
                 }`}
               >
                 {link.label}
@@ -363,7 +378,7 @@ export default function Navigation() {
         {open && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
+            animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             className="lg:hidden bg-white/95 backdrop-blur-xl border-t border-border px-6 py-5 max-h-[75vh] overflow-y-auto"
           >
@@ -374,7 +389,9 @@ export default function Navigation() {
                   href={link.href}
                   onClick={() => setOpen(false)}
                   className={`text-sm transition-colors ${
-                    isActive(link.href) ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+                    isActive(link.href)
+                      ? 'text-primary font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {link.label}
@@ -414,6 +431,6 @@ export default function Navigation() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+    </header>
   );
 }

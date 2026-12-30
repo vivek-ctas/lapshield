@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import ProductDetailScreen from "@/screens/product-detail";
-import { fetchProductBySlug } from "@/services/products.service";
-import { buildMetadata, SITE_URL } from "@/lib/seo";
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import ProductDetailScreen from '@/screens/product-detail';
+import { fetchProductBySlug } from '@/services/products.service';
+import { buildMetadata, SITE_URL } from '@/lib/seo';
 
-export const dynamic = "force-dynamic";
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
@@ -15,8 +15,8 @@ export async function generateMetadata({
   const { product } = await fetchProductBySlug(slug);
   if (!product) {
     return buildMetadata({
-      title: "Product Not Found",
-      description: "The requested Lapshield product could not be found.",
+      title: 'Product Not Found',
+      description: 'The requested Lapshield product could not be found.',
       path: `/products/${slug}`,
       noIndex: true,
     });
@@ -33,48 +33,48 @@ export async function generateMetadata({
   });
 }
 
-export default async function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { product } = await fetchProductBySlug(slug);
   if (!product) notFound();
 
   const productUrl = `${SITE_URL}/products/${product.slug}`;
   const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
+    '@context': 'https://schema.org',
+    '@graph': [
       {
-        "@type": "Product",
+        '@type': 'Product',
         name: product.name,
-        image: (product.images && product.images.length ? product.images.map((i) => i.url) : [product.image])
+        image: (product.images && product.images.length
+          ? product.images.map((i) => i.url)
+          : [product.image]
+        )
           .filter(Boolean)
-          .map((url) => (url.startsWith("http") ? url : `${SITE_URL}${url}`)),
-        description: product.meta_description || product.subtitle || product.description || product.name,
+          .map((url) => (url.startsWith('http') ? url : `${SITE_URL}${url}`)),
+        description:
+          product.meta_description || product.subtitle || product.description || product.name,
         sku: product.slug,
         brand: {
-          "@type": "Brand",
-          name: product.brand || "Lapshield",
+          '@type': 'Brand',
+          name: product.brand || 'Lapshield',
         },
         offers: {
-          "@type": "Offer",
-          priceCurrency: "INR",
+          '@type': 'Offer',
+          priceCurrency: 'INR',
           price: product.price,
           url: productUrl,
           availability:
             product.is_available === false
-              ? "https://schema.org/OutOfStock"
-              : "https://schema.org/InStock",
+              ? 'https://schema.org/OutOfStock'
+              : 'https://schema.org/InStock',
         },
       },
       {
-        "@type": "BreadcrumbList",
+        '@type': 'BreadcrumbList',
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: "Products", item: `${SITE_URL}/products` },
-          { "@type": "ListItem", position: 3, name: product.name, item: productUrl },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Products', item: `${SITE_URL}/products` },
+          { '@type': 'ListItem', position: 3, name: product.name, item: productUrl },
         ],
       },
     ],

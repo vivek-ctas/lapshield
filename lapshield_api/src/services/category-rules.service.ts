@@ -52,7 +52,7 @@ export function computeProductCategoryIds(
     const hasExplicitRule =
       Boolean(rule.device_type) ||
       Boolean(rule.brand) ||
-      rule.privacy !== null && rule.privacy !== undefined ||
+      (rule.privacy !== null && rule.privacy !== undefined) ||
       Boolean(rule.other);
 
     // Main root category (level 0 with no restrictive rule) matches every product

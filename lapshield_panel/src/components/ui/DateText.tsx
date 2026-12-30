@@ -32,7 +32,10 @@ export function DateText({
 
   if (inline || !showTime) {
     return (
-      <span title={fullTitle} className={clsx(sizeClass, 'text-muted-foreground whitespace-nowrap', className)}>
+      <span
+        title={fullTitle}
+        className={clsx(sizeClass, 'text-muted-foreground whitespace-nowrap', className)}
+      >
         {showTime ? fullTitle : dateStr}
       </span>
     );
@@ -40,7 +43,14 @@ export function DateText({
 
   return (
     <div title={fullTitle} className={clsx('whitespace-nowrap', className)}>
-      <div className={clsx(/\btext-(xs|sm|base|lg|xl|\[)/.test(className || '') ? '' : 'text-sm', 'font-medium text-foreground')}>{dateStr}</div>
+      <div
+        className={clsx(
+          /\btext-(xs|sm|base|lg|xl|\[)/.test(className || '') ? '' : 'text-sm',
+          'font-medium text-foreground',
+        )}
+      >
+        {dateStr}
+      </div>
       <div className="text-xs text-muted-foreground">{timeStr}</div>
     </div>
   );

@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import type { ReactNode } from "react";
-import { CartProvider } from "@/cart";
-import { SiteSettingsProvider } from "@/components/site-settings/SiteSettingsProvider";
-import type { SiteBootstrapData } from "@/types";
+import type { ReactNode } from 'react';
+import { CartProvider } from '@/cart';
+import { SiteSettingsProvider } from '@/components/site-settings/SiteSettingsProvider';
+import type { SiteBootstrapData } from '@/types';
 
 export default function Providers({
   children,

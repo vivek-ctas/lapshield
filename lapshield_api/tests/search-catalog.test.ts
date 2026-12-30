@@ -122,7 +122,13 @@ describe('Category membership rules (§3.4)', () => {
       cats.filter((c) => ids.some((id) => String(id) === String(c._id))).map((c) => c.slug);
 
     const macPrivacy = computeProductCategoryIds(
-      { device_type: 'laptop', brand: 'Apple', product_type: 'PRIVACY', is_privacy: true, category_overrides: [] },
+      {
+        device_type: 'laptop',
+        brand: 'Apple',
+        product_type: 'PRIVACY',
+        is_privacy: true,
+        category_overrides: [],
+      },
       cats,
     );
     const slugs = slugsFor(macPrivacy);
@@ -136,7 +142,13 @@ describe('Category membership rules (§3.4)', () => {
     // Privacy group itself is matched by all privacy products
     const dellPrivacySlugs = slugsFor(
       computeProductCategoryIds(
-        { device_type: 'laptop', brand: 'Dell', product_type: 'PRIVACY', is_privacy: true, category_overrides: [] },
+        {
+          device_type: 'laptop',
+          brand: 'Dell',
+          product_type: 'PRIVACY',
+          is_privacy: true,
+          category_overrides: [],
+        },
         cats,
       ),
     );
@@ -146,7 +158,13 @@ describe('Category membership rules (§3.4)', () => {
     // Other brand on tablet goes into Other Tablets, not Apple iPad
     const tabletOther = slugsFor(
       computeProductCategoryIds(
-        { device_type: 'tablet', brand: 'Lenovo', product_type: 'SCREEN_PROTECTOR', is_privacy: false, category_overrides: [] },
+        {
+          device_type: 'tablet',
+          brand: 'Lenovo',
+          product_type: 'SCREEN_PROTECTOR',
+          is_privacy: false,
+          category_overrides: [],
+        },
         cats,
       ),
     );
@@ -156,7 +174,13 @@ describe('Category membership rules (§3.4)', () => {
     // Missing brand still lands in main category, not named brand leaves
     const noBrand = slugsFor(
       computeProductCategoryIds(
-        { device_type: 'laptop', brand: '', product_type: 'MATTE', is_privacy: false, category_overrides: [] },
+        {
+          device_type: 'laptop',
+          brand: '',
+          product_type: 'MATTE',
+          is_privacy: false,
+          category_overrides: [],
+        },
         cats,
       ),
     );
@@ -202,7 +226,8 @@ interface FixtureProduct {
 }
 
 function makeProduct(
-  partial: Partial<FixtureProduct> & Pick<FixtureProduct, 'slug' | 'name' | 'price' | 'size' | 'screen_size' | 'brand'>,
+  partial: Partial<FixtureProduct> &
+    Pick<FixtureProduct, 'slug' | 'name' | 'price' | 'size' | 'screen_size' | 'brand'>,
   cats: ICategory[],
 ): FixtureProduct {
   const base = {
@@ -472,7 +497,7 @@ beforeEach(() => {
   });
 
   vi.spyOn(Brand, 'find').mockImplementation((filter: any) => {
-    const brands = DEFAULT_BRANDS.map((b, i) => ({
+    const brands = DEFAULT_BRANDS.map((b, _i) => ({
       _id: new mongoose.Types.ObjectId(),
       name: b.name,
       slug: b.slug,
@@ -499,32 +524,30 @@ afterEach(() => {
 });
 
 describe('Search acceptance matrix (§11.1)', () => {
-  it.each(['A3114', 'a3114', 'A-3114', 'a 3114'])(
-    'finds A3114 via "%s"',
-    async (q) => {
-      const res = await searchAutocomplete(q);
-      expect(res.products[0]?.slug).toBe('mbp-16-a3114');
-    },
-  );
+  it.each(['A3114', 'a3114', 'A-3114', 'a 3114'])('finds A3114 via "%s"', async (q) => {
+    const res = await searchAutocomplete(q);
+    expect(res.products[0]?.slug).toBe('mbp-16-a3114');
+  });
 
   it('enriches search with linked Device Compatibility Database records (§5 / §11)', async () => {
     const target = products.find((p) => p.slug === 'generic-15-6')!;
     expect(target.model_numbers).toEqual([]); // product itself carries no model number
-    vi.spyOn(Device, 'find').mockImplementation(() =>
-      chainMock([
-        {
-          _id: new mongoose.Types.ObjectId(),
-          brand: 'LapShield Fit',
-          device_name: 'Generic 15.6 Display',
-          series: '',
-          model_number: 'XDEV99',
-          model_years: [2026],
-          screen_size: 15.6,
-          device_type: 'laptop',
-          compatible_product_ids: [target._id],
-          status: 1,
-        },
-      ]) as any,
+    vi.spyOn(Device, 'find').mockImplementation(
+      () =>
+        chainMock([
+          {
+            _id: new mongoose.Types.ObjectId(),
+            brand: 'LapShield Fit',
+            device_name: 'Generic 15.6 Display',
+            series: '',
+            model_number: 'XDEV99',
+            model_years: [2026],
+            screen_size: 15.6,
+            device_type: 'laptop',
+            compatible_product_ids: [target._id],
+            status: 1,
+          },
+        ]) as any,
     );
     invalidateCatalogSnapshot();
 
@@ -538,7 +561,10 @@ describe('Search acceptance matrix (§11.1)', () => {
     expect(slugs).toContain('mbp-16-a3114');
     expect(slugs).toContain('lenovo-thinkpad-x1');
     // Model numbers are digits+letters -> no typo fuzz between A3114 and A3141
-    expect(prefix.products[0] && ['mbp-16-a3114', 'lenovo-thinkpad-x1'].includes(prefix.products[0].slug)).toBe(true);
+    expect(
+      prefix.products[0] &&
+        ['mbp-16-a3114', 'lenovo-thinkpad-x1'].includes(prefix.products[0].slug),
+    ).toBe(true);
 
     const substr = await searchAutocomplete('3114');
     expect(substr.products.some((p) => p.slug === 'mbp-16-a3114')).toBe(true);
@@ -675,7 +701,9 @@ describe('Search acceptance matrix (§11.1)', () => {
     for (const q of ['mac', 'macbook', 'mac book']) {
       const res = await searchAutocomplete(q);
       expect(res.products.length).toBeGreaterThan(0);
-      expect(res.products.every((p) => p.brand === 'Apple' && p.device_type === 'laptop')).toBe(true);
+      expect(res.products.every((p) => p.brand === 'Apple' && p.device_type === 'laptop')).toBe(
+        true,
+      );
     }
   });
 
@@ -685,7 +713,9 @@ describe('Search acceptance matrix (§11.1)', () => {
     expect(res.products.length).toBeGreaterThan(0);
     expect(res.products[0]?.slug).toBe('mbp-16-a3114');
     expect(res.products.every((p) => p.brand === 'Apple' && p.device_type === 'laptop')).toBe(true);
-    expect(res.products.some((p) => p.slug === 'mba-13-a2337' || p.slug === 'apple-ipad-pro-11')).toBe(false);
+    expect(
+      res.products.some((p) => p.slug === 'mba-13-a2337' || p.slug === 'apple-ipad-pro-11'),
+    ).toBe(false);
   });
 
   it('series names do not cross-match sibling series through brand aliases', async () => {
@@ -740,7 +770,9 @@ describe('Catalog API integration via supertest (§4 / §11.2)', () => {
     expect(r2.body.data.results[0].slug).toBe('mbp-16-a3114');
 
     // Sort price ascending
-    const r3 = await request(app).get('/api/public/catalog').query({ sort: 'price_asc', limit: '48' });
+    const r3 = await request(app)
+      .get('/api/public/catalog')
+      .query({ sort: 'price_asc', limit: '48' });
     const prices = r3.body.data.results.map((p: any) => p.price);
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
 
@@ -772,7 +804,9 @@ describe('Bulk CSV import (§5)', () => {
       { _id: new mongoose.Types.ObjectId(), name: 'Lenovo', aliases: ['Lenovo Group'] },
       { _id: new mongoose.Types.ObjectId(), name: 'HP', aliases: ['Hewlett Packard'] },
     ];
-    vi.spyOn(Brand, 'find').mockImplementation(() => ({ lean: vi.fn(async () => brandDocs) }) as any);
+    vi.spyOn(Brand, 'find').mockImplementation(
+      () => ({ lean: vi.fn(async () => brandDocs) }) as any,
+    );
     vi.spyOn(Brand, 'findOne').mockImplementation((filter: any) => {
       const matcher = filter?.name;
       const found = brandDocs.find((b) => {
@@ -854,10 +888,9 @@ describe('Bulk CSV import (§5)', () => {
     };
     mockCsvDeps([doc]);
 
-    const csv = [
-      'slug,brand,model_numbers,model_years,search_keywords',
-      'mbp-16-a3114,,,,',
-    ].join('\n');
+    const csv = ['slug,brand,model_numbers,model_years,search_keywords', 'mbp-16-a3114,,,,'].join(
+      '\n',
+    );
     const apply = await importProductsCsv(csv, false);
     expect(apply.data.updated).toBe(1);
     expect(doc.model_numbers).toEqual([]);

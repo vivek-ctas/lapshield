@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -79,16 +79,9 @@ export function SiteSettingsProvider({
 
   const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  const value = useMemo<SiteSettingsContextValue>(
-    () => ({ ...state, refetch }),
-    [state, refetch],
-  );
+  const value = useMemo<SiteSettingsContextValue>(() => ({ ...state, refetch }), [state, refetch]);
 
-  return (
-    <SiteSettingsContext.Provider value={value}>
-      {children}
-    </SiteSettingsContext.Provider>
-  );
+  return <SiteSettingsContext.Provider value={value}>{children}</SiteSettingsContext.Provider>;
 }
 
 export function useSiteSettings() {
@@ -109,6 +102,5 @@ export function useShipping() {
 
 export function useWhatsAppUrl() {
   const brand = useBrand();
-  return (message = WHATSAPP_DEFAULT_MESSAGE) =>
-    buildWhatsAppLink(brand.whatsappNumber, message);
+  return (message = WHATSAPP_DEFAULT_MESSAGE) => buildWhatsAppLink(brand.whatsappNumber, message);
 }

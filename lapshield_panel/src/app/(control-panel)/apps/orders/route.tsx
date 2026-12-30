@@ -251,7 +251,10 @@ export default function OrdersRoute() {
                     onClick={() => setSelected(order)}
                     className="hover:bg-blue-50/40 transition-colors cursor-pointer"
                   >
-                    <td className="px-5 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="px-5 py-2.5 whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="inline-flex items-center gap-1.5">
                         <span className="font-mono text-xs font-bold text-primary">
                           {order.order_code}
@@ -280,7 +283,10 @@ export default function OrdersRoute() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="px-4 py-2.5 whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {order.customer.email ? (
                         <div className="inline-flex items-center gap-1.5 min-w-0">
                           <span className="text-xs text-muted-foreground truncate max-w-[190px]">

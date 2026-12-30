@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { ArrowUp } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-import { useWhatsAppUrl } from "./site-settings/SiteSettingsProvider";
+import { useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useWhatsAppUrl } from './site-settings/SiteSettingsProvider';
 
 export default function FloatingActions() {
   const buildWhatsAppUrl = useWhatsAppUrl();
@@ -14,19 +14,19 @@ export default function FloatingActions() {
       setShowScrollTop(window.scrollY > 300);
     };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <>
       {/* Left-most floating WhatsApp button */}
       <a
-        href={buildWhatsAppUrl("Hi Lapshield, I need help choosing the right laptop screen guard.")}
+        href={buildWhatsAppUrl('Hi Lapshield, I need help choosing the right laptop screen guard.')}
         target="_blank"
         rel="noreferrer"
         aria-label="Chat on WhatsApp"

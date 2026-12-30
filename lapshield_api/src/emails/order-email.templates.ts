@@ -116,12 +116,13 @@ function renderSummaryRows(order: IOrder): string {
         <td style="padding:12px 0;border-bottom:1px solid #eef0f3;vertical-align:top;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
             <tr>
-              ${thumb
-          ? `<td width="52" style="vertical-align:top;padding-right:12px;">
+              ${
+                thumb
+                  ? `<td width="52" style="vertical-align:top;padding-right:12px;">
                       <img src="${escapeHtml(thumb)}" alt="${escapeHtml(item.name)}" width="44" height="44" style="width:44px;height:44px;object-fit:contain;border:1px solid #e5e7eb;border-radius:6px;background:#ffffff;display:block;" />
                     </td>`
-          : ''
-        }
+                  : ''
+              }
               <td style="vertical-align:top;font-size:13px;line-height:1.45;color:#111827;">
                 <div style="font-weight:500;color:#111827;">${escapeHtml(item.name)}</div>
                 <div style="color:#6b7280;margin-top:2px;">${item.quantity} &times; &#8377;${Number(item.unit_price).toFixed(2)}</div>
@@ -142,15 +143,17 @@ export function renderOrderConfirmationEmail(
   settingsOrPayment:
     | EmailSettingsContext
     | {
-      upi_id?: string;
-      payee_name?: string;
-      gpay_number?: string;
-      phonepe_number?: string;
-      instruction_text?: string;
-    },
+        upi_id?: string;
+        payee_name?: string;
+        gpay_number?: string;
+        phonepe_number?: string;
+        instruction_text?: string;
+      },
 ): string {
   const ctx: EmailSettingsContext =
-    'payment' in settingsOrPayment || 'brand' in settingsOrPayment || 'shipping' in settingsOrPayment
+    'payment' in settingsOrPayment ||
+    'brand' in settingsOrPayment ||
+    'shipping' in settingsOrPayment
       ? (settingsOrPayment as EmailSettingsContext)
       : { payment: settingsOrPayment as EmailSettingsContext['payment'] };
 
@@ -311,10 +314,11 @@ export function renderOrderShippedEmail(order: IOrder, ctx?: EmailSettingsContex
       <p style="margin:0 0 12px 0;">Your Lapshield order is on its way!</p>
       ${order.tracking?.courier ? `<p style="margin:0 0 6px 0;"><strong>Courier:</strong> ${escapeHtml(order.tracking.courier)}</p>` : ''}
       ${order.tracking?.tracking_number ? `<p style="margin:0 0 12px 0;"><strong>Tracking Number:</strong> ${escapeHtml(order.tracking.tracking_number)}</p>` : ''}
-      ${order.tracking?.tracking_url
-      ? `<p style="margin:0;"><a href="${escapeHtml(order.tracking.tracking_url)}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">Track your shipment</a></p>`
-      : ''
-    }
+      ${
+        order.tracking?.tracking_url
+          ? `<p style="margin:0;"><a href="${escapeHtml(order.tracking.tracking_url)}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 16px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">Track your shipment</a></p>`
+          : ''
+      }
     </div>
   `;
   return renderEmailShell({

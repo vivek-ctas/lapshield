@@ -16,7 +16,12 @@ import {
 import { resolveAssetUrl } from '@/utils/api';
 import { useToast } from '@/contexts/ToastContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { deleteBlogPost, listBlogPosts, updateBlogStatus, type AdminBlogPost } from './api/blog.api';
+import {
+  deleteBlogPost,
+  listBlogPosts,
+  updateBlogStatus,
+  type AdminBlogPost,
+} from './api/blog.api';
 import { BlogDrawer } from './components/BlogDrawer';
 
 export default function BlogRoute() {
@@ -253,7 +258,9 @@ export default function BlogRoute() {
                       />
                       <div className="min-w-0">
                         <p className="font-medium text-foreground line-clamp-1">{post.title}</p>
-                        <p className="text-xs text-muted-foreground font-mono truncate">{post.slug}</p>
+                        <p className="text-xs text-muted-foreground font-mono truncate">
+                          {post.slug}
+                        </p>
                       </div>
                     </div>
                   </td>

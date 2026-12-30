@@ -17,7 +17,11 @@ const ruleSchema = Joi.object().keys({
 const createValidation = {
   body: Joi.object().keys({
     name: Joi.string().trim().min(1).max(120).required(),
-    slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(140),
+    slug: Joi.string()
+      .trim()
+      .lowercase()
+      .pattern(/^[a-z0-9-]+$/)
+      .max(140),
     parent_id: Joi.string().allow(null, ''),
     status: Joi.number().valid(0, 1),
     rule: ruleSchema,
@@ -28,7 +32,11 @@ const updateValidation = {
   body: Joi.object()
     .keys({
       name: Joi.string().trim().min(1).max(120),
-      slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(140),
+      slug: Joi.string()
+        .trim()
+        .lowercase()
+        .pattern(/^[a-z0-9-]+$/)
+        .max(140),
       parent_id: Joi.string().allow(null, ''),
       status: Joi.number().valid(0, 1),
       rule: ruleSchema,
@@ -86,10 +94,7 @@ router.patch(
   auth('manageProducts'),
   validate(updateValidation),
   catchAsync(async (req: Request, res: Response) => {
-    const result = await categoryService.updateCategory(
-      req.params.categoryId as string,
-      req.body,
-    );
+    const result = await categoryService.updateCategory(req.params.categoryId as string, req.body);
     res.status(result.status).json(result);
   }),
 );

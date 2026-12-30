@@ -1,23 +1,23 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { Globe, Mail, MessageCircle, Phone, ShieldCheck } from "lucide-react";
-import { useBrand, useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
+import Link from 'next/link';
+import { Globe, Mail, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { useBrand, useWhatsAppUrl } from '@/components/site-settings/SiteSettingsProvider';
 
 const catalogLinks = [
-  { label: "Home", href: "/" },
-  { label: "Products", href: "/products" },
-  { label: "Reviews", href: "/reviews" },
-  { label: "Blog", href: "/blog" },
-  { label: "Contact", href: "/contact" },
+  { label: 'Home', href: '/' },
+  { label: 'Products', href: '/products' },
+  { label: 'Reviews', href: '/reviews' },
+  { label: 'Blog', href: '/blog' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 const policyLinks = [
-  { label: "About Us", href: "/#why-lapshield" },
-  { label: "Shipping & Delivery", href: "/shipping-returns" },
-  { label: "Returns & Support", href: "/shipping-returns#returns" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms & Conditions", href: "/terms" },
+  { label: 'About Us', href: '/#why-lapshield' },
+  { label: 'Shipping & Delivery', href: '/shipping-returns' },
+  { label: 'Returns & Support', href: '/shipping-returns#returns' },
+  { label: 'Privacy Policy', href: '/privacy' },
+  { label: 'Terms & Conditions', href: '/terms' },
 ];
 
 export default function Footer() {
@@ -40,16 +40,12 @@ export default function Footer() {
                 Lapshield Screen Protection
               </span>
             </Link>
-            <p className="text-slate-300 text-xs sm:text-sm leading-6 max-w-sm">
-              {BRAND.tagline}
-            </p>
+            <p className="text-slate-300 text-xs sm:text-sm leading-6 max-w-sm">{BRAND.tagline}</p>
           </div>
 
           {/* Catalog */}
           <div className="lg:col-span-2">
-            <h4 className="text-xs font-bold tracking-wider uppercase text-blue-300">
-              Catalog
-            </h4>
+            <h4 className="text-xs font-bold tracking-wider uppercase text-blue-300">Catalog</h4>
             <ul className="mt-3.5 space-y-2.5">
               {catalogLinks.map((link) => (
                 <li key={link.href + link.label}>
@@ -66,9 +62,7 @@ export default function Footer() {
 
           {/* Support */}
           <div className="lg:col-span-3">
-            <h4 className="text-xs font-bold tracking-wider uppercase text-blue-300">
-              Support
-            </h4>
+            <h4 className="text-xs font-bold tracking-wider uppercase text-blue-300">Support</h4>
             <div className="mt-3.5 space-y-2.5 text-xs sm:text-sm text-slate-300">
               <a
                 href={`mailto:${BRAND.email}`}
@@ -126,7 +120,8 @@ export default function Footer() {
 
         <div className="mt-8 pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 text-center sm:text-left">
           <span>
-            © 2026 Lapshield Screen Protection - Factory-direct display protection with guaranteed bubble-free installation.
+            © 2026 Lapshield Screen Protection - Factory-direct display protection with guaranteed
+            bubble-free installation.
           </span>
           <span className="text-blue-300 font-medium shrink-0">
             Precision-Engineered for a Flawless, Exact Fit

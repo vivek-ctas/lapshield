@@ -49,9 +49,7 @@ export function Drawer({
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-5 py-4 bg-[#0B172A] text-white">
             <div className="min-w-0">
               <h2 className="font-display text-lg font-bold text-white truncate">{title}</h2>
-              {subtitle && (
-                <p className="mt-0.5 text-xs text-slate-300 truncate">{subtitle}</p>
-              )}
+              {subtitle && <p className="mt-0.5 text-xs text-slate-300 truncate">{subtitle}</p>}
             </div>
             <button
               type="button"
@@ -63,9 +61,7 @@ export function Drawer({
             </button>
           </div>
 
-          {toolbar && (
-            <div className="bg-white border-b border-border px-5 py-2.5">{toolbar}</div>
-          )}
+          {toolbar && <div className="bg-white border-b border-border px-5 py-2.5">{toolbar}</div>}
 
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
 

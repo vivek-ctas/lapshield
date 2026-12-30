@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import httpStatus from 'http-status';
 import { catchAsync } from '../utils/catchAsync.js';
+import { Brand } from '../models/brand.model.js';
 import { Product } from '../models/product.model.js';
 import { BlogPost } from '../models/blog-post.model.js';
 import { ContentSection } from '../models/content-section.model.js';
@@ -79,9 +80,7 @@ router.get(
       settingsService.getSettings(),
       ContentSection.find({}).sort({ key: 1 }).lean(),
       Product.find({ status: 1 }).sort({ created_at: -1 }).lean(),
-      BlogPost.find({ status: 1 })
-        .sort({ published_at: -1, created_at: -1 })
-        .lean(),
+      BlogPost.find({ status: 1 }).sort({ published_at: -1, created_at: -1 }).lean(),
     ]);
 
     const sectionMap: Record<string, any[]> = {};
@@ -151,8 +150,7 @@ router.get(
       ?.map((y) => Number(y))
       .filter((n) => Number.isInteger(n) && n >= 1990 && n <= 2100);
     const privacyParam = req.query.privacy;
-    const privacy =
-      privacyParam === 'true' ? true : privacyParam === 'false' ? false : undefined;
+    const privacy = privacyParam === 'true' ? true : privacyParam === 'false' ? false : undefined;
     const availParam = req.query.availability;
     const availability =
       availParam === 'in_stock' || availParam === 'out_of_stock' ? availParam : undefined;
@@ -214,6 +212,11 @@ router.get(
   }),
 );
 
+async function getInactiveBrandSet(): Promise<Set<string>> {
+  const inactive = await Brand.find({ status: 0 }).select('name').lean();
+  return new Set(inactive.map((b: any) => String(b.name).toLowerCase()));
+}
+
 router.get(
   '/devices',
   catchAsync(async (req: Request, res: Response) => {
@@ -225,7 +228,13 @@ router.get(
       const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       filter.$or = [{ brand: rx }, { device_name: rx }, { series: rx }, { model_number: rx }];
     }
-    const devices = await Device.find(filter).sort({ brand: 1, device_name: 1 }).limit(100).lean();
+    const [rawDevices, inactiveBrands] = await Promise.all([
+      Device.find(filter).sort({ brand: 1, device_name: 1 }).limit(100).lean(),
+      getInactiveBrandSet(),
+    ]);
+    const devices = rawDevices.filter(
+      (d: any) => !d.brand || !inactiveBrands.has(String(d.brand).toLowerCase()),
+    );
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.status(200).json({
       status: 200,
@@ -262,13 +271,19 @@ router.get(
       return;
     }
     const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    const devices = await Device.find({
-      status: 1,
-      $or: [{ model_number: rx }, { device_name: rx }, { series: rx }, { brand: rx }],
-    })
-      .sort({ brand: 1, device_name: 1 })
-      .limit(10)
-      .lean();
+    const [rawDevices, inactiveBrands] = await Promise.all([
+      Device.find({
+        status: 1,
+        $or: [{ model_number: rx }, { device_name: rx }, { series: rx }, { brand: rx }],
+      })
+        .sort({ brand: 1, device_name: 1 })
+        .limit(10)
+        .lean(),
+      getInactiveBrandSet(),
+    ]);
+    const devices = rawDevices.filter(
+      (d: any) => !d.brand || !inactiveBrands.has(String(d.brand).toLowerCase()),
+    );
 
     const productIds = new Set<string>();
     for (const d of devices as any[]) {
@@ -277,11 +292,14 @@ router.get(
       }
     }
 
-    const products = productIds.size
+    const rawMatchedProducts = productIds.size
       ? await Product.find({ _id: { $in: Array.from(productIds) }, status: 1 })
           .sort({ created_at: -1 })
           .lean()
       : [];
+    const products = rawMatchedProducts.filter(
+      (p: any) => !p.brand || !inactiveBrands.has(String(p.brand).toLowerCase()),
+    );
 
     const isCompatibleWithProduct = productId
       ? devices.some((d: any) =>
@@ -316,7 +334,13 @@ router.get(
 router.get(
   '/products',
   catchAsync(async (_req: Request, res: Response) => {
-    const products = await Product.find({ status: 1 }).sort({ created_at: -1 }).lean();
+    const [rawProducts, inactiveBrands] = await Promise.all([
+      Product.find({ status: 1 }).sort({ created_at: -1 }).lean(),
+      getInactiveBrandSet(),
+    ]);
+    const products = rawProducts.filter(
+      (p: any) => !p.brand || !inactiveBrands.has(String(p.brand).toLowerCase()),
+    );
     res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
@@ -329,8 +353,14 @@ router.get(
 router.get(
   '/products/:slug',
   catchAsync(async (req: Request, res: Response) => {
-    const product = await Product.findOne({ slug: req.params.slug, status: 1 }).lean();
-    if (!product) {
+    const [product, inactiveBrands] = await Promise.all([
+      Product.findOne({ slug: req.params.slug, status: 1 }).lean(),
+      getInactiveBrandSet(),
+    ]);
+    if (
+      !product ||
+      ((product as any).brand && inactiveBrands.has(String((product as any).brand).toLowerCase()))
+    ) {
       throw new ApiError(httpStatus.NOT_FOUND, 'Product not found');
     }
     res.set('Cache-Control', 'no-store');
@@ -373,11 +403,7 @@ router.get(
   }),
 );
 
-router.post(
-  '/cart/quote',
-  validate(orderValidation.quoteCart),
-  orderController.quoteCart,
-);
+router.post('/cart/quote', validate(orderValidation.quoteCart), orderController.quoteCart);
 
 router.post(
   '/orders',

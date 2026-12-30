@@ -40,9 +40,7 @@ export function ListingHeader({
                 {title}
               </h1>
             </div>
-            {subtitle && (
-              <p className="mt-0.5 text-xs text-slate-300 truncate">{subtitle}</p>
-            )}
+            {subtitle && <p className="mt-0.5 text-xs text-slate-300 truncate">{subtitle}</p>}
           </div>
         </div>
 

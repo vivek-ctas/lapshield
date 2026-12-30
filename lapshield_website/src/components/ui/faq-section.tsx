@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
-import { PageSection } from "./section";
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, ChevronDown } from 'lucide-react';
+import { PageSection } from './section';
 
 export interface FaqItem {
   q: string;
@@ -21,7 +21,7 @@ interface FaqSectionProps {
  */
 export default function FaqSection({
   items,
-  subtitle = "Everything you need to know about laptop model fitment, privacy filters, installation, and Pan-India delivery.",
+  subtitle = 'Everything you need to know about laptop model fitment, privacy filters, installation, and Pan-India delivery.',
   embedded = false,
 }: FaqSectionProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -39,7 +39,8 @@ export default function FaqSection({
         <div className="rounded-2xl border border-border bg-white p-5 space-y-3 shadow-sm">
           <p className="text-sm font-bold text-foreground">Still unsure about your laptop size?</p>
           <p className="text-xs leading-6 text-muted-foreground">
-            Share your laptop model number or screen dimensions and our team will confirm the exact guard before you order.
+            Share your laptop model number or screen dimensions and our team will confirm the exact
+            guard before you order.
           </p>
           <Link
             href="/contact"
@@ -58,8 +59,8 @@ export default function FaqSection({
               key={item.q}
               className={`rounded-2xl border bg-white transition-all duration-200 ${
                 isOpen
-                  ? "border-primary/40 shadow-md ring-1 ring-primary/10"
-                  : "border-border hover:border-primary/25"
+                  ? 'border-primary/40 shadow-md ring-1 ring-primary/10'
+                  : 'border-border hover:border-primary/25'
               }`}
             >
               <button
@@ -71,17 +72,17 @@ export default function FaqSection({
                 <span className="flex items-center gap-3.5">
                   <span
                     className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      isOpen ? "bg-primary text-white" : "bg-slate-100 text-muted-foreground"
+                      isOpen ? 'bg-primary text-white' : 'bg-slate-100 text-muted-foreground'
                     }`}
                   >
-                    {String(idx + 1).padStart(2, "0")}
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
                   <span className="text-sm sm:text-base font-bold text-foreground">{item.q}</span>
                 </span>
                 <ChevronDown
                   size={18}
                   className={`shrink-0 transition-transform duration-200 ${
-                    isOpen ? "rotate-180 text-primary" : "text-muted-foreground"
+                    isOpen ? 'rotate-180 text-primary' : 'text-muted-foreground'
                   }`}
                 />
               </button>
@@ -105,9 +106,5 @@ export default function FaqSection({
     );
   }
 
-  return (
-    <PageSection tone="tint">
-      {inner}
-    </PageSection>
-  );
+  return <PageSection tone="tint">{inner}</PageSection>;
 }

@@ -31,8 +31,11 @@ export function TableShell({
       {showFooter && (
         <div className="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border bg-slate-50/90 px-5 py-3 text-xs text-muted-foreground">
           <div className="font-medium">
-            Showing <span className="text-foreground">{from}–{to}</span> of{' '}
-            <span className="text-foreground">{safeTotal}</span> · Page{' '}
+            Showing{' '}
+            <span className="text-foreground">
+              {from}–{to}
+            </span>{' '}
+            of <span className="text-foreground">{safeTotal}</span> · Page{' '}
             <span className="text-foreground">{safePage}</span> of{' '}
             <span className="text-foreground">{safeTotalPages}</span>
           </div>

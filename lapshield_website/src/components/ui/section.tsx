@@ -1,13 +1,13 @@
-import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { clsx } from "clsx";
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { clsx } from 'clsx';
 
-export type SectionTone = "white" | "tint" | "navy";
+export type SectionTone = 'white' | 'tint' | 'navy';
 
 export function PageSection({
   id,
-  tone = "white",
+  tone = 'white',
   compact = false,
   className,
   children,
@@ -22,10 +22,10 @@ export function PageSection({
     <section
       id={id}
       className={clsx(
-        compact ? "py-8 md:py-10" : "py-11 md:py-14",
-        tone === "white" && "bg-white",
-        tone === "tint" && "section-tint border-y border-border/60",
-        tone === "navy" && "section-navy text-white",
+        compact ? 'py-8 md:py-10' : 'py-11 md:py-14',
+        tone === 'white' && 'bg-white',
+        tone === 'tint' && 'section-tint border-y border-border/60',
+        tone === 'navy' && 'section-navy text-white',
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function SectionHeader({
   description,
   actionLabel,
   actionHref,
-  align = "left",
+  align = 'left',
 }: {
   eyebrow?: string;
   title: string;
@@ -49,9 +49,9 @@ export function SectionHeader({
   description?: string;
   actionLabel?: string;
   actionHref?: string;
-  align?: "left" | "center";
+  align?: 'left' | 'center';
 }) {
-  if (align === "center") {
+  if (align === 'center') {
     return (
       <div className="max-w-2xl mx-auto text-center mb-7 md:mb-8">
         {eyebrow && <p className="section-label mb-2">{eyebrow}</p>}

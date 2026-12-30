@@ -20,7 +20,10 @@ export interface IBlogPost extends Document {
 }
 
 export interface IBlogPostModel extends Model<IBlogPost> {
-  paginate(filter: Record<string, any>, options: PaginateOptions): Promise<PaginateResult<IBlogPost>>;
+  paginate(
+    filter: Record<string, any>,
+    options: PaginateOptions,
+  ): Promise<PaginateResult<IBlogPost>>;
 }
 
 const blogPostSchema = new Schema<IBlogPost, IBlogPostModel>(

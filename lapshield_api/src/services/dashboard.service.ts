@@ -56,11 +56,7 @@ export const getDashboardSummary = async () => {
       .limit(5)
       .select('order_code customer total status payment.status created_at')
       .lean(),
-    Lead.find({})
-      .sort({ created_at: -1 })
-      .limit(5)
-      .select('name email status created_at')
-      .lean(),
+    Lead.find({}).sort({ created_at: -1 }).limit(5).select('name email status created_at').lean(),
   ]);
 
   const ordersByStatus: Record<string, number> = {

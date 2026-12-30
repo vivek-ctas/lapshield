@@ -99,14 +99,17 @@ export async function runUnpaidExpiryCycle() {
 }
 
 export function startBackgroundJobs() {
-  const interval = setInterval(() => {
-    void runEmailRetryCycle().catch((err) =>
-      logger.error(`[JOBS] email retry error: ${(err as Error).message}`),
-    );
-    void runUnpaidExpiryCycle().catch((err) =>
-      logger.error(`[JOBS] unpaid expiry error: ${(err as Error).message}`),
-    );
-  }, 5 * 60 * 1000);
+  const interval = setInterval(
+    () => {
+      void runEmailRetryCycle().catch((err) =>
+        logger.error(`[JOBS] email retry error: ${(err as Error).message}`),
+      );
+      void runUnpaidExpiryCycle().catch((err) =>
+        logger.error(`[JOBS] unpaid expiry error: ${(err as Error).message}`),
+      );
+    },
+    5 * 60 * 1000,
+  );
 
   interval.unref();
   return interval;

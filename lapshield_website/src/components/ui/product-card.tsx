@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { Eye, ShoppingBag } from "lucide-react";
-import type { Product } from "@/types";
+import Link from 'next/link';
+import { Eye, ShoppingBag } from 'lucide-react';
+import type { Product } from '@/types';
 
 export function ProductCard({
   product,
   onAdd,
   badgeLabel,
-  badgeVariant = "light",
+  badgeVariant = 'light',
   showBrand = false,
   topBarLabel,
-  buttonVariant = "primary",
+  buttonVariant = 'primary',
   buttonLabel,
 }: {
   product: Product;
@@ -19,34 +19,34 @@ export function ProductCard({
   /** Fallback badge when product.ribbon is empty (or pill text for navy badgeVariant). */
   badgeLabel?: string;
   /** "navy" renders the solid dark "New"-style pill; default stays white outline. */
-  badgeVariant?: "light" | "navy";
+  badgeVariant?: 'light' | 'navy';
   /** Shows brand eyebrow above product title. */
   showBrand?: boolean;
   /** Optional navy strip above image (e.g. "30° Anti-Spy"); size moves into the strip. */
   topBarLabel?: string;
   /** Footer CTA color style; default primary blue matches Bestsellers / Matte & Clear. */
-  buttonVariant?: "primary" | "navy";
+  buttonVariant?: 'primary' | 'navy';
   /** Footer CTA text when available (defaults to "Add", or "Sold Out" when unavailable). */
   buttonLabel?: string;
 }) {
   const unavailable = product.is_available === false;
   const badgeText =
-    badgeVariant === "navy" ? badgeLabel || product.ribbon : product.ribbon || badgeLabel;
+    badgeVariant === 'navy' ? badgeLabel || product.ribbon : product.ribbon || badgeLabel;
   const badgeClass =
-    badgeVariant === "navy"
-      ? "bg-[#0B172A] px-2.5 py-0.5 text-white uppercase tracking-wider"
-      : "bg-white/95 border border-border px-2.5 py-0.5 text-primary shadow-sm";
+    badgeVariant === 'navy'
+      ? 'bg-[#0B172A] px-2.5 py-0.5 text-white uppercase tracking-wider'
+      : 'bg-white/95 border border-border px-2.5 py-0.5 text-primary shadow-sm';
   const ctaClass =
-    buttonVariant === "navy"
-      ? "bg-[#0B172A] text-white hover:bg-primary"
-      : "bg-primary text-white hover:bg-primary/90";
+    buttonVariant === 'navy'
+      ? 'bg-[#0B172A] text-white hover:bg-primary'
+      : 'bg-primary text-white hover:bg-primary/90';
 
   return (
     <article
       className={`group rounded-2xl border bg-white overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all flex flex-col justify-between ${
         topBarLabel
-          ? "border-slate-200 hover:border-[#0B172A]/40"
-          : "border-border hover:border-primary/35"
+          ? 'border-slate-200 hover:border-[#0B172A]/40'
+          : 'border-border hover:border-primary/35'
       }`}
     >
       <div>
@@ -61,14 +61,14 @@ export function ProductCard({
         <Link
           href={`/products/${product.slug}`}
           className={`block relative overflow-hidden ${
-            topBarLabel ? "aspect-[16/10] bg-slate-50" : "aspect-[16/11] bg-slate-50/80"
+            topBarLabel ? 'aspect-[16/10] bg-slate-50' : 'aspect-[16/11] bg-slate-50/80'
           }`}
         >
           <img
             src={product.image}
             alt={product.name}
             className={`absolute inset-0 h-full w-full object-contain group-hover:scale-[1.03] transition-transform duration-300 ${
-              topBarLabel ? "p-3" : "p-3.5"
+              topBarLabel ? 'p-3' : 'p-3.5'
             }`}
             loading="lazy"
           />
@@ -97,9 +97,7 @@ export function ProductCard({
             </h3>
           </Link>
           {product.subtitle && (
-            <p className="mt-1 text-xs text-muted-foreground line-clamp-1">
-              {product.subtitle}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{product.subtitle}</p>
           )}
         </div>
       </div>
@@ -123,7 +121,7 @@ export function ProductCard({
           }}
           className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${ctaClass}`}
         >
-          <ShoppingBag size={13} /> {unavailable ? "Sold Out" : buttonLabel || "Add"}
+          <ShoppingBag size={13} /> {unavailable ? 'Sold Out' : buttonLabel || 'Add'}
         </button>
       </div>
     </article>

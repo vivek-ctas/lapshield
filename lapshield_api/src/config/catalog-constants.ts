@@ -30,7 +30,11 @@ export const SYNONYM_GROUPS: string[][] = [
 ];
 
 export function deriveIsPrivacy(productType?: string | null): boolean {
-  return String(productType || '').trim().toUpperCase() === 'PRIVACY';
+  return (
+    String(productType || '')
+      .trim()
+      .toUpperCase() === 'PRIVACY'
+  );
 }
 
 export function normalizeModelNumber(raw: string): string {

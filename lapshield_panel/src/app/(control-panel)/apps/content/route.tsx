@@ -112,7 +112,9 @@ export default function ContentRoute() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin-content'],
     queryFn: async () => {
-      const res = await apiFetch<{ data: { sections: Array<{ key: string; items: any[] }> } }>('/content');
+      const res = await apiFetch<{ data: { sections: Array<{ key: string; items: any[] }> } }>(
+        '/content',
+      );
       return res.data.sections;
     },
   });
@@ -170,8 +172,12 @@ export default function ContentRoute() {
     const val = draft[f.key];
     if (!f.required) return '';
     if (f.type === 'number') {
-      if (val === '' || val === null || val === undefined || !Number.isFinite(Number(val))) return `${f.label} is required.`;
-      if (f.key === 'rating' && (!Number.isInteger(Number(val)) || Number(val) < 1 || Number(val) > 5)) {
+      if (val === '' || val === null || val === undefined || !Number.isFinite(Number(val)))
+        return `${f.label} is required.`;
+      if (
+        f.key === 'rating' &&
+        (!Number.isInteger(Number(val)) || Number(val) < 1 || Number(val) > 5)
+      ) {
         return 'Rating must be a whole number between 1 and 5.';
       }
       return '';
@@ -455,66 +461,83 @@ export default function ContentRoute() {
             const err = fieldError(f);
             const showErr = (submitted || touched[f.key]) && !!err;
             return (
-            <FormField key={f.key} label={f.label} required={f.required} error={showErr ? err : undefined}>
-              {f.type === 'textarea' ? (
-                <textarea
-                  rows={4}
-                  value={draft[f.key] ?? ''}
-                  onChange={(e) => { setDraft((prev) => ({ ...prev, [f.key]: e.target.value })); if (formError) setFormError(''); }}
-                  onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
-                  aria-invalid={showErr || undefined}
-                  className={controlClass(showErr)}
-                />
-              ) : f.type === 'image' ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      value={draft[f.key] ?? ''}
-                      onChange={(e) => { setDraft((prev) => ({ ...prev, [f.key]: e.target.value })); if (formError) setFormError(''); }}
-                      onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
-                      aria-invalid={showErr || undefined}
-                      className={controlClass(showErr)}
-                      placeholder="https://... or /uploads/..."
-                    />
-                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium hover:border-primary/40">
-                      <Upload size={14} /> {uploading ? '...' : 'Upload'}
+              <FormField
+                key={f.key}
+                label={f.label}
+                required={f.required}
+                error={showErr ? err : undefined}
+              >
+                {f.type === 'textarea' ? (
+                  <textarea
+                    rows={4}
+                    value={draft[f.key] ?? ''}
+                    onChange={(e) => {
+                      setDraft((prev) => ({ ...prev, [f.key]: e.target.value }));
+                      if (formError) setFormError('');
+                    }}
+                    onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                    aria-invalid={showErr || undefined}
+                    className={controlClass(showErr)}
+                  />
+                ) : f.type === 'image' ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
                       <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        disabled={uploading}
-                        onChange={(e) => handleImageUpload(f.key, e.target.files?.[0])}
+                        value={draft[f.key] ?? ''}
+                        onChange={(e) => {
+                          setDraft((prev) => ({ ...prev, [f.key]: e.target.value }));
+                          if (formError) setFormError('');
+                        }}
+                        onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                        aria-invalid={showErr || undefined}
+                        className={controlClass(showErr)}
+                        placeholder="https://... or /uploads/..."
                       />
-                    </label>
+                      <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-medium hover:border-primary/40">
+                        <Upload size={14} /> {uploading ? '...' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={uploading}
+                          onChange={(e) => handleImageUpload(f.key, e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    {draft[f.key] && (
+                      <img
+                        src={resolveAssetUrl(draft[f.key])}
+                        alt=""
+                        className="h-32 w-full rounded-xl border border-border object-contain bg-white p-2"
+                      />
+                    )}
                   </div>
-                  {draft[f.key] && (
-                    <img
-                      src={resolveAssetUrl(draft[f.key])}
-                      alt=""
-                      className="h-32 w-full rounded-xl border border-border object-contain bg-white p-2"
-                    />
-                  )}
-                </div>
-              ) : (
-                <input
-                  type={f.type}
-                  min={f.key === 'rating' ? 1 : undefined}
-                  max={f.key === 'rating' ? 5 : undefined}
-                  value={draft[f.key] ?? ''}
-                  onChange={(e) => {
-                    setDraft((prev) => ({
-                      ...prev,
-                      [f.key]: f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value,
-                    }));
-                    if (formError) setFormError('');
-                  }}
-                  onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
-                  aria-invalid={showErr || undefined}
-                  className={controlClass(showErr)}
-                />
-              )}
-            </FormField>
-          );})}
+                ) : (
+                  <input
+                    type={f.type}
+                    min={f.key === 'rating' ? 1 : undefined}
+                    max={f.key === 'rating' ? 5 : undefined}
+                    value={draft[f.key] ?? ''}
+                    onChange={(e) => {
+                      setDraft((prev) => ({
+                        ...prev,
+                        [f.key]:
+                          f.type === 'number'
+                            ? e.target.value === ''
+                              ? ''
+                              : Number(e.target.value)
+                            : e.target.value,
+                      }));
+                      if (formError) setFormError('');
+                    }}
+                    onBlur={() => setTouched((p) => ({ ...p, [f.key]: true }))}
+                    aria-invalid={showErr || undefined}
+                    className={controlClass(showErr)}
+                  />
+                )}
+              </FormField>
+            );
+          })}
         </form>
       </Drawer>
 

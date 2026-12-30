@@ -32,7 +32,15 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
 
   it('serves autocomplete and catalog queries with low p95 latency at 5,000 products', async () => {
     const brands = ['Apple', 'Dell', 'HP', 'Lenovo', 'Asus', 'Acer', 'Samsung'];
-    const devices = ['MacBook Pro', 'MacBook Air', 'XPS', 'ThinkPad', 'IdeaPad', 'Zenbook', 'Pavilion'];
+    const devices = [
+      'MacBook Pro',
+      'MacBook Air',
+      'XPS',
+      'ThinkPad',
+      'IdeaPad',
+      'Zenbook',
+      'Pavilion',
+    ];
     const big = Array.from({ length: 5000 }, (_, i) => {
       const brand = brands[i % brands.length]!;
       const dev = devices[i % devices.length]!;
@@ -65,16 +73,17 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
     });
 
     vi.spyOn(Product, 'find').mockImplementation(() => chainMock(big) as any);
-    vi.spyOn(Brand, 'find').mockImplementation(() =>
-      chainMock(
-        brands.map((name, idx) => ({
-          _id: new mongoose.Types.ObjectId(),
-          name,
-          slug: name.toLowerCase(),
-          aliases: idx === 0 ? ['mac', 'macbook'] : [],
-          status: 1,
-        })),
-      ) as any,
+    vi.spyOn(Brand, 'find').mockImplementation(
+      () =>
+        chainMock(
+          brands.map((name, idx) => ({
+            _id: new mongoose.Types.ObjectId(),
+            name,
+            slug: name.toLowerCase(),
+            aliases: idx === 0 ? ['mac', 'macbook'] : [],
+            status: 1,
+          })),
+        ) as any,
     );
     vi.spyOn(Category, 'find').mockImplementation(() => chainMock([]) as any);
     vi.spyOn(Device, 'find').mockImplementation(() => chainMock([]) as any);

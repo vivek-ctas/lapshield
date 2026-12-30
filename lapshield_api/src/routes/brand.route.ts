@@ -10,7 +10,11 @@ const router = Router();
 const createValidation = {
   body: Joi.object().keys({
     name: Joi.string().trim().min(1).max(80).required(),
-    slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).max(100),
+    slug: Joi.string()
+      .trim()
+      .lowercase()
+      .pattern(/^[a-z0-9-]+$/)
+      .max(100),
     aliases: Joi.array().items(Joi.string().trim().max(60)).max(30),
     status: Joi.number().valid(0, 1),
   }),
@@ -21,7 +25,7 @@ const updateValidation = {
     .keys({
       name: Joi.string().trim().min(1).max(80),
       aliases: Joi.array().items(Joi.string().trim().max(60)).max(30),
-        status: Joi.number().valid(0, 1),
+      status: Joi.number().valid(0, 1),
     })
     .min(1),
 };

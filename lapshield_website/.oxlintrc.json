@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    ".next/**",
+    "dist/**",
+    "node_modules/**",
+    "coverage/**",
+    "docs/**",
+    "scripts/**"
+  ],
+  "rules": {
+    "import/no-cycle": "warn"
+  }
+}

@@ -2,7 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Alert, Button, FormField, LapShieldLoaderSVG, OtpInput, useMinimumLoaderTime } from '@/components/ui';
+import {
+  Alert,
+  Button,
+  FormField,
+  LapShieldLoaderSVG,
+  OtpInput,
+  useMinimumLoaderTime,
+} from '@/components/ui';
 import { AuthShowcase } from '@/components/auth/AuthShowcase';
 import { getAccessToken } from '@/utils/apiFetch';
 
@@ -142,8 +149,9 @@ export default function LoginPage() {
       await verifyOtp(trimmedEmail, otp, challengeId);
     } catch (err: unknown) {
       const msg = errorMessage(err, 'Invalid or expired code.');
-      const isMaxAttempts =
-        /too many invalid attempts|maximum attempts|too many attempts/i.test(msg);
+      const isMaxAttempts = /too many invalid attempts|maximum attempts|too many attempts/i.test(
+        msg,
+      );
       if (isMaxAttempts) {
         setAttemptsExceeded(true);
         setChallengeId('');
@@ -186,13 +194,7 @@ export default function LoginPage() {
                   : `Enter the ${OTP_LENGTH}-digit verification code sent to ${trimmedEmail}.`}
               </p>
 
-              {error && (
-                <Alert
-                  tone="error"
-                  message={error}
-                  className="mt-5"
-                />
-              )}
+              {error && <Alert tone="error" message={error} className="mt-5" />}
 
               {step === 'email' ? (
                 <form onSubmit={handleSendOtp} noValidate className="mt-6 space-y-5">
@@ -275,7 +277,8 @@ export default function LoginPage() {
 
                   {attemptsExceeded && (
                     <p className="text-xs text-amber-700 text-center -mt-1">
-                      This code was locked after too many invalid attempts. Resend OTP to get a new code.
+                      This code was locked after too many invalid attempts. Resend OTP to get a new
+                      code.
                     </p>
                   )}
 

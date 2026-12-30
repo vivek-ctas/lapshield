@@ -20,14 +20,46 @@ export const CATEGORY_TREE_SEED: SeedCatNode = {
       slug: 'laptop-screen-protectors',
       rule: { device_type: 'laptop', privacy: null },
       children: [
-        { name: 'MacBook Screen Protectors', slug: 'macbook-screen-protectors', rule: { device_type: 'laptop', brand: 'Apple', privacy: null } },
-        { name: 'Dell Laptop Screen Protectors', slug: 'dell-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'Dell', privacy: null } },
-        { name: 'HP Laptop Screen Protectors', slug: 'hp-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'HP', privacy: null } },
-        { name: 'Lenovo Laptop Screen Protectors', slug: 'lenovo-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'Lenovo', privacy: null } },
-        { name: 'Asus Laptop Screen Protectors', slug: 'asus-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'Asus', privacy: null } },
-        { name: 'Acer Laptop Screen Protectors', slug: 'acer-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'Acer', privacy: null } },
-        { name: 'Samsung Laptop Screen Protectors', slug: 'samsung-laptop-screen-protectors', rule: { device_type: 'laptop', brand: 'Samsung', privacy: null } },
-        { name: 'Other Laptop Screen Protectors', slug: 'other-laptop-screen-protectors', rule: { device_type: 'laptop', other: true, privacy: null } },
+        {
+          name: 'MacBook Screen Protectors',
+          slug: 'macbook-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Apple', privacy: null },
+        },
+        {
+          name: 'Dell Laptop Screen Protectors',
+          slug: 'dell-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Dell', privacy: null },
+        },
+        {
+          name: 'HP Laptop Screen Protectors',
+          slug: 'hp-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'HP', privacy: null },
+        },
+        {
+          name: 'Lenovo Laptop Screen Protectors',
+          slug: 'lenovo-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Lenovo', privacy: null },
+        },
+        {
+          name: 'Asus Laptop Screen Protectors',
+          slug: 'asus-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Asus', privacy: null },
+        },
+        {
+          name: 'Acer Laptop Screen Protectors',
+          slug: 'acer-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Acer', privacy: null },
+        },
+        {
+          name: 'Samsung Laptop Screen Protectors',
+          slug: 'samsung-laptop-screen-protectors',
+          rule: { device_type: 'laptop', brand: 'Samsung', privacy: null },
+        },
+        {
+          name: 'Other Laptop Screen Protectors',
+          slug: 'other-laptop-screen-protectors',
+          rule: { device_type: 'laptop', other: true, privacy: null },
+        },
       ],
     },
     {
@@ -35,11 +67,31 @@ export const CATEGORY_TREE_SEED: SeedCatNode = {
       slug: 'privacy-screen-filters',
       rule: { privacy: true },
       children: [
-        { name: 'MacBook Privacy Filters', slug: 'macbook-privacy-filters', rule: { device_type: 'laptop', brand: 'Apple', privacy: true } },
-        { name: 'Dell Privacy Filters', slug: 'dell-privacy-filters', rule: { device_type: 'laptop', brand: 'Dell', privacy: true } },
-        { name: 'HP Privacy Filters', slug: 'hp-privacy-filters', rule: { device_type: 'laptop', brand: 'HP', privacy: true } },
-        { name: 'Lenovo Privacy Filters', slug: 'lenovo-privacy-filters', rule: { device_type: 'laptop', brand: 'Lenovo', privacy: true } },
-        { name: 'Asus Privacy Filters', slug: 'asus-privacy-filters', rule: { device_type: 'laptop', brand: 'Asus', privacy: true } },
+        {
+          name: 'MacBook Privacy Filters',
+          slug: 'macbook-privacy-filters',
+          rule: { device_type: 'laptop', brand: 'Apple', privacy: true },
+        },
+        {
+          name: 'Dell Privacy Filters',
+          slug: 'dell-privacy-filters',
+          rule: { device_type: 'laptop', brand: 'Dell', privacy: true },
+        },
+        {
+          name: 'HP Privacy Filters',
+          slug: 'hp-privacy-filters',
+          rule: { device_type: 'laptop', brand: 'HP', privacy: true },
+        },
+        {
+          name: 'Lenovo Privacy Filters',
+          slug: 'lenovo-privacy-filters',
+          rule: { device_type: 'laptop', brand: 'Lenovo', privacy: true },
+        },
+        {
+          name: 'Asus Privacy Filters',
+          slug: 'asus-privacy-filters',
+          rule: { device_type: 'laptop', brand: 'Asus', privacy: true },
+        },
       ],
     },
     {
@@ -47,9 +99,21 @@ export const CATEGORY_TREE_SEED: SeedCatNode = {
       slug: 'tablet-screen-protectors',
       rule: { device_type: 'tablet', privacy: null },
       children: [
-        { name: 'Apple iPad', slug: 'apple-ipad-screen-protectors', rule: { device_type: 'tablet', brand: 'Apple', privacy: null } },
-        { name: 'Samsung Galaxy Tab', slug: 'samsung-galaxy-tab-screen-protectors', rule: { device_type: 'tablet', brand: 'Samsung', privacy: null } },
-        { name: 'Other Tablets', slug: 'other-tablet-screen-protectors', rule: { device_type: 'tablet', other: true, privacy: null } },
+        {
+          name: 'Apple iPad',
+          slug: 'apple-ipad-screen-protectors',
+          rule: { device_type: 'tablet', brand: 'Apple', privacy: null },
+        },
+        {
+          name: 'Samsung Galaxy Tab',
+          slug: 'samsung-galaxy-tab-screen-protectors',
+          rule: { device_type: 'tablet', brand: 'Samsung', privacy: null },
+        },
+        {
+          name: 'Other Tablets',
+          slug: 'other-tablet-screen-protectors',
+          rule: { device_type: 'tablet', other: true, privacy: null },
+        },
       ],
     },
     {
@@ -57,9 +121,21 @@ export const CATEGORY_TREE_SEED: SeedCatNode = {
       slug: 'mobile-screen-protectors',
       rule: { device_type: 'mobile', privacy: null },
       children: [
-        { name: 'Apple iPhone', slug: 'apple-iphone-screen-protectors', rule: { device_type: 'mobile', brand: 'Apple', privacy: null } },
-        { name: 'Samsung', slug: 'samsung-mobile-screen-protectors', rule: { device_type: 'mobile', brand: 'Samsung', privacy: null } },
-        { name: 'Other Brands', slug: 'other-mobile-screen-protectors', rule: { device_type: 'mobile', other: true, privacy: null } },
+        {
+          name: 'Apple iPhone',
+          slug: 'apple-iphone-screen-protectors',
+          rule: { device_type: 'mobile', brand: 'Apple', privacy: null },
+        },
+        {
+          name: 'Samsung',
+          slug: 'samsung-mobile-screen-protectors',
+          rule: { device_type: 'mobile', brand: 'Samsung', privacy: null },
+        },
+        {
+          name: 'Other Brands',
+          slug: 'other-mobile-screen-protectors',
+          rule: { device_type: 'mobile', other: true, privacy: null },
+        },
       ],
     },
     {

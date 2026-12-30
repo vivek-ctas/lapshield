@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { ArrowRight, Mail, Phone, MessageCircle, Send } from "lucide-react";
-import { useBrand, useWhatsAppUrl } from "@/components/site-settings/SiteSettingsProvider";
-import { useCart } from "@/cart";
-import { createPublicLead } from "@/services/leads.service";
-import { PageSection } from "@/components/ui/section";
+import { useState } from 'react';
+import { ArrowRight, Mail, Phone, MessageCircle, Send } from 'lucide-react';
+import { useBrand, useWhatsAppUrl } from '@/components/site-settings/SiteSettingsProvider';
+import { useCart } from '@/cart';
+import { createPublicLead } from '@/services/leads.service';
+import { PageSection } from '@/components/ui/section';
 
 export default function ContactScreen() {
   const { showToast } = useCart();
   const BRAND = useBrand();
   const buildWhatsAppUrl = useWhatsAppUrl();
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -24,17 +24,17 @@ export default function ContactScreen() {
     try {
       const { error } = await createPublicLead(form);
       if (error) throw new Error(error);
-      showToast("Inquiry submitted!");
-      setForm({ name: "", email: "", message: "" });
+      showToast('Inquiry submitted!');
+      setForm({ name: '', email: '', message: '' });
     } catch {
       // Static frontend-only fallback: open mailto with prefilled inquiry
       const subject = encodeURIComponent(`Lapshield Sizing / Bulk Inquiry - ${form.name}`);
       const body = encodeURIComponent(
-        `Name: ${form.name}\nEmail: ${form.email}\n\nRequest:\n${form.message}`
+        `Name: ${form.name}\nEmail: ${form.email}\n\nRequest:\n${form.message}`,
       );
       window.location.href = `mailto:${BRAND.email}?subject=${subject}&body=${body}`;
-      showToast("Inquiry ready in your email app!");
-      setForm({ name: "", email: "", message: "" });
+      showToast('Inquiry ready in your email app!');
+      setForm({ name: '', email: '', message: '' });
     } finally {
       setLoading(false);
     }
@@ -53,7 +53,8 @@ export default function ContactScreen() {
               <span className="text-blue-400">Custom Cuts</span>, Enterprise Orders
             </h1>
             <p className="mt-2.5 text-sm text-slate-300 leading-6 max-w-xl">
-              For millimeter-exact sizing beyond our standard catalog or bulk purchasing for your organization, connect directly with our engineering team.
+              For millimeter-exact sizing beyond our standard catalog or bulk purchasing for your
+              organization, connect directly with our engineering team.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <a
@@ -84,7 +85,12 @@ export default function ContactScreen() {
       </PageSection>
 
       {/* Contact Info & Inquiry Form */}
-      <PageSection id="sizing-form" tone="tint" compact className="scroll-mt-[calc(var(--header-h)+1rem)]">
+      <PageSection
+        id="sizing-form"
+        tone="tint"
+        compact
+        className="scroll-mt-[calc(var(--header-h)+1rem)]"
+      >
         <div className="grid lg:grid-cols-5 gap-6 items-start">
           <div className="lg:col-span-2 space-y-4">
             <div className="rounded-2xl border border-border bg-white p-5 sm:p-6 shadow-sm">
@@ -93,7 +99,8 @@ export default function ContactScreen() {
                 Precision Solutions for Your Display Needs
               </h2>
               <p className="text-xs sm:text-sm leading-6 text-muted-foreground mb-5">
-                Our team provides direct support for unique fitment challenges, custom laser cutting dimensions, and enterprise volume orders with asset labeling.
+                Our team provides direct support for unique fitment challenges, custom laser cutting
+                dimensions, and enterprise volume orders with asset labeling.
               </p>
               <div className="space-y-3 text-sm">
                 <a
@@ -131,7 +138,8 @@ export default function ContactScreen() {
             <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
               <p className="text-sm font-bold text-foreground">Custom & bulk orders</p>
               <p className="mt-1.5 text-xs sm:text-sm leading-6 text-muted-foreground">
-                We support custom-cut sizes for any laptop brand/model and bulk orders for teams, enterprises, and institutions.
+                We support custom-cut sizes for any laptop brand/model and bulk orders for teams,
+                enterprises, and institutions.
               </p>
             </div>
           </div>
@@ -185,7 +193,7 @@ export default function ContactScreen() {
                 disabled={loading}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
               >
-                <Send size={15} /> {loading ? "Submitting..." : "Submit Inquiry"}
+                <Send size={15} /> {loading ? 'Submitting...' : 'Submit Inquiry'}
               </button>
             </form>
           </div>

@@ -18,9 +18,8 @@ export async function fetchPublicDevices(): Promise<{
   devices: PublicDeviceItem[];
   error: string | null;
 }> {
-  const { data, error } = await apiFetch<ApiEnvelope<{ devices?: PublicDeviceItem[] }>>(
-    '/public/devices',
-  );
+  const { data, error } =
+    await apiFetch<ApiEnvelope<{ devices?: PublicDeviceItem[] }>>('/public/devices');
   if (error || !data?.data) {
     return { devices: [], error: error ?? 'Failed to load devices' };
   }

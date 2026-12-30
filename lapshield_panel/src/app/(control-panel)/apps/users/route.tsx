@@ -340,97 +340,101 @@ export default function UsersRoute() {
         }}
         onPageChange={setPage}
       >
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
+            <tr>
+              <SortableHeader
+                label="Name"
+                field="name"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+                className="px-5"
+              />
+              <SortableHeader
+                label="Email"
+                field="email"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <SortableHeader
+                label="Role"
+                field="role"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <SortableHeader
+                label="Status"
+                field="status"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <SortableHeader
+                label="Created"
+                field="created_at"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+              />
+              <th className="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {usersQuery.isLoading ? (
+              <TableSkeletonRows columns={6} rows={8} />
+            ) : usersQuery.isError ? (
               <tr>
-                <SortableHeader
-                  label="Name"
-                  field="name"
-                  sortBy={sortBy}
-                  onSort={(next) => {
-                    setSortBy(next);
-                    setPage(1);
-                  }}
-                  className="px-5"
-                />
-                <SortableHeader
-                  label="Email"
-                  field="email"
-                  sortBy={sortBy}
-                  onSort={(next) => {
-                    setSortBy(next);
-                    setPage(1);
-                  }}
-                />
-                <SortableHeader
-                  label="Role"
-                  field="role"
-                  sortBy={sortBy}
-                  onSort={(next) => {
-                    setSortBy(next);
-                    setPage(1);
-                  }}
-                />
-                <SortableHeader
-                  label="Status"
-                  field="status"
-                  sortBy={sortBy}
-                  onSort={(next) => {
-                    setSortBy(next);
-                    setPage(1);
-                  }}
-                />
-                <SortableHeader
-                  label="Created"
-                  field="created_at"
-                  sortBy={sortBy}
-                  onSort={(next) => {
-                    setSortBy(next);
-                    setPage(1);
-                  }}
-                />
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <td colSpan={6}>
+                  <EmptyState
+                    title="Failed to load users"
+                    description={errorMessage(usersQuery.error, 'Something went wrong.')}
+                    action={
+                      <Button variant="outline" onClick={handleRefresh}>
+                        Retry
+                      </Button>
+                    }
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {usersQuery.isLoading ? (
-                <TableSkeletonRows columns={6} rows={8} />
-              ) : usersQuery.isError ? (
-                <tr>
-                  <td colSpan={6}>
-                    <EmptyState
-                      title="Failed to load users"
-                      description={errorMessage(usersQuery.error, 'Something went wrong.')}
-                      action={<Button variant="outline" onClick={handleRefresh}>Retry</Button>}
-                    />
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>
-                    <EmptyState
-                      title="No users found"
-                      description={
-                        activeFilters > 0
-                          ? 'Try adjusting your search or role filter.'
-                          : 'Add an admin or staff account to get started.'
-                      }
-                      action={
-                        activeFilters > 0 ? (
-                          <Button variant="outline" onClick={clearFilters}>
-                            Reset Filters
-                          </Button>
-                        ) : (
-                          <Button onClick={openCreateDrawer}>
-                            <Plus size={15} /> Add User
-                          </Button>
-                        )
-                      }
-                    />
-                  </td>
-                </tr>
-              ) : (
-                users.map((u) => {
+            ) : users.length === 0 ? (
+              <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    title="No users found"
+                    description={
+                      activeFilters > 0
+                        ? 'Try adjusting your search or role filter.'
+                        : 'Add an admin or staff account to get started.'
+                    }
+                    action={
+                      activeFilters > 0 ? (
+                        <Button variant="outline" onClick={clearFilters}>
+                          Reset Filters
+                        </Button>
+                      ) : (
+                        <Button onClick={openCreateDrawer}>
+                          <Plus size={15} /> Add User
+                        </Button>
+                      )
+                    }
+                  />
+                </td>
+              </tr>
+            ) : (
+              users.map((u) => {
                 const self = isSelf(u);
                 return (
                   <tr key={u.id} className="hover:bg-blue-50/40 transition-colors">
@@ -508,16 +512,18 @@ export default function UsersRoute() {
                     </td>
                   </tr>
                 );
-                })
-              )}
-            </tbody>
-          </table>
-        </TableShell>
+              })
+            )}
+          </tbody>
+        </table>
+      </TableShell>
 
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={drawerMode === 'edit' ? (drawerTab === 'view' ? 'User Details' : 'Edit User') : 'Add User'}
+        title={
+          drawerMode === 'edit' ? (drawerTab === 'view' ? 'User Details' : 'Edit User') : 'Add User'
+        }
         subtitle={
           drawerMode === 'edit'
             ? 'View or update name, role and status'
@@ -563,104 +569,121 @@ export default function UsersRoute() {
           <DetailGrid
             items={[
               { label: 'Name', value: editingUser.name, full: true },
-              { label: 'Email', value: editingUser.email, copyValue: editingUser.email, full: true },
+              {
+                label: 'Email',
+                value: editingUser.email,
+                copyValue: editingUser.email,
+                full: true,
+              },
               { label: 'Role', value: editingUser.role },
-              { label: 'Status', value: <StatusBadge label={editingUser.status === 1 ? 'Active' : 'Suspended'} tone={editingUser.status === 1 ? 'success' : 'warning'} /> },
-              { label: 'Created At', value: <DateText value={editingUser.created_at} showTime />, full: true },
+              {
+                label: 'Status',
+                value: (
+                  <StatusBadge
+                    label={editingUser.status === 1 ? 'Active' : 'Suspended'}
+                    tone={editingUser.status === 1 ? 'success' : 'warning'}
+                  />
+                ),
+              },
+              {
+                label: 'Created At',
+                value: <DateText value={editingUser.created_at} showTime />,
+                full: true,
+              },
             ]}
           />
         ) : (
-        <form id="user-form" noValidate onSubmit={handleSave} className="space-y-3.5">
-          {formError && <Alert tone="error" message={formError} />}
+          <form id="user-form" noValidate onSubmit={handleSave} className="space-y-3.5">
+            {formError && <Alert tone="error" message={formError} />}
 
-          <DrawerSection title="Account Information">
-            <div className="space-y-3.5">
-              <FormField label="Name" required error={showNameError ? nameError : undefined}>
-                <input
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (formError) setFormError('');
-                  }}
-                  onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-                  aria-invalid={showNameError || undefined}
-                  placeholder="Full name"
-                  className={controlClass(showNameError)}
-                />
-              </FormField>
+            <DrawerSection title="Account Information">
+              <div className="space-y-3.5">
+                <FormField label="Name" required error={showNameError ? nameError : undefined}>
+                  <input
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                    aria-invalid={showNameError || undefined}
+                    placeholder="Full name"
+                    className={controlClass(showNameError)}
+                  />
+                </FormField>
 
-              <FormField
-                label="Email"
-                required
-                hint={
-                  drawerMode === 'edit'
-                    ? editingSelf
-                      ? 'Email is your OTP login and cannot be changed.'
-                      : 'Email cannot be changed after create.'
-                    : undefined
-                }
-                error={showEmailError ? 'Enter a valid email address.' : undefined}
-              >
-                <input
-                  type="email"
-                  value={email}
-                  disabled={drawerMode === 'edit'}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (formError) setFormError('');
-                  }}
-                  onBlur={() => setTouched((t) => ({ ...t, email: true }))}
-                  aria-invalid={showEmailError || undefined}
-                  placeholder="user@lapshield.in"
-                  className={controlClass(showEmailError)}
-                />
-              </FormField>
-
-              <FormField
-                label="Role"
-                required
-                hint={editingSelf ? 'Your own role cannot be changed.' : undefined}
-              >
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
-                  aria-label="Role"
-                  disabled={editingSelf}
-                  className={controlClass()}
+                <FormField
+                  label="Email"
+                  required
+                  hint={
+                    drawerMode === 'edit'
+                      ? editingSelf
+                        ? 'Email is your OTP login and cannot be changed.'
+                        : 'Email cannot be changed after create.'
+                      : undefined
+                  }
+                  error={showEmailError ? 'Enter a valid email address.' : undefined}
                 >
-                  {ROLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-          </DrawerSection>
+                  <input
+                    type="email"
+                    value={email}
+                    disabled={drawerMode === 'edit'}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (formError) setFormError('');
+                    }}
+                    onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+                    aria-invalid={showEmailError || undefined}
+                    placeholder="user@lapshield.in"
+                    className={controlClass(showEmailError)}
+                  />
+                </FormField>
 
-          <DrawerSection title="Account Status">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-foreground">Active status</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  {drawerMode === 'create'
-                    ? 'Active by default when creating a new user'
-                    : editingSelf
-                      ? 'You cannot change the status of the account you are signed in with.'
-                      : active
-                        ? 'User can sign in to the panel'
-                        : 'User access is suspended'}
-                </div>
+                <FormField
+                  label="Role"
+                  required
+                  hint={editingSelf ? 'Your own role cannot be changed.' : undefined}
+                >
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    aria-label="Role"
+                    disabled={editingSelf}
+                    className={controlClass()}
+                  >
+                    {ROLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
               </div>
-              <Switch
-                checked={drawerMode === 'create' ? true : active}
-                disabled={drawerMode === 'create' || editingSelf}
-                onChange={setActive}
-                ariaLabel="Active status"
-              />
-            </div>
-          </DrawerSection>
-        </form>
+            </DrawerSection>
+
+            <DrawerSection title="Account Status">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-foreground">Active status</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {drawerMode === 'create'
+                      ? 'Active by default when creating a new user'
+                      : editingSelf
+                        ? 'You cannot change the status of the account you are signed in with.'
+                        : active
+                          ? 'User can sign in to the panel'
+                          : 'User access is suspended'}
+                  </div>
+                </div>
+                <Switch
+                  checked={drawerMode === 'create' ? true : active}
+                  disabled={drawerMode === 'create' || editingSelf}
+                  onChange={setActive}
+                  ariaLabel="Active status"
+                />
+              </div>
+            </DrawerSection>
+          </form>
         )}
       </Drawer>
 

@@ -85,7 +85,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className="pointer-events-auto relative overflow-hidden rounded-2xl border border-slate-700/80 bg-[#151F32] text-white shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
             >
               <div className="flex items-center gap-3.5 px-4 py-3.5">
-                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${cfg.iconBg}`}>
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${cfg.iconBg}`}
+                >
                   <Icon size={17} strokeWidth={2.5} />
                 </div>
                 <div className="min-w-0 flex-1">

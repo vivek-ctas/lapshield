@@ -15,7 +15,9 @@ const run = async () => {
     process.exit(1);
   }
   if (!SEED_ADMIN_PASSWORD) {
-    logger.error('[SEED] SEED_ADMIN_PASSWORD is required — refusing to create an admin without an explicit password.');
+    logger.error(
+      '[SEED] SEED_ADMIN_PASSWORD is required — refusing to create an admin without an explicit password.',
+    );
     process.exit(1);
   }
 

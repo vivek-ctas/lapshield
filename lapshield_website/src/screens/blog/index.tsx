@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { ArrowRight, BookOpen, Clock } from "lucide-react";
-import { useBlogList } from "@/hooks/use-blog";
-import { PageSection } from "@/components/ui/section";
-import type { BlogPost } from "@/types";
+import Link from 'next/link';
+import { ArrowRight, BookOpen, Clock } from 'lucide-react';
+import { useBlogList } from '@/hooks/use-blog';
+import { PageSection } from '@/components/ui/section';
+import type { BlogPost } from '@/types';
 
 export default function BlogListScreen({ initialPosts }: { initialPosts?: BlogPost[] }) {
   const { posts, loading, error, refetch } = useBlogList(initialPosts);
@@ -39,7 +39,10 @@ export default function BlogListScreen({ initialPosts }: { initialPosts?: BlogPo
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse">
+              <div
+                key={idx}
+                className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse"
+              >
                 <div className="aspect-[16/10] bg-muted" />
                 <div className="p-5 space-y-3">
                   <div className="h-5 bg-muted rounded w-3/4" />
@@ -103,7 +106,11 @@ export default function BlogListScreen({ initialPosts }: { initialPosts?: BlogPo
                   </div>
                 </div>
                 <div className="px-5 pb-4 pt-2 flex items-center gap-1 text-xs font-semibold text-primary">
-                  Read article <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                  Read article{' '}
+                  <ArrowRight
+                    size={13}
+                    className="group-hover:translate-x-0.5 transition-transform"
+                  />
                 </div>
               </Link>
             ))}

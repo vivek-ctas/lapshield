@@ -1,5 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiFetch, clearTokens, getAccessToken, getRefreshToken, setTokens } from '@/utils/apiFetch';
+import {
+  apiFetch,
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from '@/utils/apiFetch';
 
 export type PanelRole = 'ADMIN' | 'STAFF';
 
@@ -32,7 +38,9 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   hasRight: (right?: string) => boolean;
-  sendOtp: (email: string) => Promise<{ message: string; cooldownSeconds?: number; challengeId?: string }>;
+  sendOtp: (
+    email: string,
+  ) => Promise<{ message: string; cooldownSeconds?: number; challengeId?: string }>;
   verifyOtp: (email: string, otp: string, challengeId: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;

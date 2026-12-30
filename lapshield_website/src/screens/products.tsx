@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ChevronDown,
   ChevronLeft,
@@ -11,21 +11,19 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   X,
-} from "lucide-react";
-import { useBrand } from "@/components/site-settings/SiteSettingsProvider";
-import { useCart } from "@/cart";
-import { ProductCard } from "@/components/ui/product-card";
-import { buildCatalogQueryString, fetchCatalog } from "@/services/products.service";
-import type {
-  CatalogParams,
-  CatalogResponse,
-  CategoryNode,
-  FacetOption,
-} from "@/types";
+} from 'lucide-react';
+import { useBrand } from '@/components/site-settings/SiteSettingsProvider';
+import { useCart } from '@/cart';
+import { ProductCard } from '@/components/ui/product-card';
+import { buildCatalogQueryString, fetchCatalog } from '@/services/products.service';
+import type { CatalogParams, CatalogResponse, CategoryNode, FacetOption } from '@/types';
 
 function parseCsv(val: string | null): string[] | undefined {
   if (!val) return undefined;
-  const arr = val.split(",").map((s) => s.trim()).filter(Boolean);
+  const arr = val
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return arr.length ? arr : undefined;
 }
 
@@ -44,7 +42,7 @@ function FilterGroup({
   searchable?: boolean;
   defaultOpen?: boolean;
 }) {
-  const [filterText, setFilterText] = useState("");
+  const [filterText, setFilterText] = useState('');
   const [open, setOpen] = useState(defaultOpen || selected.length > 0);
   useEffect(() => {
     if (selected.length > 0) setOpen(true);
@@ -52,9 +50,10 @@ function FilterGroup({
 
   if (!options || options.length === 0) return null;
 
-  const visible = searchable && filterText.trim()
-    ? options.filter((o) => o.label.toLowerCase().includes(filterText.trim().toLowerCase()))
-    : options;
+  const visible =
+    searchable && filterText.trim()
+      ? options.filter((o) => o.label.toLowerCase().includes(filterText.trim().toLowerCase()))
+      : options;
 
   return (
     <div className="border-b border-border/70 pb-3.5 last:border-b-0 last:pb-0">
@@ -75,7 +74,7 @@ function FilterGroup({
         <ChevronDown
           size={14}
           className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
-            open ? "rotate-180 text-primary" : ""
+            open ? 'rotate-180 text-primary' : ''
           }`}
         />
       </button>
@@ -98,8 +97,8 @@ function FilterGroup({
                   key={opt.value}
                   className={`flex items-center justify-between gap-2 text-xs rounded-md px-1.5 py-1 ${
                     opt.count === 0 && !checked
-                      ? "opacity-45 cursor-not-allowed"
-                      : "cursor-pointer hover:bg-muted/50"
+                      ? 'opacity-45 cursor-not-allowed'
+                      : 'cursor-pointer hover:bg-muted/50'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2 min-w-0">
@@ -135,7 +134,7 @@ export default function ProductsScreen({
   initialError?: string | null;
 }) {
   const router = useRouter();
-  const pathname = usePathname() || "/products";
+  const pathname = usePathname() || '/products';
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const { addToCart } = useCart();
@@ -156,39 +155,39 @@ export default function ProductsScreen({
     if (!hasSp && initialParams) return initialParams;
     const sp = searchParams;
     return {
-      q: sp?.get("q") || undefined,
-      category: sp?.get("category") || undefined,
-      brand: parseCsv(sp?.get("brand") ?? null),
-      device: parseCsv(sp?.get("device") ?? null),
-      model_number: parseCsv(sp?.get("model_number") ?? null),
-      series: parseCsv(sp?.get("series") ?? null),
-      size: parseCsv(sp?.get("size") ?? null),
-      year: parseCsv(sp?.get("year") ?? null),
-      aspect_ratio: parseCsv(sp?.get("aspect_ratio") ?? null),
-      type: parseCsv(sp?.get("type") ?? null),
-      finish: parseCsv(sp?.get("finish") ?? null),
-      privacy: sp?.get("privacy") || undefined,
+      q: sp?.get('q') || undefined,
+      category: sp?.get('category') || undefined,
+      brand: parseCsv(sp?.get('brand') ?? null),
+      device: parseCsv(sp?.get('device') ?? null),
+      model_number: parseCsv(sp?.get('model_number') ?? null),
+      series: parseCsv(sp?.get('series') ?? null),
+      size: parseCsv(sp?.get('size') ?? null),
+      year: parseCsv(sp?.get('year') ?? null),
+      aspect_ratio: parseCsv(sp?.get('aspect_ratio') ?? null),
+      type: parseCsv(sp?.get('type') ?? null),
+      finish: parseCsv(sp?.get('finish') ?? null),
+      privacy: sp?.get('privacy') || undefined,
       availability:
-        sp?.get("availability") === "in_stock" || sp?.get("availability") === "out_of_stock"
-          ? (sp.get("availability") as "in_stock" | "out_of_stock")
+        sp?.get('availability') === 'in_stock' || sp?.get('availability') === 'out_of_stock'
+          ? (sp.get('availability') as 'in_stock' | 'out_of_stock')
           : undefined,
-      device_type: parseCsv(sp?.get("device_type") ?? null),
-      min_price: sp?.get("min_price") || undefined,
-      max_price: sp?.get("max_price") || undefined,
-      sort: sp?.get("sort") || (sp?.get("q") ? "relevance" : "default"),
-      page: Number(sp?.get("page")) || 1,
+      device_type: parseCsv(sp?.get('device_type') ?? null),
+      min_price: sp?.get('min_price') || undefined,
+      max_price: sp?.get('max_price') || undefined,
+      sort: sp?.get('sort') || (sp?.get('q') ? 'relevance' : 'default'),
+      page: Number(sp?.get('page')) || 1,
       limit: 12,
     };
   }, [searchParams, initialParams]);
 
-  const [localQ, setLocalQ] = useState(currentParams.q || "");
-  const [minPriceInput, setMinPriceInput] = useState(currentParams.min_price || "");
-  const [maxPriceInput, setMaxPriceInput] = useState(currentParams.max_price || "");
+  const [localQ, setLocalQ] = useState(currentParams.q || '');
+  const [minPriceInput, setMinPriceInput] = useState(currentParams.min_price || '');
+  const [maxPriceInput, setMaxPriceInput] = useState(currentParams.max_price || '');
 
   useEffect(() => {
-    setLocalQ(currentParams.q || "");
-    setMinPriceInput(currentParams.min_price || "");
-    setMaxPriceInput(currentParams.max_price || "");
+    setLocalQ(currentParams.q || '');
+    setMinPriceInput(currentParams.min_price || '');
+    setMaxPriceInput(currentParams.max_price || '');
   }, [currentParams.q, currentParams.min_price, currentParams.max_price]);
 
   // Debounced price range filter (§6.3); skips push when values already match the URL.
@@ -196,14 +195,14 @@ export default function ProductsScreen({
   useEffect(() => {
     const min = minPriceInput.trim();
     const max = maxPriceInput.trim();
-    if (min === (currentParams.min_price || "") && max === (currentParams.max_price || "")) {
+    if (min === (currentParams.min_price || '') && max === (currentParams.max_price || '')) {
       return;
     }
     if (priceSyncTimerRef.current) clearTimeout(priceSyncTimerRef.current);
     priceSyncTimerRef.current = setTimeout(() => {
       priceSyncTimerRef.current = null;
       const live = currentParamsRef.current;
-      if (min === (live.min_price || "") && max === (live.max_price || "")) return;
+      if (min === (live.min_price || '') && max === (live.max_price || '')) return;
       // Only push if inputs still reflect the user's current draft
       if (min !== minPriceInputRef.current || max !== maxPriceInputRef.current) return;
       pushParams({
@@ -260,7 +259,7 @@ export default function ProductsScreen({
     const next: CatalogParams = {
       ...base,
       ...patch,
-      page: resetPage ? 1 : patch.page ?? base.page ?? 1,
+      page: resetPage ? 1 : (patch.page ?? base.page ?? 1),
       limit: 12,
     };
     currentParamsRef.current = next;
@@ -273,16 +272,16 @@ export default function ProductsScreen({
 
   const toggleMulti = (
     key:
-      | "brand"
-      | "device"
-      | "model_number"
-      | "series"
-      | "size"
-      | "year"
-      | "aspect_ratio"
-      | "type"
-      | "finish"
-      | "device_type",
+      | 'brand'
+      | 'device'
+      | 'model_number'
+      | 'series'
+      | 'size'
+      | 'year'
+      | 'aspect_ratio'
+      | 'type'
+      | 'finish'
+      | 'device_type',
     value: string,
   ) => {
     const current = currentParams[key] || [];
@@ -293,11 +292,11 @@ export default function ProductsScreen({
 
   const clearAllFilters = () => {
     if (priceSyncTimerRef.current) clearTimeout(priceSyncTimerRef.current);
-    const resetParams: CatalogParams = { sort: "default", page: 1, limit: 12 };
+    const resetParams: CatalogParams = { sort: 'default', page: 1, limit: 12 };
     currentParamsRef.current = resetParams;
-    setLocalQ("");
-    setMinPriceInput("");
-    setMaxPriceInput("");
+    setLocalQ('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
     startTransition(() => {
       router.replace(pathname, { scroll: false });
     });
@@ -310,7 +309,10 @@ export default function ProductsScreen({
 
   const activeChips: Array<{ label: string; onRemove: () => void }> = [];
   if (currentParams.q) {
-    activeChips.push({ label: `Search: "${currentParams.q}"`, onRemove: () => pushParams({ q: undefined }) });
+    activeChips.push({
+      label: `Search: "${currentParams.q}"`,
+      onRemove: () => pushParams({ q: undefined }),
+    });
   }
   if (currentParams.category) {
     activeChips.push({
@@ -319,47 +321,47 @@ export default function ProductsScreen({
     });
   }
   for (const b of currentParams.brand || []) {
-    activeChips.push({ label: `Brand: ${b}`, onRemove: () => toggleMulti("brand", b) });
+    activeChips.push({ label: `Brand: ${b}`, onRemove: () => toggleMulti('brand', b) });
   }
   for (const d of currentParams.device || []) {
-    activeChips.push({ label: `Device: ${d}`, onRemove: () => toggleMulti("device", d) });
+    activeChips.push({ label: `Device: ${d}`, onRemove: () => toggleMulti('device', d) });
   }
   for (const m of currentParams.model_number || []) {
-    activeChips.push({ label: `Model: ${m}`, onRemove: () => toggleMulti("model_number", m) });
+    activeChips.push({ label: `Model: ${m}`, onRemove: () => toggleMulti('model_number', m) });
   }
   for (const s of currentParams.series || []) {
-    activeChips.push({ label: `Series: ${s}`, onRemove: () => toggleMulti("series", s) });
+    activeChips.push({ label: `Series: ${s}`, onRemove: () => toggleMulti('series', s) });
   }
   for (const sz of currentParams.size || []) {
-    activeChips.push({ label: `Size: ${sz}"`, onRemove: () => toggleMulti("size", sz) });
+    activeChips.push({ label: `Size: ${sz}"`, onRemove: () => toggleMulti('size', sz) });
   }
   for (const y of currentParams.year || []) {
-    activeChips.push({ label: `Year: ${y}`, onRemove: () => toggleMulti("year", y) });
+    activeChips.push({ label: `Year: ${y}`, onRemove: () => toggleMulti('year', y) });
   }
   for (const ar of currentParams.aspect_ratio || []) {
-    activeChips.push({ label: `Ratio: ${ar}`, onRemove: () => toggleMulti("aspect_ratio", ar) });
+    activeChips.push({ label: `Ratio: ${ar}`, onRemove: () => toggleMulti('aspect_ratio', ar) });
   }
   for (const tp of currentParams.type || []) {
-    activeChips.push({ label: `Type: ${tp}`, onRemove: () => toggleMulti("type", tp) });
+    activeChips.push({ label: `Type: ${tp}`, onRemove: () => toggleMulti('type', tp) });
   }
   for (const fn of currentParams.finish || []) {
-    activeChips.push({ label: `Finish: ${fn}`, onRemove: () => toggleMulti("finish", fn) });
+    activeChips.push({ label: `Finish: ${fn}`, onRemove: () => toggleMulti('finish', fn) });
   }
   if (currentParams.privacy) {
     activeChips.push({
-      label: currentParams.privacy === "true" ? "Privacy Filter" : "Non-Privacy",
+      label: currentParams.privacy === 'true' ? 'Privacy Filter' : 'Non-Privacy',
       onRemove: () => pushParams({ privacy: undefined }),
     });
   }
   if (currentParams.availability) {
     activeChips.push({
-      label: currentParams.availability === "in_stock" ? "In Stock" : "Out of Stock",
+      label: currentParams.availability === 'in_stock' ? 'In Stock' : 'Out of Stock',
       onRemove: () => pushParams({ availability: undefined }),
     });
   }
   if (currentParams.min_price || currentParams.max_price) {
     activeChips.push({
-      label: `Price: ₹${currentParams.min_price || "0"} – ₹${currentParams.max_price || "∞"}`,
+      label: `Price: ₹${currentParams.min_price || '0'} – ₹${currentParams.max_price || '∞'}`,
       onRemove: () => pushParams({ min_price: undefined, max_price: undefined }),
     });
   }
@@ -380,7 +382,7 @@ export default function ProductsScreen({
             <ChevronDown
               size={14}
               className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
-                categoriesOpen ? "rotate-180 text-primary" : ""
+                categoriesOpen ? 'rotate-180 text-primary' : ''
               }`}
             />
           </button>
@@ -390,70 +392,81 @@ export default function ProductsScreen({
                 type="button"
                 onClick={() => pushParams({ category: undefined })}
                 className={`block w-full text-left text-xs py-1.5 px-2 rounded-lg ${
-                  !currentParams.category ? "bg-accent text-primary font-semibold" : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                  !currentParams.category
+                    ? 'bg-accent text-primary font-semibold'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
                 }`}
               >
                 All Screen Protectors
               </button>
-              {initialCategories.flatMap((m) => m.children || []).map((grp) => {
-                const subs = grp.children || [];
-                const hasActiveSub = subs.some((s) => s.slug === currentParams.category);
-                const isGroupOpen = Boolean(expandedCatGroups[grp.id] ?? (currentParams.category === grp.slug || hasActiveSub));
-                return (
-                  <div key={grp.id} className="space-y-0.5">
-                    <div className="flex items-center gap-1">
-                      {subs.length > 0 ? (
+              {initialCategories
+                .flatMap((m) => m.children || [])
+                .map((grp) => {
+                  const subs = grp.children || [];
+                  const hasActiveSub = subs.some((s) => s.slug === currentParams.category);
+                  const isGroupOpen = Boolean(
+                    expandedCatGroups[grp.id] ??
+                    (currentParams.category === grp.slug || hasActiveSub),
+                  );
+                  return (
+                    <div key={grp.id} className="space-y-0.5">
+                      <div className="flex items-center gap-1">
+                        {subs.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedCatGroups((prev) => ({ ...prev, [grp.id]: !isGroupOpen }))
+                            }
+                            aria-label={isGroupOpen ? `Collapse ${grp.name}` : `Expand ${grp.name}`}
+                            className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-primary"
+                          >
+                            <ChevronRight
+                              size={12}
+                              className={`transition-transform duration-150 ${isGroupOpen ? 'rotate-90 text-primary' : ''}`}
+                            />
+                          </button>
+                        ) : (
+                          <span className="w-5 shrink-0" />
+                        )}
                         <button
                           type="button"
-                          onClick={() =>
-                            setExpandedCatGroups((prev) => ({ ...prev, [grp.id]: !isGroupOpen }))
-                          }
-                          aria-label={isGroupOpen ? `Collapse ${grp.name}` : `Expand ${grp.name}`}
-                          className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-primary"
+                          onClick={() => pushParams({ category: grp.slug })}
+                          className={`flex flex-1 min-w-0 items-center justify-between text-left text-xs py-1.5 px-2 rounded-lg font-medium ${
+                            currentParams.category === grp.slug
+                              ? 'bg-accent text-primary font-semibold'
+                              : 'text-foreground hover:bg-muted/50'
+                          }`}
                         >
-                          <ChevronRight
-                            size={12}
-                            className={`transition-transform duration-150 ${isGroupOpen ? "rotate-90 text-primary" : ""}`}
-                          />
+                          <span className="truncate">{grp.name}</span>
+                          <span className="text-[11px] text-muted-foreground shrink-0 ml-1">
+                            ({grp.product_count})
+                          </span>
                         </button>
-                      ) : (
-                        <span className="w-5 shrink-0" />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => pushParams({ category: grp.slug })}
-                        className={`flex flex-1 min-w-0 items-center justify-between text-left text-xs py-1.5 px-2 rounded-lg font-medium ${
-                          currentParams.category === grp.slug
-                            ? "bg-accent text-primary font-semibold"
-                            : "text-foreground hover:bg-muted/50"
-                        }`}
-                      >
-                        <span className="truncate">{grp.name}</span>
-                        <span className="text-[11px] text-muted-foreground shrink-0 ml-1">({grp.product_count})</span>
-                      </button>
-                    </div>
-                    {isGroupOpen && subs.length > 0 && (
-                      <div className="space-y-0.5 pl-6">
-                        {subs.map((sub) => (
-                          <button
-                            key={sub.id}
-                            type="button"
-                            onClick={() => pushParams({ category: sub.slug })}
-                            className={`flex w-full items-center justify-between text-left text-xs py-1 px-2 rounded-lg ${
-                              currentParams.category === sub.slug
-                                ? "bg-accent text-primary font-semibold"
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                            }`}
-                          >
-                            <span className="truncate">{sub.name}</span>
-                            <span className="text-[11px] shrink-0 ml-1">({sub.product_count})</span>
-                          </button>
-                        ))}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                      {isGroupOpen && subs.length > 0 && (
+                        <div className="space-y-0.5 pl-6">
+                          {subs.map((sub) => (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => pushParams({ category: sub.slug })}
+                              className={`flex w-full items-center justify-between text-left text-xs py-1 px-2 rounded-lg ${
+                                currentParams.category === sub.slug
+                                  ? 'bg-accent text-primary font-semibold'
+                                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+                              }`}
+                            >
+                              <span className="truncate">{sub.name}</span>
+                              <span className="text-[11px] shrink-0 ml-1">
+                                ({sub.product_count})
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
@@ -461,15 +474,64 @@ export default function ProductsScreen({
 
       {facets && (
         <>
-          <FilterGroup title="Brand" options={facets.brands} selected={currentParams.brand || []} onToggle={(v) => toggleMulti("brand", v)} defaultOpen />
-          <FilterGroup title="Device Model" options={facets.devices} selected={currentParams.device || []} onToggle={(v) => toggleMulti("device", v)} searchable />
-          <FilterGroup title="Model Number" options={facets.model_numbers} selected={currentParams.model_number || []} onToggle={(v) => toggleMulti("model_number", v)} searchable />
-          <FilterGroup title="Series" options={facets.series} selected={currentParams.series || []} onToggle={(v) => toggleMulti("series", v)} searchable />
-          <FilterGroup title="Screen Size" options={facets.sizes.map((s) => ({ ...s, label: `${s.label}"` }))} selected={currentParams.size || []} onToggle={(v) => toggleMulti("size", v)} />
-          <FilterGroup title="Year" options={facets.years} selected={currentParams.year || []} onToggle={(v) => toggleMulti("year", v)} />
-          <FilterGroup title="Aspect Ratio" options={facets.aspect_ratios} selected={currentParams.aspect_ratio || []} onToggle={(v) => toggleMulti("aspect_ratio", v)} />
-          <FilterGroup title="Product Type" options={facets.types} selected={currentParams.type || []} onToggle={(v) => toggleMulti("type", v)} />
-          <FilterGroup title="Finish" options={facets.finishes} selected={currentParams.finish || []} onToggle={(v) => toggleMulti("finish", v)} />
+          <FilterGroup
+            title="Brand"
+            options={facets.brands}
+            selected={currentParams.brand || []}
+            onToggle={(v) => toggleMulti('brand', v)}
+            defaultOpen
+          />
+          <FilterGroup
+            title="Device Model"
+            options={facets.devices}
+            selected={currentParams.device || []}
+            onToggle={(v) => toggleMulti('device', v)}
+            searchable
+          />
+          <FilterGroup
+            title="Model Number"
+            options={facets.model_numbers}
+            selected={currentParams.model_number || []}
+            onToggle={(v) => toggleMulti('model_number', v)}
+            searchable
+          />
+          <FilterGroup
+            title="Series"
+            options={facets.series}
+            selected={currentParams.series || []}
+            onToggle={(v) => toggleMulti('series', v)}
+            searchable
+          />
+          <FilterGroup
+            title="Screen Size"
+            options={facets.sizes.map((s) => ({ ...s, label: `${s.label}"` }))}
+            selected={currentParams.size || []}
+            onToggle={(v) => toggleMulti('size', v)}
+          />
+          <FilterGroup
+            title="Year"
+            options={facets.years}
+            selected={currentParams.year || []}
+            onToggle={(v) => toggleMulti('year', v)}
+          />
+          <FilterGroup
+            title="Aspect Ratio"
+            options={facets.aspect_ratios}
+            selected={currentParams.aspect_ratio || []}
+            onToggle={(v) => toggleMulti('aspect_ratio', v)}
+          />
+          <FilterGroup
+            title="Product Type"
+            options={facets.types}
+            selected={currentParams.type || []}
+            onToggle={(v) => toggleMulti('type', v)}
+          />
+          <FilterGroup
+            title="Finish"
+            options={facets.finishes}
+            selected={currentParams.finish || []}
+            onToggle={(v) => toggleMulti('finish', v)}
+          />
           <FilterGroup
             title="Privacy"
             options={facets.privacy}
@@ -486,7 +548,7 @@ export default function ProductsScreen({
                   availability:
                     currentParams.availability === v
                       ? undefined
-                      : (v as "in_stock" | "out_of_stock"),
+                      : (v as 'in_stock' | 'out_of_stock'),
                 })
               }
             />
@@ -504,7 +566,7 @@ export default function ProductsScreen({
               <ChevronDown
                 size={14}
                 className={`shrink-0 text-muted-foreground transition-transform duration-200 ${
-                  priceOpen ? "rotate-180 text-primary" : ""
+                  priceOpen ? 'rotate-180 text-primary' : ''
                 }`}
               />
             </button>
@@ -561,19 +623,26 @@ export default function ProductsScreen({
               Precision Screen Guards for <span className="text-blue-400">Every Laptop</span>
             </h1>
             <p className="mt-2.5 text-sm text-slate-300 leading-6 max-w-xl">
-              Privacy, matte anti-glare, and blue-light blocking films. Factory-direct for 11-inch to 18-inch displays.
+              Privacy, matte anti-glare, and blue-light blocking films. Factory-direct for 11-inch
+              to 18-inch displays.
             </p>
           </div>
           <div className="hidden sm:block relative aspect-[16/9] rounded-2xl overflow-hidden bg-white/95 border border-white/15">
             {BRAND.privacyImage && (
-              <img src={BRAND.privacyImage} alt="Lapshield privacy screen guard" className="absolute inset-0 h-full w-full object-contain p-3" loading="lazy" />
+              <img
+                src={BRAND.privacyImage}
+                alt="Lapshield privacy screen guard"
+                className="absolute inset-0 h-full w-full object-contain p-3"
+                loading="lazy"
+              />
             )}
           </div>
         </div>
 
         <div className="mt-4 overflow-hidden rounded-full border border-primary/20 bg-primary/5 px-4 py-2.5">
           <p className="text-center text-xs sm:text-sm text-foreground">
-            Standard sizes don&apos;t fit your screen? No problem — we specialize in <span className="font-semibold text-primary">precision custom cuts</span>.
+            Standard sizes don&apos;t fit your screen? No problem — we specialize in{' '}
+            <span className="font-semibold text-primary">precision custom cuts</span>.
           </p>
         </div>
       </section>
@@ -596,8 +665,8 @@ export default function ProductsScreen({
             </button>
 
             <span className="text-sm text-muted-foreground">
-              {catalog ? `${catalog.total_results} product(s)` : "Catalog"}
-              {isPending ? " · Updating..." : ""}
+              {catalog ? `${catalog.total_results} product(s)` : 'Catalog'}
+              {isPending ? ' · Updating...' : ''}
             </span>
           </div>
 
@@ -609,7 +678,10 @@ export default function ProductsScreen({
               }}
               className="relative"
             >
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <input
                 type="text"
                 placeholder="Filter by name, model..."
@@ -620,7 +692,7 @@ export default function ProductsScreen({
             </form>
             <select
               aria-label="Sort products"
-              value={currentParams.sort || "default"}
+              value={currentParams.sort || 'default'}
               onChange={(e) => pushParams({ sort: e.target.value })}
               className="rounded-full border border-border bg-white px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20"
             >
@@ -638,7 +710,7 @@ export default function ProductsScreen({
           <div className="mb-6 space-y-2">
             {catalog?.did_you_mean && (
               <p className="text-xs text-muted-foreground">
-                Showing results including suggestions for{" "}
+                Showing results including suggestions for{' '}
                 <button
                   type="button"
                   onClick={() => pushParams({ q: catalog.did_you_mean! })}
@@ -683,7 +755,10 @@ export default function ProductsScreen({
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {Array.from({ length: 6 }).map((_, idx) => (
-                  <div key={idx} className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse">
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse"
+                  >
                     <div className="aspect-[4/3] bg-muted" />
                     <div className="p-5 space-y-3">
                       <div className="h-4 bg-muted rounded w-3/4" />
@@ -711,7 +786,7 @@ export default function ProductsScreen({
                 </p>
                 {catalog?.did_you_mean ? (
                   <p className="text-sm text-muted-foreground mb-2">
-                    Did you mean{" "}
+                    Did you mean{' '}
                     <button
                       type="button"
                       onClick={() => pushParams({ q: catalog.did_you_mean! })}
@@ -724,14 +799,15 @@ export default function ProductsScreen({
                 ) : null}
                 {(currentParams.q || activeChips.length > 0) && (
                   <p className="text-xs text-muted-foreground mb-3">
-                    {currentParams.q ? `Searched for "${currentParams.q}". ` : ""}
+                    {currentParams.q ? `Searched for "${currentParams.q}". ` : ''}
                     {activeChips.length > 0
-                      ? `Active filters: ${activeChips.map((c) => c.label).join(", ")}`
-                      : ""}
+                      ? `Active filters: ${activeChips.map((c) => c.label).join(', ')}`
+                      : ''}
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground mb-5">
-                  Standard sizes don&apos;t fit your screen? No problem! We specialize in precision custom cuts.
+                  Standard sizes don&apos;t fit your screen? No problem! We specialize in precision
+                  custom cuts.
                 </p>
                 {initialCategories.flatMap((m) => m.children || []).length > 0 && (
                   <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
@@ -806,8 +882,8 @@ export default function ProductsScreen({
                     onClick={() => pushParams({ page: idx + 1 }, false)}
                     className={`h-10 min-w-10 px-3 rounded-lg text-sm font-semibold transition-colors ${
                       safePage === idx + 1
-                        ? "bg-accent text-primary border border-primary/30"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? 'bg-accent text-primary border border-primary/30'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {idx + 1}
@@ -830,7 +906,8 @@ export default function ProductsScreen({
           <ShieldCheck size={24} className="text-primary" />
           <p className="section-label">Our Commitment</p>
           <p className="text-base font-semibold text-foreground max-w-2xl">
-            Guaranteed Unbreakable application and millimeter-exact fitment. Precision engineered, shipped with alignment tools.
+            Guaranteed Unbreakable application and millimeter-exact fitment. Precision engineered,
+            shipped with alignment tools.
           </p>
           <span className="text-xs text-muted-foreground">Lapshield Quality Promise</span>
         </div>
@@ -839,7 +916,10 @@ export default function ProductsScreen({
       {/* Mobile Filter Drawer */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-[75] lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileDrawerOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
           <aside className="absolute bottom-0 left-0 right-0 max-h-[85vh] rounded-t-3xl bg-white flex flex-col shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="font-display text-base font-bold text-foreground">Filters</h2>
@@ -852,7 +932,9 @@ export default function ProductsScreen({
                 <X size={18} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">{filterSidebarContent}</div>
+            <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+              {filterSidebarContent}
+            </div>
             <div className="border-t border-border p-4 flex items-center gap-3">
               <button
                 type="button"

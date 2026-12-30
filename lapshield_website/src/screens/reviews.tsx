@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { ArrowRight, Star, ShieldCheck, BadgeCheck } from "lucide-react";
-import { useSiteSettings } from "@/components/site-settings/SiteSettingsProvider";
-import { PageSection, SectionHeader } from "@/components/ui/section";
+import Link from 'next/link';
+import { ArrowRight, Star, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { useSiteSettings } from '@/components/site-settings/SiteSettingsProvider';
+import { PageSection, SectionHeader } from '@/components/ui/section';
 
 export default function ReviewsScreen() {
   // SiteSettingsProvider already SSRs initialData via layout (and fetches on client if missing).
@@ -23,7 +23,8 @@ export default function ReviewsScreen() {
               Trusted by <span className="text-blue-400">Professionals</span>
             </h1>
             <p className="mt-2.5 text-sm text-slate-300 leading-6 max-w-xl">
-              Remote engineers, designers, and IT buyers confirm Lapshield delivers millimeter-exact fit and zero-glare optical clarity, even under harsh office lighting.
+              Remote engineers, designers, and IT buyers confirm Lapshield delivers millimeter-exact
+              fit and zero-glare optical clarity, even under harsh office lighting.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <a
@@ -52,9 +53,21 @@ export default function ReviewsScreen() {
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {[
-            { icon: Star, title: "4.9/5 Average Rating", desc: "Customers love the fit and finish." },
-            { icon: ShieldCheck, title: "Verified Protection", desc: "Scratch resistance and glare control that works." },
-            { icon: BadgeCheck, title: "Quality Guaranteed", desc: "Factory-direct quality checks before dispatch." },
+            {
+              icon: Star,
+              title: '4.9/5 Average Rating',
+              desc: 'Customers love the fit and finish.',
+            },
+            {
+              icon: ShieldCheck,
+              title: 'Verified Protection',
+              desc: 'Scratch resistance and glare control that works.',
+            },
+            {
+              icon: BadgeCheck,
+              title: 'Quality Guaranteed',
+              desc: 'Factory-direct quality checks before dispatch.',
+            },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -76,7 +89,12 @@ export default function ReviewsScreen() {
       </PageSection>
 
       {/* Customer Review Cards */}
-      <PageSection id="review-cards" tone="tint" compact className="scroll-mt-[calc(var(--header-h)+1rem)]">
+      <PageSection
+        id="review-cards"
+        tone="tint"
+        compact
+        className="scroll-mt-[calc(var(--header-h)+1rem)]"
+      >
         <SectionHeader
           eyebrow="Real Feedback"
           title="Clarity You Can"
@@ -88,7 +106,10 @@ export default function ReviewsScreen() {
         {isLoading && REVIEWS.length === 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="rounded-2xl border border-border bg-white p-5 shadow-sm animate-pulse space-y-3">
+              <div
+                key={idx}
+                className="rounded-2xl border border-border bg-white p-5 shadow-sm animate-pulse space-y-3"
+              >
                 <div className="h-4 w-24 bg-muted rounded" />
                 <div className="h-4 w-full bg-muted rounded" />
                 <div className="h-4 w-5/6 bg-muted rounded" />
@@ -133,7 +154,7 @@ export default function ReviewsScreen() {
                 </div>
                 <div className="mt-4 pt-3.5 border-t border-border/70 flex items-center gap-3">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0B172A] text-xs font-bold text-white">
-                    {(review.author || "L").slice(0, 1).toUpperCase()}
+                    {(review.author || 'L').slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-foreground truncate">{review.author}</p>
@@ -152,13 +173,17 @@ export default function ReviewsScreen() {
           <div>
             <p className="section-label mb-2">— See the Difference</p>
             <p className="text-sm sm:text-base leading-6 text-muted-foreground mb-4">
-              A side-by-side comparison under harsh overhead lighting demonstrates the dramatic reduction in glare provided by Lapshield matte anti-glare films.
+              A side-by-side comparison under harsh overhead lighting demonstrates the dramatic
+              reduction in glare provided by Lapshield matte anti-glare films.
             </p>
             <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-white p-4">
               <ShieldCheck size={18} className="text-primary shrink-0 mt-0.5" />
               <p className="text-xs sm:text-sm text-muted-foreground leading-6">
-                <strong className="text-foreground">Our Promise — Guaranteed Optical Clarity:</strong>{" "}
-                Every Lapshield screen guard is engineered for zero-bubble application and backed by our factory-direct replacement policy.
+                <strong className="text-foreground">
+                  Our Promise — Guaranteed Optical Clarity:
+                </strong>{' '}
+                Every Lapshield screen guard is engineered for zero-bubble application and backed by
+                our factory-direct replacement policy.
               </p>
             </div>
             <div className="mt-4">

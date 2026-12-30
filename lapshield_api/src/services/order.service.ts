@@ -63,7 +63,10 @@ export async function quoteCart(rawItems: RawCartLine[]) {
   for (const line of rawItems) {
     const qty = Number(line.quantity ?? line.qty ?? 1);
     if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
-      throw new ApiError(httpStatus.BAD_REQUEST, 'Item quantity must be an integer between 1 and 10');
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        'Item quantity must be an integer between 1 and 10',
+      );
     }
 
     const candidateId = line.product_id || (typeof line.id === 'string' ? line.id : undefined);
@@ -160,7 +163,8 @@ async function sendOrderEmailAndTrack(
       $inc: { [`emails.${emailType}.attempts`]: 1 },
       $set: {
         [`emails.${emailType}.status`]: status,
-        [`emails.${emailType}.last_error`]: res.delivered === 'failed' ? 'SMTP delivery failed' : '',
+        [`emails.${emailType}.last_error`]:
+          res.delivered === 'failed' ? 'SMTP delivery failed' : '',
         ...(status === 'sent' ? { [`emails.${emailType}.sent_at`]: new Date() } : {}),
       },
     },
@@ -241,7 +245,9 @@ export const createPublicOrder = async (
       discount_code: body.discountCode ? String(body.discountCode).trim() : undefined,
       customer_note: body.customer_note ? String(body.customer_note).trim() : undefined,
       status: 'pending_payment',
-      status_history: [{ status: 'pending_payment', at: new Date(), by: 'customer', note: 'Order placed' }],
+      status_history: [
+        { status: 'pending_payment', at: new Date(), by: 'customer', note: 'Order placed' },
+      ],
       meta,
     });
 
@@ -496,23 +502,40 @@ export const exportOrdersCsv = async (filter: Record<string, any>) => {
   if (filter.status && filter.status !== 'all') query.status = filter.status;
   const orders = await Order.find(query).sort({ created_at: -1 }).limit(1000).lean();
 
-  const header = ['Order Code', 'Date', 'Customer', 'Phone', 'Email', 'State', 'Items', 'Subtotal', 'Shipping', 'Total', 'Status', 'UTR'];
+  const header = [
+    'Order Code',
+    'Date',
+    'Customer',
+    'Phone',
+    'Email',
+    'State',
+    'Items',
+    'Subtotal',
+    'Shipping',
+    'Total',
+    'Status',
+    'UTR',
+  ];
   const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
-  const rows = orders.map((o: any) => [
-    o.order_code,
-    new Date(o.created_at).toISOString(),
-    o.customer?.name,
-    o.customer?.phone,
-    o.customer?.email,
-    o.shipping_address?.state,
-    (o.items || []).map((i: any) => `${i.name} x${i.quantity}`).join('; '),
-    o.subtotal,
-    o.shipping_fee,
-    o.total,
-    o.status,
-    o.payment?.utr || '',
-  ].map(escapeCsv).join(','));
+  const rows = orders.map((o: any) =>
+    [
+      o.order_code,
+      new Date(o.created_at).toISOString(),
+      o.customer?.name,
+      o.customer?.phone,
+      o.customer?.email,
+      o.shipping_address?.state,
+      (o.items || []).map((i: any) => `${i.name} x${i.quantity}`).join('; '),
+      o.subtotal,
+      o.shipping_fee,
+      o.total,
+      o.status,
+      o.payment?.utr || '',
+    ]
+      .map(escapeCsv)
+      .join(','),
+  );
 
   return [header.join(','), ...rows].join('\n');
 };

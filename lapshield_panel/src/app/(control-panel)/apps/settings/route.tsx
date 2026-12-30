@@ -122,7 +122,9 @@ export default function SettingsRoute() {
         ? 'Method label must be 200 characters or less.'
         : '',
     'payment.upi_id':
-      String(payment.upi_id ?? '').trim().length > 120 ? 'UPI ID must be 120 characters or less.' : '',
+      String(payment.upi_id ?? '').trim().length > 120
+        ? 'UPI ID must be 120 characters or less.'
+        : '',
     'payment.payee_name':
       String(payment.payee_name ?? '').trim().length > 120
         ? 'Payee name must be 120 characters or less.'
@@ -166,7 +168,9 @@ export default function SettingsRoute() {
     field: string,
     value: string,
   ) => {
-    setForm((prev: any) => (prev ? { ...prev, [group]: { ...prev[group], [field]: value } } : prev));
+    setForm((prev: any) =>
+      prev ? { ...prev, [group]: { ...prev[group], [field]: value } } : prev,
+    );
     clearSectionApiError(section);
   };
 
@@ -184,7 +188,7 @@ export default function SettingsRoute() {
     setSavingKey(section);
 
     const sanitizeBrand = (b: any) => {
-      const { _id, id, ...rest } = b || {};
+      const { _id, id: _idField, ...rest } = b || {};
       return {
         ...rest,
         social_links: Array.isArray(rest.social_links)
@@ -234,7 +238,10 @@ export default function SettingsRoute() {
       };
       toast.success(`${labelMap[section]} saved successfully.`);
     } catch (e: any) {
-      setSectionErrors((prev) => ({ ...prev, [section]: e?.message || 'Failed to save settings.' }));
+      setSectionErrors((prev) => ({
+        ...prev,
+        [section]: e?.message || 'Failed to save settings.',
+      }));
     } finally {
       setSavingKey(null);
     }
@@ -267,7 +274,12 @@ export default function SettingsRoute() {
         title="Settings"
         subtitle="Brand details, shipping threshold, UPI payment instructions, and notification emails"
         actions={
-          <Button size="sm" onClick={() => saveSection('all')} loading={savingKey === 'all'} disabled={!!savingKey}>
+          <Button
+            size="sm"
+            onClick={() => saveSection('all')}
+            loading={savingKey === 'all'}
+            disabled={!!savingKey}
+          >
             <Save size={15} /> Save All Settings
           </Button>
         }
@@ -282,8 +294,12 @@ export default function SettingsRoute() {
                 <Building2 size={17} />
               </div>
               <div>
-                <h2 className="font-display text-sm font-bold text-foreground">Brand &amp; Contact</h2>
-                <p className="text-xs text-muted-foreground">Storefront identity &amp; support details</p>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Brand &amp; Contact
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Storefront identity &amp; support details
+                </p>
               </div>
             </div>
             <Button
@@ -299,62 +315,122 @@ export default function SettingsRoute() {
 
           <div className="p-6 grid sm:grid-cols-2 gap-4 flex-1 content-start">
             {sectionErrors.brand && (
-              <div className="sm:col-span-2"><Alert tone="error" message={sectionErrors.brand} /></div>
+              <div className="sm:col-span-2">
+                <Alert tone="error" message={sectionErrors.brand} />
+              </div>
             )}
-            <FormField label="Brand Name" required error={showField('brand.name', 'brand') ? errors['brand.name'] : undefined}>
+            <FormField
+              label="Brand Name"
+              required
+              error={showField('brand.name', 'brand') ? errors['brand.name'] : undefined}
+            >
               <input
                 value={brand.name || ''}
                 onChange={(e) => handleSectionInput('brand', 'brand', 'name', e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.name': true }))}
-                aria-invalid={(showField('brand.name', 'brand') && !!errors['brand.name']) || undefined}
+                aria-invalid={
+                  (showField('brand.name', 'brand') && !!errors['brand.name']) || undefined
+                }
                 className={controlClass(showField('brand.name', 'brand') && !!errors['brand.name'])}
               />
             </FormField>
-            <FormField label="Support Email" error={showField('brand.email', 'brand') ? errors['brand.email'] : undefined}>
+            <FormField
+              label="Support Email"
+              error={showField('brand.email', 'brand') ? errors['brand.email'] : undefined}
+            >
               <input
                 type="email"
                 value={brand.email || ''}
                 onChange={(e) => handleSectionInput('brand', 'brand', 'email', e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.email': true }))}
-                aria-invalid={(showField('brand.email', 'brand') && !!errors['brand.email']) || undefined}
-                className={controlClass(showField('brand.email', 'brand') && !!errors['brand.email'])}
+                aria-invalid={
+                  (showField('brand.email', 'brand') && !!errors['brand.email']) || undefined
+                }
+                className={controlClass(
+                  showField('brand.email', 'brand') && !!errors['brand.email'],
+                )}
               />
             </FormField>
-            <FormField label="Phone Display" error={showField('brand.phone_display', 'brand') ? errors['brand.phone_display'] : undefined}>
+            <FormField
+              label="Phone Display"
+              error={
+                showField('brand.phone_display', 'brand')
+                  ? errors['brand.phone_display']
+                  : undefined
+              }
+            >
               <input
                 value={brand.phone_display || ''}
-                onChange={(e) => handleSectionInput('brand', 'brand', 'phone_display', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('brand', 'brand', 'phone_display', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.phone_display': true }))}
-                aria-invalid={(showField('brand.phone_display', 'brand') && !!errors['brand.phone_display']) || undefined}
-                className={controlClass(showField('brand.phone_display', 'brand') && !!errors['brand.phone_display'])}
+                aria-invalid={
+                  (showField('brand.phone_display', 'brand') && !!errors['brand.phone_display']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('brand.phone_display', 'brand') && !!errors['brand.phone_display'],
+                )}
               />
             </FormField>
-            <FormField label="WhatsApp Number" error={showField('brand.whatsapp_number', 'brand') ? errors['brand.whatsapp_number'] : undefined}>
+            <FormField
+              label="WhatsApp Number"
+              error={
+                showField('brand.whatsapp_number', 'brand')
+                  ? errors['brand.whatsapp_number']
+                  : undefined
+              }
+            >
               <input
                 value={brand.whatsapp_number || ''}
-                onChange={(e) => handleSectionInput('brand', 'brand', 'whatsapp_number', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('brand', 'brand', 'whatsapp_number', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.whatsapp_number': true }))}
-                aria-invalid={(showField('brand.whatsapp_number', 'brand') && !!errors['brand.whatsapp_number']) || undefined}
-                className={controlClass(showField('brand.whatsapp_number', 'brand') && !!errors['brand.whatsapp_number'])}
+                aria-invalid={
+                  (showField('brand.whatsapp_number', 'brand') &&
+                    !!errors['brand.whatsapp_number']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('brand.whatsapp_number', 'brand') && !!errors['brand.whatsapp_number'],
+                )}
                 placeholder="919519521212"
               />
             </FormField>
-            <FormField label="Address" className="sm:col-span-2" error={showField('brand.address', 'brand') ? errors['brand.address'] : undefined}>
+            <FormField
+              label="Address"
+              className="sm:col-span-2"
+              error={showField('brand.address', 'brand') ? errors['brand.address'] : undefined}
+            >
               <input
                 value={brand.address || ''}
                 onChange={(e) => handleSectionInput('brand', 'brand', 'address', e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.address': true }))}
-                aria-invalid={(showField('brand.address', 'brand') && !!errors['brand.address']) || undefined}
-                className={controlClass(showField('brand.address', 'brand') && !!errors['brand.address'])}
+                aria-invalid={
+                  (showField('brand.address', 'brand') && !!errors['brand.address']) || undefined
+                }
+                className={controlClass(
+                  showField('brand.address', 'brand') && !!errors['brand.address'],
+                )}
               />
             </FormField>
-            <FormField label="Tagline" className="sm:col-span-2" error={showField('brand.tagline', 'brand') ? errors['brand.tagline'] : undefined}>
+            <FormField
+              label="Tagline"
+              className="sm:col-span-2"
+              error={showField('brand.tagline', 'brand') ? errors['brand.tagline'] : undefined}
+            >
               <input
                 value={brand.tagline || ''}
                 onChange={(e) => handleSectionInput('brand', 'brand', 'tagline', e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, 'brand.tagline': true }))}
-                aria-invalid={(showField('brand.tagline', 'brand') && !!errors['brand.tagline']) || undefined}
-                className={controlClass(showField('brand.tagline', 'brand') && !!errors['brand.tagline'])}
+                aria-invalid={
+                  (showField('brand.tagline', 'brand') && !!errors['brand.tagline']) || undefined
+                }
+                className={controlClass(
+                  showField('brand.tagline', 'brand') && !!errors['brand.tagline'],
+                )}
               />
             </FormField>
           </div>
@@ -369,7 +445,9 @@ export default function SettingsRoute() {
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-foreground">Shipping Rule</h2>
-                <p className="text-xs text-muted-foreground">Server-authoritative checkout delivery fee</p>
+                <p className="text-xs text-muted-foreground">
+                  Server-authoritative checkout delivery fee
+                </p>
               </div>
             </div>
             <Button
@@ -385,50 +463,98 @@ export default function SettingsRoute() {
 
           <div className="p-6 grid sm:grid-cols-2 gap-4 flex-1 content-start">
             {sectionErrors.shipping && (
-              <div className="sm:col-span-2"><Alert tone="error" message={sectionErrors.shipping} /></div>
+              <div className="sm:col-span-2">
+                <Alert tone="error" message={sectionErrors.shipping} />
+              </div>
             )}
             <FormField
               label="Free Shipping Min Units"
               hint="Orders with this many units or more get ₹0 shipping"
-              error={showField('shipping.free_shipping_min_items', 'shipping') ? errors['shipping.free_shipping_min_items'] : undefined}
+              error={
+                showField('shipping.free_shipping_min_items', 'shipping')
+                  ? errors['shipping.free_shipping_min_items']
+                  : undefined
+              }
             >
               <input
                 type="number"
                 min="1"
                 max="100"
                 value={shipping.free_shipping_min_items ?? ''}
-                onChange={(e) => handleSectionInput('shipping', 'shipping', 'free_shipping_min_items', e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, 'shipping.free_shipping_min_items': true }))}
-                aria-invalid={(showField('shipping.free_shipping_min_items', 'shipping') && !!errors['shipping.free_shipping_min_items']) || undefined}
-                className={controlClass(showField('shipping.free_shipping_min_items', 'shipping') && !!errors['shipping.free_shipping_min_items'])}
+                onChange={(e) =>
+                  handleSectionInput(
+                    'shipping',
+                    'shipping',
+                    'free_shipping_min_items',
+                    e.target.value,
+                  )
+                }
+                onBlur={() =>
+                  setTouched((t) => ({ ...t, 'shipping.free_shipping_min_items': true }))
+                }
+                aria-invalid={
+                  (showField('shipping.free_shipping_min_items', 'shipping') &&
+                    !!errors['shipping.free_shipping_min_items']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('shipping.free_shipping_min_items', 'shipping') &&
+                    !!errors['shipping.free_shipping_min_items'],
+                )}
               />
             </FormField>
             <FormField
               label="Standard Shipping Fee (₹)"
-              error={showField('shipping.shipping_fee', 'shipping') ? errors['shipping.shipping_fee'] : undefined}
+              error={
+                showField('shipping.shipping_fee', 'shipping')
+                  ? errors['shipping.shipping_fee']
+                  : undefined
+              }
             >
               <input
                 type="number"
                 min="0"
                 max="10000"
                 value={shipping.shipping_fee ?? ''}
-                onChange={(e) => handleSectionInput('shipping', 'shipping', 'shipping_fee', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('shipping', 'shipping', 'shipping_fee', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'shipping.shipping_fee': true }))}
-                aria-invalid={(showField('shipping.shipping_fee', 'shipping') && !!errors['shipping.shipping_fee']) || undefined}
-                className={controlClass(showField('shipping.shipping_fee', 'shipping') && !!errors['shipping.shipping_fee'])}
+                aria-invalid={
+                  (showField('shipping.shipping_fee', 'shipping') &&
+                    !!errors['shipping.shipping_fee']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('shipping.shipping_fee', 'shipping') &&
+                    !!errors['shipping.shipping_fee'],
+                )}
               />
             </FormField>
             <FormField
               label="Shipping Method Label"
               className="sm:col-span-2"
-              error={showField('shipping.method_label', 'shipping') ? errors['shipping.method_label'] : undefined}
+              error={
+                showField('shipping.method_label', 'shipping')
+                  ? errors['shipping.method_label']
+                  : undefined
+              }
             >
               <input
                 value={shipping.method_label || ''}
-                onChange={(e) => handleSectionInput('shipping', 'shipping', 'method_label', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('shipping', 'shipping', 'method_label', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'shipping.method_label': true }))}
-                aria-invalid={(showField('shipping.method_label', 'shipping') && !!errors['shipping.method_label']) || undefined}
-                className={controlClass(showField('shipping.method_label', 'shipping') && !!errors['shipping.method_label'])}
+                aria-invalid={
+                  (showField('shipping.method_label', 'shipping') &&
+                    !!errors['shipping.method_label']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('shipping.method_label', 'shipping') &&
+                    !!errors['shipping.method_label'],
+                )}
               />
             </FormField>
           </div>
@@ -442,8 +568,12 @@ export default function SettingsRoute() {
                 <CreditCard size={17} />
               </div>
               <div>
-                <h2 className="font-display text-sm font-bold text-foreground">Manual UPI Payment Details</h2>
-                <p className="text-xs text-muted-foreground">Shown on order confirmation &amp; customer emails</p>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Manual UPI Payment Details
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Shown on order confirmation &amp; customer emails
+                </p>
               </div>
             </div>
             <Button
@@ -459,56 +589,124 @@ export default function SettingsRoute() {
 
           <div className="p-6 grid sm:grid-cols-2 gap-4 flex-1 content-start">
             {sectionErrors.payment && (
-              <div className="sm:col-span-2"><Alert tone="error" message={sectionErrors.payment} /></div>
+              <div className="sm:col-span-2">
+                <Alert tone="error" message={sectionErrors.payment} />
+              </div>
             )}
-            <FormField label="UPI ID" error={showField('payment.upi_id', 'payment') ? errors['payment.upi_id'] : undefined}>
+            <FormField
+              label="UPI ID"
+              error={showField('payment.upi_id', 'payment') ? errors['payment.upi_id'] : undefined}
+            >
               <input
                 value={payment.upi_id || ''}
                 onChange={(e) => handleSectionInput('payment', 'payment', 'upi_id', e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, 'payment.upi_id': true }))}
-                aria-invalid={(showField('payment.upi_id', 'payment') && !!errors['payment.upi_id']) || undefined}
-                className={controlClass(showField('payment.upi_id', 'payment') && !!errors['payment.upi_id'])}
+                aria-invalid={
+                  (showField('payment.upi_id', 'payment') && !!errors['payment.upi_id']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('payment.upi_id', 'payment') && !!errors['payment.upi_id'],
+                )}
               />
             </FormField>
-            <FormField label="Payee Name" error={showField('payment.payee_name', 'payment') ? errors['payment.payee_name'] : undefined}>
+            <FormField
+              label="Payee Name"
+              error={
+                showField('payment.payee_name', 'payment')
+                  ? errors['payment.payee_name']
+                  : undefined
+              }
+            >
               <input
                 value={payment.payee_name || ''}
-                onChange={(e) => handleSectionInput('payment', 'payment', 'payee_name', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('payment', 'payment', 'payee_name', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'payment.payee_name': true }))}
-                aria-invalid={(showField('payment.payee_name', 'payment') && !!errors['payment.payee_name']) || undefined}
-                className={controlClass(showField('payment.payee_name', 'payment') && !!errors['payment.payee_name'])}
+                aria-invalid={
+                  (showField('payment.payee_name', 'payment') && !!errors['payment.payee_name']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('payment.payee_name', 'payment') && !!errors['payment.payee_name'],
+                )}
               />
             </FormField>
-            <FormField label="PhonePe Number" error={showField('payment.phonepe_number', 'payment') ? errors['payment.phonepe_number'] : undefined}>
+            <FormField
+              label="PhonePe Number"
+              error={
+                showField('payment.phonepe_number', 'payment')
+                  ? errors['payment.phonepe_number']
+                  : undefined
+              }
+            >
               <input
                 value={payment.phonepe_number || ''}
-                onChange={(e) => handleSectionInput('payment', 'payment', 'phonepe_number', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('payment', 'payment', 'phonepe_number', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'payment.phonepe_number': true }))}
-                aria-invalid={(showField('payment.phonepe_number', 'payment') && !!errors['payment.phonepe_number']) || undefined}
-                className={controlClass(showField('payment.phonepe_number', 'payment') && !!errors['payment.phonepe_number'])}
+                aria-invalid={
+                  (showField('payment.phonepe_number', 'payment') &&
+                    !!errors['payment.phonepe_number']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('payment.phonepe_number', 'payment') &&
+                    !!errors['payment.phonepe_number'],
+                )}
               />
             </FormField>
-            <FormField label="GPay Number" error={showField('payment.gpay_number', 'payment') ? errors['payment.gpay_number'] : undefined}>
+            <FormField
+              label="GPay Number"
+              error={
+                showField('payment.gpay_number', 'payment')
+                  ? errors['payment.gpay_number']
+                  : undefined
+              }
+            >
               <input
                 value={payment.gpay_number || ''}
-                onChange={(e) => handleSectionInput('payment', 'payment', 'gpay_number', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('payment', 'payment', 'gpay_number', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'payment.gpay_number': true }))}
-                aria-invalid={(showField('payment.gpay_number', 'payment') && !!errors['payment.gpay_number']) || undefined}
-                className={controlClass(showField('payment.gpay_number', 'payment') && !!errors['payment.gpay_number'])}
+                aria-invalid={
+                  (showField('payment.gpay_number', 'payment') &&
+                    !!errors['payment.gpay_number']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('payment.gpay_number', 'payment') && !!errors['payment.gpay_number'],
+                )}
               />
             </FormField>
             <FormField
               label="Instruction Text"
               className="sm:col-span-2"
-              error={showField('payment.instruction_text', 'payment') ? errors['payment.instruction_text'] : undefined}
+              error={
+                showField('payment.instruction_text', 'payment')
+                  ? errors['payment.instruction_text']
+                  : undefined
+              }
             >
               <textarea
                 rows={2}
                 value={payment.instruction_text || ''}
-                onChange={(e) => handleSectionInput('payment', 'payment', 'instruction_text', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput('payment', 'payment', 'instruction_text', e.target.value)
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'payment.instruction_text': true }))}
-                aria-invalid={(showField('payment.instruction_text', 'payment') && !!errors['payment.instruction_text']) || undefined}
-                className={controlClass(showField('payment.instruction_text', 'payment') && !!errors['payment.instruction_text'])}
+                aria-invalid={
+                  (showField('payment.instruction_text', 'payment') &&
+                    !!errors['payment.instruction_text']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('payment.instruction_text', 'payment') &&
+                    !!errors['payment.instruction_text'],
+                )}
               />
             </FormField>
           </div>
@@ -522,8 +720,12 @@ export default function SettingsRoute() {
                 <Bell size={17} />
               </div>
               <div>
-                <h2 className="font-display text-sm font-bold text-foreground">Notifications &amp; Order Expiry</h2>
-                <p className="text-xs text-muted-foreground">Alert emails and unpaid order auto-cancel</p>
+                <h2 className="font-display text-sm font-bold text-foreground">
+                  Notifications &amp; Order Expiry
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Alert emails and unpaid order auto-cancel
+                </p>
               </div>
             </div>
             <Button
@@ -538,11 +740,17 @@ export default function SettingsRoute() {
           </div>
 
           <div className="p-6 grid gap-4 flex-1 content-start">
-            {sectionErrors.notifications && <Alert tone="error" message={sectionErrors.notifications} />}
+            {sectionErrors.notifications && (
+              <Alert tone="error" message={sectionErrors.notifications} />
+            )}
             <FormField
               label="Admin Notification Emails"
               hint="Comma-separated emails, up to 20, for new order & enquiry alerts"
-              error={showField('notifications.admin_emails', 'notifications') ? errors['notifications.admin_emails'] : undefined}
+              error={
+                showField('notifications.admin_emails', 'notifications')
+                  ? errors['notifications.admin_emails']
+                  : undefined
+              }
             >
               <input
                 value={adminEmailsText}
@@ -551,25 +759,50 @@ export default function SettingsRoute() {
                   clearSectionApiError('notifications');
                 }}
                 onBlur={() => setTouched((t) => ({ ...t, 'notifications.admin_emails': true }))}
-                aria-invalid={(showField('notifications.admin_emails', 'notifications') && !!errors['notifications.admin_emails']) || undefined}
-                className={controlClass(showField('notifications.admin_emails', 'notifications') && !!errors['notifications.admin_emails'])}
+                aria-invalid={
+                  (showField('notifications.admin_emails', 'notifications') &&
+                    !!errors['notifications.admin_emails']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('notifications.admin_emails', 'notifications') &&
+                    !!errors['notifications.admin_emails'],
+                )}
                 placeholder="lapshieldtechy@gmail.com"
               />
             </FormField>
             <FormField
               label="Auto-Cancel Unpaid Orders (hours)"
               hint="0 = never auto-cancel (max 720 hours)"
-              error={showField('orders.unpaid_expiry_hours', 'notifications') ? errors['orders.unpaid_expiry_hours'] : undefined}
+              error={
+                showField('orders.unpaid_expiry_hours', 'notifications')
+                  ? errors['orders.unpaid_expiry_hours']
+                  : undefined
+              }
             >
               <input
                 type="number"
                 min="0"
                 max="720"
                 value={orders.unpaid_expiry_hours ?? 0}
-                onChange={(e) => handleSectionInput('notifications', 'orders', 'unpaid_expiry_hours', e.target.value)}
+                onChange={(e) =>
+                  handleSectionInput(
+                    'notifications',
+                    'orders',
+                    'unpaid_expiry_hours',
+                    e.target.value,
+                  )
+                }
                 onBlur={() => setTouched((t) => ({ ...t, 'orders.unpaid_expiry_hours': true }))}
-                aria-invalid={(showField('orders.unpaid_expiry_hours', 'notifications') && !!errors['orders.unpaid_expiry_hours']) || undefined}
-                className={controlClass(showField('orders.unpaid_expiry_hours', 'notifications') && !!errors['orders.unpaid_expiry_hours'])}
+                aria-invalid={
+                  (showField('orders.unpaid_expiry_hours', 'notifications') &&
+                    !!errors['orders.unpaid_expiry_hours']) ||
+                  undefined
+                }
+                className={controlClass(
+                  showField('orders.unpaid_expiry_hours', 'notifications') &&
+                    !!errors['orders.unpaid_expiry_hours'],
+                )}
               />
             </FormField>
           </div>
