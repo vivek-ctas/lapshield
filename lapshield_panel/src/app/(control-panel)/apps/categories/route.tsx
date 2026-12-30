@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { CatalogTabs } from '../products/components/CatalogTabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -224,6 +224,20 @@ export default function CategoriesRoute() {
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
+
+  // Expand the first root node once on initial load so the hierarchy is visible
+  // by default (instead of a fully collapsed tree). Runs a single time and never
+  // overrides manual expand/collapse afterwards.
+  const defaultExpandDone = useRef(false);
+  useEffect(() => {
+    if (defaultExpandDone.current || !allCategories.length) return;
+    defaultExpandDone.current = true;
+    const roots = childrenMap.get('__root__') || [];
+    const firstRoot = roots[0];
+    if (firstRoot) {
+      setExpandedIds((prev) => ({ ...prev, [firstRoot.id]: true }));
+    }
+  }, [allCategories, childrenMap]);
 
   const clearFilters = () => {
     setSearch('');

@@ -163,7 +163,7 @@ export async function getSystemLogStats(query: Record<string, any> = {}) {
       { $sort: { count: -1 } },
       { $limit: 30 },
     ]),
-    // Success split is derived from the audit logs themselves (CVH parity) so the
+    // Success split is derived from the audit logs themselves so the
     // KPI cards always agree with the list below them.
     SystemLog.aggregate([{ $match: match }, { $group: { _id: '$success', count: { $sum: 1 } } }]),
   ]);

@@ -7,6 +7,7 @@ import {
   Alert,
   Button,
   ConfirmDialog,
+  CopyButton,
   DetailGrid,
   Drawer,
   DrawerSection,
@@ -445,7 +446,7 @@ export default function DevicesRoute() {
           <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
             <tr>
               <SortableHeader
-                label="Device & Brand"
+                label="Device"
                 field="device_name"
                 sortBy={sortBy}
                 onSort={(next) => {
@@ -455,7 +456,18 @@ export default function DevicesRoute() {
                 className="px-5 py-3"
               />
               <SortableHeader
-                label="Model Number"
+                label="Brand"
+                field="brand"
+                sortBy={sortBy}
+                onSort={(next) => {
+                  setSortBy(next);
+                  setPage(1);
+                }}
+                className="px-4 py-3"
+              />
+              <th className="px-4 py-3">Series</th>
+              <SortableHeader
+                label="Model No."
                 field="model_number"
                 sortBy={sortBy}
                 onSort={(next) => {
@@ -464,6 +476,7 @@ export default function DevicesRoute() {
                 }}
                 className="px-4 py-3"
               />
+              <th className="px-4 py-3">Model Years</th>
               <SortableHeader
                 label="Screen"
                 field="screen_size"
@@ -474,7 +487,7 @@ export default function DevicesRoute() {
                 }}
                 className="px-4 py-3"
               />
-              <th className="px-4 py-3">Compatible Guards</th>
+              <th className="px-4 py-3">Guards</th>
               <SortableHeader
                 label="Status"
                 field="status"
@@ -490,10 +503,10 @@ export default function DevicesRoute() {
           </thead>
           <tbody className="divide-y divide-border">
             {devicesQuery.isLoading ? (
-              <TableSkeletonRows columns={6} rows={6} />
+              <TableSkeletonRows columns={9} rows={6} />
             ) : devices.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={9}>
                   <EmptyState
                     title="No devices found"
                     description={
@@ -520,17 +533,31 @@ export default function DevicesRoute() {
                 <tr key={d.id} className="hover:bg-blue-50/40 transition-colors">
                   <td className="px-5 py-2.5">
                     <div className="text-xs font-semibold text-foreground">{d.device_name}</div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {d.brand} {d.series ? `• ${d.series}` : ''} • {d.device_type}
+                    <div className="text-[11px] capitalize text-muted-foreground">
+                      {d.device_type}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-xs font-semibold text-primary whitespace-nowrap">
-                    {d.model_number}
+                  <td className="px-4 py-2.5 text-xs font-medium text-foreground whitespace-nowrap">
+                    {d.brand}
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
+                    {d.series || '—'}
+                  </td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="font-mono text-xs font-semibold text-primary">
+                        {d.model_number}
+                      </span>
+                      <CopyButton value={d.model_number} label="Model number" iconOnly />
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
+                    {d.model_years?.length ? d.model_years.join(', ') : '—'}
                   </td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
                     {d.screen_size}&quot; {d.aspect_ratio ? `(${d.aspect_ratio})` : ''}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                  <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
                     {d.compatible_product_ids?.length || 0} linked
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">

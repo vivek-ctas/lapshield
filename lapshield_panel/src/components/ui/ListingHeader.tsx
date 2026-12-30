@@ -19,7 +19,7 @@ export function ListingHeader({
   search?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
-  /** CVH-style row 2 search input rendered to the left of filters. */
+  /** Row 2 search input rendered to the left of filters. */
   searchControl?: React.ReactNode;
   filters?: React.ReactNode;
   tabs?: React.ReactNode;

@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 type SkeletonVariant = 'row' | 'card' | 'kpi' | 'text' | 'block' | 'circle';
 
 /**
- * Common reusable skeleton primitive (CVH pattern).
+ * Common reusable skeleton primitive.
  * - Inline variants (`text`, `block`, `circle`) render a single shimmer element.
  * - Group variants (`row`, `card`, `kpi`) render `rows` stacked shimmer elements.
  * - Passing an explicit height in `className` defaults to a single `block`.

@@ -1,6 +1,15 @@
 import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import type { SystemLogOperation } from '../models/system-log.model.js';
+import { Product } from '../models/product.model.js';
+import { Brand } from '../models/brand.model.js';
+import { Category } from '../models/category.model.js';
+import { Device } from '../models/device.model.js';
+import { Order } from '../models/order.model.js';
+import { BlogPost } from '../models/blog-post.model.js';
+import { Lead } from '../models/lead.model.js';
+import { ContentSection } from '../models/content-section.model.js';
+import { SiteSetting } from '../models/site-setting.model.js';
 import { cleanSnapshot, diffSnapshots, systemLog } from '../utils/system-log.js';
 
 const MODULE_MAP: Record<string, string> = {
@@ -21,25 +30,40 @@ const MODULE_MAP: Record<string, string> = {
 /** Modules that map to an auditable collection / business entity. */
 const AUDITED_MODULES = new Set(Object.values(MODULE_MAP));
 
-const COLLECTION_BY_MODULE: Record<string, string> = {
-  product: 'tbl_products',
-  brand: 'tbl_brands',
-  category: 'tbl_categories',
-  device: 'tbl_devices',
-  order: 'tbl_orders',
-  blog: 'tbl_blog_posts',
-  lead: 'tbl_leads',
-  content: 'tbl_content_sections',
-  settings: 'tbl_site_settings',
-  user: 'tbl_users',
+/**
+ * Module → Mongoose model used for DB before/after snapshots. Using the models (instead of
+ * hard-coded collection names) guarantees the correct collection, since some schemas override
+ * it (e.g. `tbl_brand`, `tbl_category`, `tbl_device`) while others rely on pluralization.
+ */
+const MODEL_BY_MODULE: Record<string, { model: any; byKey?: boolean }> = {
+  product: { model: Product },
+  brand: { model: Brand },
+  category: { model: Category },
+  device: { model: Device },
+  order: { model: Order },
+  blog: { model: BlogPost },
+  lead: { model: Lead },
+  content: { model: ContentSection, byKey: true },
+  settings: { model: SiteSetting, byKey: true },
 };
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 
 interface EntityTarget {
-  collection: string;
+  module: string;
   id: string;
-  filter: Record<string, unknown>;
+  byKey: boolean;
+}
+
+/** Resolves the real MongoDB collection name for a module (for the `entity_collection` field). */
+function collectionNameFor(module: string): string | null {
+  const entry = MODEL_BY_MODULE[module];
+  if (!entry) return null;
+  try {
+    return entry.model.collection?.collectionName ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function moduleKeyFromPath(originalUrl: string): string {
@@ -63,7 +87,7 @@ function operationFromMethod(method: string): SystemLogOperation | null {
   return null;
 }
 
-/** CVH-style fine-grained action derived from the method + route. */
+/** Fine-grained action derived from the method + route. */
 function actionFromRequest(method: string, path: string): string {
   const m = method.toUpperCase();
   const p = String(path || '').toLowerCase();
@@ -100,30 +124,35 @@ function getClientIp(req: Request): string | null {
 }
 
 function resolveEntityTarget(path: string, module: string): EntityTarget | null {
-  const collection = COLLECTION_BY_MODULE[module];
-  if (!collection) return null;
+  const entry = MODEL_BY_MODULE[module];
+  if (!entry) return null;
 
   const clean = String(path || '').split('?')[0] ?? '';
   const segments = clean.split('/').filter(Boolean);
 
-  if (module === 'content') {
+  if (entry.byKey) {
+    if (module === 'settings') {
+      return { module, id: 'default', byKey: true };
+    }
+    // content: /api/content/:key
     const key = segments[2];
     if (!key || ID_RE.test(key)) return null;
-    return { collection, id: key, filter: { key: String(key).toLowerCase() } };
-  }
-
-  if (module === 'settings') {
-    return { collection, id: 'default', filter: { key: 'default' } };
+    return { module, id: String(key).toLowerCase(), byKey: true };
   }
 
   const id = segments.find((segment) => ID_RE.test(segment));
   if (!id || !mongoose.Types.ObjectId.isValid(id)) return null;
-  return { collection, id, filter: { _id: new mongoose.Types.ObjectId(id) } };
+  return { module, id, byKey: false };
 }
 
 async function fetchSnapshot(target: EntityTarget): Promise<Record<string, unknown> | null> {
+  const entry = MODEL_BY_MODULE[target.module];
+  if (!entry) return null;
   try {
-    const doc = await mongoose.connection.collection(target.collection).findOne(target.filter);
+    const filter = target.byKey
+      ? { key: target.id }
+      : { _id: new mongoose.Types.ObjectId(target.id) };
+    const doc = await entry.model.findOne(filter).lean();
     return doc ? cleanSnapshot(doc as Record<string, any>) : null;
   } catch {
     return null;
@@ -149,7 +178,7 @@ function extractIdFromResponse(body: unknown): string | null {
   return findEntityIdIn(obj.data) ?? findEntityIdIn(obj);
 }
 
-/** Compact response summary stored in `meta` (CVH-style). */
+/** Compact response summary stored in `meta`. */
 function summarizeResponse(body: unknown): Record<string, unknown> | undefined {
   if (body == null) return undefined;
   if (Array.isArray(body)) return { type: 'array', length: body.length };
@@ -194,7 +223,7 @@ function buildMessage(
 /**
  * Automatically records audit logs for all mutating API requests (POST, PATCH, PUT, DELETE),
  * skipping endpoints that already write detailed service-level logs (auth, users) or read-only
- * quotes. Mirrors the CVH audit trail: module + action, actor snapshot, route pattern, entity
+ * quotes. Captures module + action, actor snapshot, route pattern, entity
  * reference, DB before/after snapshots with field-level diffs, message and error.
  */
 export const systemAuditMiddleware = (req: Request, res: Response, next: NextFunction) => {
@@ -249,23 +278,21 @@ export const systemAuditMiddleware = (req: Request, res: Response, next: NextFun
           const durationMs = Math.max(0, Date.now() - startedAt);
 
           let entityId = target?.id ?? null;
-          let entityCollection = target?.collection ?? null;
+          const entityCollection = collectionNameFor(module);
           let after: Record<string, unknown> | null = null;
 
           if (success) {
-            if (!entityCollection && operation === 'CREATE') {
-              entityCollection = COLLECTION_BY_MODULE[module] ?? null;
-            }
             if (!entityId) entityId = extractIdFromResponse(responseBody);
 
             if (target) {
               after = await fetchSnapshot(target);
-            } else if (entityId && entityCollection && ID_RE.test(entityId)) {
-              after = await fetchSnapshot({
-                collection: entityCollection,
-                id: entityId,
-                filter: { _id: new mongoose.Types.ObjectId(entityId) },
-              });
+            } else if (
+              entityId &&
+              MODEL_BY_MODULE[module] &&
+              !MODEL_BY_MODULE[module].byKey &&
+              ID_RE.test(entityId)
+            ) {
+              after = await fetchSnapshot({ module, id: entityId, byKey: false });
             }
             if (!after && operation === 'CREATE' && responseBody) {
               const payload = (responseBody as any)?.data;

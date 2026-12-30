@@ -276,9 +276,24 @@ export default function SystemLogsRoute() {
   };
 
   const handleRefresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['admin-system-logs'] });
-    void queryClient.invalidateQueries({ queryKey: ['admin-system-logs-stats'] });
-    void queryClient.invalidateQueries({ queryKey: ['admin-system-logs-keys'] });
+    // Same behaviour as the other listings: Refresh clears search + filters, and
+    // forces a fresh fetch only when the controls were already reset.
+    const alreadyClear =
+      !search &&
+      !operation &&
+      !moduleKey &&
+      !action &&
+      !method &&
+      !successFilter &&
+      !fromDate &&
+      !toDate &&
+      page === 1;
+    handleResetFilters();
+    if (alreadyClear) {
+      void queryClient.invalidateQueries({ queryKey: ['admin-system-logs'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-system-logs-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-system-logs-keys'] });
+    }
   };
 
   const openDetails = (log: SystemLogItem) => {
@@ -557,7 +572,7 @@ export default function SystemLogsRoute() {
         }
       />
 
-      {/* KPI Strip (CVH 4-card layout) */}
+      {/* KPI Strip */}
       {statsQuery.isLoading && !stats ? (
         <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -612,9 +627,9 @@ export default function SystemLogsRoute() {
         }}
         onPageChange={setPage}
       >
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 z-10 border-b border-border bg-slate-100 text-[13px] font-semibold uppercase tracking-wide text-slate-600">
+            <tr>
               <SortableHeader
                 label="When"
                 field="created_at"
@@ -623,6 +638,7 @@ export default function SystemLogsRoute() {
                   setSortBy(next);
                   setPage(1);
                 }}
+                className="px-5"
               />
               <SortableHeader
                 label="Module"
@@ -642,9 +658,9 @@ export default function SystemLogsRoute() {
                   setPage(1);
                 }}
               />
-              <th className="px-4 py-3">API Endpoint</th>
-              <th className="px-4 py-3">DB Record &amp; Changes</th>
-              <th className="px-4 py-3">User</th>
+              <th className="px-4 py-3.5">API Endpoint</th>
+              <th className="px-4 py-3.5">DB Record &amp; Changes</th>
+              <th className="px-4 py-3.5">User</th>
               <SortableHeader
                 label="Status"
                 field="status_code"
@@ -663,18 +679,29 @@ export default function SystemLogsRoute() {
                   setPage(1);
                 }}
               />
-              <th className="px-4 py-3 text-right">Inspect</th>
+              <th className="px-5 py-3.5 text-right">Inspect</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/70 text-xs">
+          <tbody className="divide-y divide-border">
             {logsQuery.isLoading ? (
               <TableSkeletonRows columns={9} rows={8} />
             ) : logs.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-10">
+                <td colSpan={9}>
                   <EmptyState
                     title="No system logs found"
-                    description="Try clearing filters or perform an admin action to generate audit logs."
+                    description={
+                      hasActiveFilters
+                        ? 'Try adjusting your search or filters.'
+                        : 'Perform an admin action to generate audit logs.'
+                    }
+                    action={
+                      hasActiveFilters ? (
+                        <Button variant="outline" onClick={handleResetFilters}>
+                          Reset Filters
+                        </Button>
+                      ) : undefined
+                    }
                   />
                 </td>
               </tr>
@@ -691,15 +718,15 @@ export default function SystemLogsRoute() {
                   <tr
                     key={log.id}
                     onClick={() => openDetails(log)}
-                    className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                    className="hover:bg-blue-50/40 cursor-pointer transition-colors"
                   >
-                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                      <DateText value={log.created_at} />
+                    <td className="px-5 py-3.5 whitespace-nowrap text-muted-foreground">
+                      <DateText value={log.created_at} showTime />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <StatusBadge label={log.key} tone="info" />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge
                           label={log.operation}
@@ -713,29 +740,30 @@ export default function SystemLogsRoute() {
                       </div>
                     </td>
                     <td
-                      className="px-4 py-3 max-w-[240px]"
+                      className="px-4 py-3.5 max-w-[240px]"
                       title={log.path ? `${log.method || ''} ${log.path}` : undefined}
                     >
                       {log.path ? (
-                        <div className="inline-flex max-w-full items-center gap-1.5 font-mono">
+                        <div className="inline-flex max-w-full items-center gap-1.5">
                           {log.method && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-foreground">
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-foreground">
                               {log.method}
                             </span>
                           )}
-                          <span className="truncate text-[11px] text-muted-foreground">
+                          <span className="truncate font-mono text-[11px] text-muted-foreground">
                             {log.path}
                           </span>
                           <CopyButton
                             value={`${log.method || ''} ${log.path}`.trim()}
                             label="Copy API"
+                            iconOnly
                           />
                         </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 max-w-[240px]">
+                    <td className="px-4 py-3.5 max-w-[240px]">
                       {log.entity_collection || changeCount > 0 ? (
                         <div className="flex flex-col gap-0.5" title={log.message || undefined}>
                           {log.entity_collection ? (
@@ -755,15 +783,15 @@ export default function SystemLogsRoute() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       {log.actor || log.user_email || log.user_name ? (
                         <div className="min-w-0">
-                          <div className="font-semibold text-foreground truncate">
+                          <div className="truncate font-medium text-foreground">
                             {log.actor?.name || log.user_name || log.actor?.email || log.user_email}
                           </div>
                           {(log.actor?.name || log.user_name) &&
                           (log.actor?.email || log.user_email) ? (
-                            <div className="text-[11px] text-muted-foreground truncate">
+                            <div className="truncate text-[11px] text-muted-foreground">
                               {log.actor?.email || log.user_email}
                             </div>
                           ) : null}
@@ -772,24 +800,27 @@ export default function SystemLogsRoute() {
                         <span className="text-muted-foreground">System</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <StatusBadge
                         label={String(log.status_code ?? (log.success === false ? 'ERR' : 200))}
                         tone={log.success === false ? 'danger' : 'success'}
                       />
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap font-mono text-muted-foreground">
+                    <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs text-muted-foreground">
                       {log.duration_ms != null ? `${log.duration_ms}ms` : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openDetails(log)}
-                        aria-label={`View log ${log.id}`}
-                      >
-                        <Eye size={14} /> View
-                      </Button>
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openDetails(log)}
+                          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
+                          title="View audit details"
+                          aria-label={`View log ${log.id}`}
+                        >
+                          <Eye size={14} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

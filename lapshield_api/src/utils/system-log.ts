@@ -12,7 +12,7 @@ const MAX_DEPTH = 6;
 const REDACTED = '[redacted]';
 
 /**
- * Sensitive field fragments (matched as substrings, CVH-style) so secrets never
+ * Sensitive field fragments (matched as substrings) so secrets never
  * reach the audit trail even when they arrive under an unexpected key name.
  */
 const SENSITIVE_KEY_FRAGMENTS = [
@@ -265,7 +265,7 @@ export const cleanSnapshot = (doc: Record<string, any> | null | undefined) => {
 };
 
 /**
- * Field-level diff between two snapshots, mirroring the CVH audit behaviour:
+ * Field-level diff between two snapshots:
  * create (no before), delete (no after), update (field diffs), or payload fallback.
  */
 export const diffSnapshots = (
