@@ -109,7 +109,6 @@ export function buildProductSearchFields(
     product_type?: string;
     finish?: string;
     device_type?: string;
-    tags?: string[];
     search_keywords?: string[];
   },
   brandAliases: string[] = [],
@@ -161,7 +160,6 @@ export function buildProductSearchFields(
     addPhrase('anti spy');
   }
 
-  for (const tag of product.tags || []) addPhrase(tag);
   for (const kw of product.search_keywords || []) addPhrase(kw);
 
   const tokenList = Array.from(tokens);

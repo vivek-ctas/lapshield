@@ -216,7 +216,6 @@ interface FixtureProduct {
   model_years: number[];
   aspect_ratio?: string;
   finish?: string;
-  tags: string[];
   search_keywords: string[];
   category_ids: mongoose.Types.ObjectId[];
   is_available: boolean;
@@ -239,7 +238,6 @@ function makeProduct(
     device_type: 'laptop',
     model_numbers: [],
     model_years: [],
-    tags: [],
     search_keywords: [],
     category_ids: [] as mongoose.Types.ObjectId[],
     is_available: true,

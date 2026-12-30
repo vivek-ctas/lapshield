@@ -11,7 +11,6 @@ export interface AdminProduct {
   slug: string;
   subtitle?: string;
   ribbon?: string;
-  short_description?: string;
   description?: string;
   full_html?: string;
   price: number;
@@ -35,7 +34,6 @@ export interface AdminProduct {
   images: ProductImage[];
   features?: string[];
   specs?: Array<{ label: string; value: string }>;
-  tags?: string[];
   is_available: boolean;
   track_stock: boolean;
   stock_quantity?: number | null;
@@ -180,6 +178,7 @@ export async function importProductsCsv(csv: string, dryRun = true) {
     message: string;
     data: {
       dry_run: boolean;
+      created?: number;
       updated: number;
       preview: Array<{ row: number; slug: string; name: string; status: string; error?: string }>;
     };

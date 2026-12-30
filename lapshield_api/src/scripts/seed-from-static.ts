@@ -107,7 +107,6 @@ const run = async () => {
           slug: p.slug,
           subtitle: p.subtitle,
           ribbon: p.ribbon,
-          short_description: p.description || p.subtitle,
           description: p.description || p.subtitle,
           full_html: p.fullHtml || '',
           price: p.price,

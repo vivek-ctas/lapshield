@@ -522,10 +522,16 @@ export default function ProductDetailScreen({
           <div className="lg:col-span-2 rounded-3xl border border-border bg-white p-6 md:p-7 space-y-6 shadow-sm">
             <h2 className="font-display text-xl font-bold text-foreground">Product Details</h2>
             {product.fullHtml ? (
-              <div
-                className="prose prose-sm max-w-none text-foreground/85"
-                dangerouslySetInnerHTML={{ __html: product.fullHtml }}
-              />
+              /<[a-z][\s\S]*>/i.test(product.fullHtml) ? (
+                <div
+                  className="prose prose-sm max-w-none text-foreground/85 [&>p]:my-2 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
+                  dangerouslySetInnerHTML={{ __html: product.fullHtml }}
+                />
+              ) : (
+                <p className="text-sm leading-7 text-foreground/85 whitespace-pre-line">
+                  {product.fullHtml.trim().replace(/\n{3,}/g, '\n\n')}
+                </p>
+              )
             ) : (
               <p className="text-sm text-muted-foreground">
                 Precision laser-cut {product.size}&quot; laptop screen guard engineered for optical

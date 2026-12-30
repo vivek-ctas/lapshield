@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Eye, ShoppingBag } from 'lucide-react';
+import { Eye, ShieldCheck, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types';
 
 export function ProductCard({
@@ -64,14 +64,20 @@ export function ProductCard({
             topBarLabel ? 'aspect-[16/10] bg-slate-50' : 'aspect-[16/11] bg-slate-50/80'
           }`}
         >
-          <img
-            src={product.image}
-            alt={product.name}
-            className={`absolute inset-0 h-full w-full object-contain group-hover:scale-[1.03] transition-transform duration-300 ${
-              topBarLabel ? 'p-3' : 'p-3.5'
-            }`}
-            loading="lazy"
-          />
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className={`absolute inset-0 h-full w-full object-contain group-hover:scale-[1.03] transition-transform duration-300 ${
+                topBarLabel ? 'p-3' : 'p-3.5'
+              }`}
+              loading="lazy"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/35">
+              <ShieldCheck size={36} />
+            </div>
+          )}
           {badgeText && (
             <span
               className={`absolute top-2.5 left-2.5 rounded-full text-[10px] font-bold ${badgeClass}`}

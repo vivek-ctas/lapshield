@@ -158,6 +158,7 @@ export function ProductDrawer({
   const [subtitle, setSubtitle] = useState('');
   const [ribbon, setRibbon] = useState('');
   const [price, setPrice] = useState('1299');
+  const [compareAtPrice, setCompareAtPrice] = useState('');
   const [size, setSize] = useState('14.2');
   const [productType, setProductType] = useState('PRIVACY');
   const [deviceType, setDeviceType] = useState<'laptop' | 'tablet' | 'mobile'>('laptop');
@@ -216,6 +217,11 @@ export function ProductDrawer({
       setSubtitle(product.subtitle || '');
       setRibbon(product.ribbon || '');
       setPrice(String(product.price ?? 0));
+      setCompareAtPrice(
+        product.compare_at_price != null && product.compare_at_price > 0
+          ? String(product.compare_at_price)
+          : '',
+      );
       setSize(product.size || '14.2');
       setProductType(product.product_type || 'PRIVACY');
       setDeviceType(product.device_type || 'laptop');
@@ -243,6 +249,7 @@ export function ProductDrawer({
       setSubtitle('');
       setRibbon('Best Seller');
       setPrice('1299');
+      setCompareAtPrice('');
       setSize('14.2');
       setProductType('PRIVACY');
       setDeviceType('laptop');
@@ -393,6 +400,16 @@ export function ProductDrawer({
         : priceNum > 1000000
           ? 'Price cannot exceed ₹10,00,000.'
           : '';
+  const compareAtTrim = compareAtPrice.trim();
+  const compareAtNum = Number(compareAtTrim);
+  const compareAtError =
+    compareAtTrim && !Number.isFinite(compareAtNum)
+      ? 'Compare at price must be a valid number.'
+      : compareAtTrim && compareAtNum < 0
+        ? 'Compare at price cannot be negative.'
+        : compareAtTrim && compareAtNum > 1000000
+          ? 'Compare at price cannot exceed ₹10,00,000.'
+          : '';
   const nameError = !nameTrim
     ? 'Product name is required.'
     : nameTrim.length < 2
@@ -521,6 +538,7 @@ export function ProductDrawer({
     if (
       nameError ||
       priceError ||
+      compareAtError ||
       sizeError ||
       slugError ||
       ribbonError ||
@@ -548,6 +566,7 @@ export function ProductDrawer({
         subtitle: subtitle.trim(),
         ribbon: ribbon.trim(),
         price: priceNum,
+        compare_at_price: compareAtTrim ? compareAtNum : null,
         size: sizeTrim,
         product_type: productType.trim(),
         device_type: deviceType,
@@ -561,7 +580,7 @@ export function ProductDrawer({
         search_keywords: keywords,
         category_overrides: categoryOverrides,
         compatible_device_ids: selectedDeviceIds,
-        full_html: fullHtml,
+        full_html: fullHtml.trim().replace(/\n{3,}/g, '\n\n'),
         meta_title: metaTitle.trim(),
         meta_description: metaDescription.trim(),
         features: featureLines,
@@ -672,6 +691,14 @@ export function ProductDrawer({
                 full: true,
               },
               { label: 'Price', value: `₹${Number(product.price).toFixed(2)}` },
+              ...(product.compare_at_price != null && product.compare_at_price > 0
+                ? [
+                    {
+                      label: 'Compare at Price',
+                      value: `₹${Number(product.compare_at_price).toFixed(2)}`,
+                    },
+                  ]
+                : []),
               { label: 'Screen Size', value: `${product.size}"` },
               {
                 label: 'Stock',
@@ -769,7 +796,7 @@ export function ProductDrawer({
             />
           </FormField>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <FormField label="Price (₹)" required error={show('price') ? priceError : undefined}>
               <input
                 aria-label="Product price"
@@ -784,6 +811,27 @@ export function ProductDrawer({
                 onBlur={() => setTouched((t) => ({ ...t, price: true }))}
                 aria-invalid={show('price') && !!priceError}
                 className={controlClass(show('price') && !!priceError)}
+              />
+            </FormField>
+            <FormField
+              label="Compare at Price (₹)"
+              hint="Optional MRP"
+              error={show('compareAtPrice') ? compareAtError : undefined}
+            >
+              <input
+                aria-label="Compare at price"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="e.g. 1999"
+                value={compareAtPrice}
+                onChange={(e) => {
+                  setCompareAtPrice(e.target.value);
+                  if (error) setError('');
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, compareAtPrice: true }))}
+                aria-invalid={show('compareAtPrice') && !!compareAtError}
+                className={controlClass(show('compareAtPrice') && !!compareAtError)}
               />
             </FormField>
             <FormField
@@ -968,10 +1016,7 @@ export function ProductDrawer({
             </div>
           </FormField>
 
-          <FormField
-            label="Description (HTML)"
-            error={show('fullHtml') ? fullHtmlError : undefined}
-          >
+          <FormField label="Description" error={show('fullHtml') ? fullHtmlError : undefined}>
             <textarea
               value={fullHtml}
               onChange={(e) => {
@@ -980,9 +1025,9 @@ export function ProductDrawer({
               }}
               onBlur={() => setTouched((t) => ({ ...t, fullHtml: true }))}
               aria-invalid={(show('fullHtml') && !!fullHtmlError) || undefined}
-              rows={5}
+              rows={4}
               className={controlClass(show('fullHtml') && !!fullHtmlError)}
-              placeholder="<p>Product details...</p>"
+              placeholder="Write product details and key highlights..."
             />
           </FormField>
 

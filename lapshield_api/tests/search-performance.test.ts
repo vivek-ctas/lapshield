@@ -64,7 +64,6 @@ describe('Search performance (5,000 products, §7 / §11.2)', () => {
         model_years: [2022 + (i % 5)],
         aspect_ratio: '16:10',
         finish: i % 3 === 0 ? 'Matte' : 'Glossy',
-        tags: [],
         search_keywords: [],
         category_ids: [],
         is_available: true,

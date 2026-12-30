@@ -524,13 +524,17 @@ export default function CheckoutScreen() {
             <div className="space-y-4">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-4">
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white border border-border">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="absolute inset-0 h-full w-full object-contain p-1"
-                      loading="lazy"
-                    />
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white border border-border flex items-center justify-center">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="absolute inset-0 h-full w-full object-contain p-1"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="text-[10px] font-bold text-primary">LS</span>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground line-clamp-2">{item.name}</p>

@@ -91,7 +91,7 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
     Product.find({ status: 1 })
       .sort({ created_at: -1 })
       .select(
-        'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish tags search_keywords category_ids search_tokens is_available created_at',
+        'slug name subtitle ribbon price compare_at_price images size screen_size product_type is_privacy device_type brand device_name series model_numbers model_years aspect_ratio finish search_keywords category_ids search_tokens is_available created_at',
       )
       .lean(),
     Brand.find().sort({ name: 1 }).lean(),
@@ -148,7 +148,6 @@ async function buildSnapshot(): Promise<CatalogSnapshot> {
         product_type: p.product_type,
         finish: p.finish,
         device_type: p.device_type,
-        tags: p.tags,
         search_keywords: p.search_keywords,
       },
       bAliases,

@@ -17,7 +17,6 @@ export interface IProduct extends Document {
   slug: string;
   subtitle?: string;
   ribbon?: string;
-  short_description?: string;
   description?: string;
   full_html?: string;
   price: number;
@@ -43,7 +42,6 @@ export interface IProduct extends Document {
   images: IProductImage[];
   features: string[];
   specs: IProductSpec[];
-  tags: string[];
   is_available: boolean;
   track_stock: boolean;
   stock_quantity?: number;
@@ -67,7 +65,6 @@ const productSchema = new Schema<IProduct, IProductModel>(
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     subtitle: { type: String, trim: true },
     ribbon: { type: String, trim: true },
-    short_description: { type: String, trim: true },
     description: { type: String, trim: true },
     full_html: { type: String },
     price: { type: Number, required: true, min: 0 },
@@ -109,7 +106,6 @@ const productSchema = new Schema<IProduct, IProductModel>(
       ],
       default: [],
     },
-    tags: { type: [String], default: [] },
     is_available: { type: Boolean, default: true },
     track_stock: { type: Boolean, default: false },
     stock_quantity: { type: Number, min: 0 },

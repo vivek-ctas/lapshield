@@ -33,6 +33,9 @@ const envVarsSchema = Joi.object()
     EMAIL_FROM: Joi.string().allow('').description('the from field in the emails sent by the app'),
     CLIENT_URL: Joi.string().allow('').description('frontend origin'),
     CORS_ORIGINS: Joi.string().allow('').description('comma-separated allowed origins for CORS'),
+    API_PUBLIC_URL: Joi.string()
+      .allow('')
+      .description('public API origin for absolute asset URLs in emails'),
     UPLOADS_DIR: Joi.string().allow('').description('directory for uploaded images'),
     BEHIND_REVERSE_PROXY: Joi.boolean()
       .default(false)
@@ -103,6 +106,7 @@ export const config = {
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
+  apiPublicUrl: ((envVars.API_PUBLIC_URL as string) || '').trim().replace(/\/+$/, ''),
   uploadsDir: (envVars.UPLOADS_DIR as string) || path.join(__dirname, '../../uploads'),
   auth: {
     bypassEmail: envVars.BYPASS_EMAIL as string,

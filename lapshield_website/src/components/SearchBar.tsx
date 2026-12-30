@@ -254,11 +254,17 @@ export default function SearchBar({
                           isSelected ? 'bg-accent' : 'hover:bg-muted/50'
                         }`}
                       >
-                        <img
-                          src={p.image}
-                          alt={p.name}
-                          className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
-                        />
+                        {p.image ? (
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            className="h-11 w-11 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
+                          />
+                        ) : (
+                          <span className="h-11 w-11 shrink-0 rounded-lg border border-border bg-slate-50 flex items-center justify-center text-[10px] font-bold text-primary">
+                            LS
+                          </span>
+                        )}
                         <div className="min-w-0 flex-1">
                           <p className="text-xs sm:text-sm font-medium text-foreground line-clamp-1">
                             <HighlightText text={p.name} query={query} />

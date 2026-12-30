@@ -135,6 +135,21 @@ export default function ProductsRoute() {
     setPage(1);
   };
 
+  const handleDownloadDemoCsv = () => {
+    const demoCsv = [
+      'slug,name,subtitle,ribbon,price,compare_at_price,size,screen_size,device_type,brand,device_name,series,model_numbers,model_years,aspect_ratio,product_type,finish,is_available,track_stock,stock_quantity,status,category_overrides,description,features,specs,search_keywords,meta_title,meta_description,images',
+      '"13-3-inch-laptop-privacy-screen-filter","13.3 inch Laptop Privacy Screen Filter","30° Anti-Spy & Matte Anti-Glare Guard","Best Seller",1299,1799,13.3,13.3,laptop,Apple,"MacBook Pro 13","MacBook Pro","A2338|A2289","2020|2022",16:10,PRIVACY,Matte,true,false,,1,"","Precision laser-cut 13.3-inch privacy screen filter with matte anti-glare finish.","30° Anti-Spy Privacy|Matte Anti-Glare|Bubble-Free Silicone Grip|Scratch-Resistant Hard Coat|Reusable & Washable","Material:Premium PET|Thickness:0.4mm|Viewing Angle:±30° Privacy|Finish:Matte Anti-Glare","macbook pro 13 privacy|a2338 privacy screen|13.3 inch anti spy filter","13.3 inch MacBook Pro Privacy Screen Filter | LapShield","Buy 13.3 inch MacBook Pro privacy screen filter with 30° anti-spy and matte anti-glare protection.","/assets/products/14-inch-privacy-screen.webp|/assets/products/16-inch-privacy-screen.webp"',
+      '"custom-new-product-slug","15.6 inch Laptop Privacy Screen Filter","Custom subtitle for a new product","New",1499,1999,15.6,15.6,laptop,HP,"HP Pavilion 15","Pavilion","15-eg2000|15-eh2000","2022|2023",16:9,PRIVACY,Matte,true,false,,1,"","Add product description here. Use a new slug to create a new product.","Feature one|Feature two|Feature three","Material:Premium PET|Finish:Matte","hp pavilion 15 privacy|15.6 inch privacy screen","15.6 inch HP Privacy Screen | LapShield","Custom meta description for the new product.","/assets/products/15-inch-privacy-screen.webp"',
+    ].join('\n');
+    const blob = new Blob([demoCsv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lapshield-products-demo.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handlePreviewCsv = async () => {
     setCsvError('');
     if (!csvText.trim()) {
@@ -617,7 +632,7 @@ export default function ProductsRoute() {
         open={importOpen}
         onClose={closeCsvImport}
         title="Bulk Import Products CSV"
-        subtitle="Export CSV first, fill brand / device / model numbers, then preview & apply"
+        subtitle="Download demo CSV or export existing products, edit fields, then preview & apply"
         footer={
           <>
             <Button variant="outline" onClick={closeCsvImport} disabled={importing}>
@@ -637,20 +652,44 @@ export default function ProductsRoute() {
         }
       >
         <div className="space-y-4">
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              file.text().then((txt) => {
-                setCsvText(txt);
-                setImportPreview(null);
-                setCsvError('');
-              });
-            }}
-            className="text-xs"
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-slate-50/80 p-3.5">
+            <div className="text-xs text-muted-foreground leading-5">
+              <p className="font-semibold text-foreground">Need a template?</p>
+              <p>
+                Download the demo CSV to create or update products. Leave{' '}
+                <code className="font-mono text-primary">slug</code> matching an existing product to
+                update it, or use a new slug to create one. Separate multi-values with{' '}
+                <code className="font-mono">|</code>.
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="outline" onClick={handleDownloadDemoCsv}>
+              <Download size={14} /> Download Demo CSV
+            </Button>
+          </div>
+
+          <label className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-white p-4 text-center cursor-pointer hover:border-primary/50 hover:bg-slate-50/50 transition-colors">
+            <Upload size={18} className="text-primary" />
+            <span className="text-xs font-semibold text-foreground">
+              Choose a CSV file to upload
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              Accepts <code className="font-mono">.csv</code> files or paste CSV text below
+            </span>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                file.text().then((txt) => {
+                  setCsvText(txt);
+                  setImportPreview(null);
+                  setCsvError('');
+                });
+              }}
+              className="sr-only"
+            />
+          </label>
           <textarea
             rows={8}
             value={csvText}
@@ -679,10 +718,12 @@ export default function ProductsRoute() {
                     className={
                       r.status === 'error'
                         ? 'text-destructive font-semibold'
-                        : 'text-emerald-600 font-semibold'
+                        : r.status === 'create'
+                          ? 'text-primary font-semibold'
+                          : 'text-emerald-600 font-semibold'
                     }
                   >
-                    {r.error || 'Ready'}
+                    {r.error || (r.status === 'create' ? 'Ready (Create)' : 'Ready (Update)')}
                   </span>
                 </div>
               ))}

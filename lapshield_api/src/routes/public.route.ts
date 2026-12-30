@@ -55,7 +55,7 @@ function serializePublicProduct(p: any) {
     specs: p.specs || {},
     meta_title: p.meta_title || '',
     meta_description: p.meta_description || '',
-    description: p.short_description || p.subtitle || '',
+    description: p.subtitle || p.description || '',
     is_available: p.is_available,
     created_at: p.created_at,
   };

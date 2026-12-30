@@ -1,3 +1,4 @@
+import config from '../config/config.js';
 import type { IOrder } from '../models/order.model.js';
 import { LAPSHIELD_EMAIL_LOGO_CID } from './email-logo.js';
 
@@ -36,12 +37,9 @@ function resolveEmailImageUrl(url?: string): string {
   if (/^https?:\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('cid:')) {
     return raw;
   }
-  const base =
-    process.env.PUBLIC_API_ORIGIN ||
-    process.env.API_PUBLIC_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    'https://lapshield.onrender.com';
-  return `${base.replace(/\/+$/, '')}${raw.startsWith('/') ? '' : '/'}${raw}`;
+  const base = config.apiPublicUrl;
+  if (!base) return raw;
+  return `${base}${raw.startsWith('/') ? '' : '/'}${raw}`;
 }
 
 function formatEmailOrderDate(dateValue?: Date | string): string {

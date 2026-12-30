@@ -43,13 +43,17 @@ export default function CartDrawer() {
           ) : (
             items.map((item) => (
               <div key={item.id} className="flex gap-4 border border-border rounded-xl p-3">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="absolute inset-0 h-full w-full object-contain p-1"
-                    loading="lazy"
-                  />
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted flex items-center justify-center">
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="absolute inset-0 h-full w-full object-contain p-1"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <ShoppingBag size={20} className="text-muted-foreground/40" />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground line-clamp-2">{item.name}</p>
