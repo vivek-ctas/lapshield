@@ -363,11 +363,52 @@ router.get(
     ) {
       throw new ApiError(httpStatus.NOT_FOUND, 'Product not found');
     }
+
+    const candidates = await Product.find({
+      _id: { $ne: (product as any)._id },
+      status: 1,
+    })
+      .sort({ is_bestseller: -1, created_at: -1 })
+      .limit(60)
+      .lean();
+
+    const curBrand = String((product as any).brand || '').toLowerCase();
+    const curDeviceType = String((product as any).device_type || '').toLowerCase();
+    const curProductType = String((product as any).product_type || '').toLowerCase();
+    const curScreenSize = Number((product as any).screen_size || (product as any).size || 0);
+
+    const similarProducts = candidates
+      .filter((c: any) => !c.brand || !inactiveBrands.has(String(c.brand).toLowerCase()))
+      .map((c: any) => {
+        let score = 0;
+        if (curDeviceType && String(c.device_type || '').toLowerCase() === curDeviceType) {
+          score += 4;
+        }
+        if (curBrand && String(c.brand || '').toLowerCase() === curBrand) {
+          score += 3;
+        }
+        if (curProductType && String(c.product_type || '').toLowerCase() === curProductType) {
+          score += 2;
+        }
+        const candSize = Number(c.screen_size || c.size || 0);
+        if (curScreenSize > 0 && candSize > 0 && Math.abs(curScreenSize - candSize) <= 1) {
+          score += 2;
+        }
+        if (c.is_available !== false) score += 1;
+        return { item: c, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((entry) => serializePublicProduct(entry.item));
+
     res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 200,
       message: 'Product fetched successfully.',
-      data: { product: serializePublicProduct(product) },
+      data: {
+        product: serializePublicProduct(product),
+        similar_products: similarProducts,
+      },
     });
   }),
 );

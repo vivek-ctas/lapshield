@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  Clock,
+  Activity,
+  Award,
+  ChevronRight,
   CreditCard,
+  FolderTree,
   IndianRupee,
+  Laptop,
   LayoutDashboard,
   MessageSquare,
   Package,
   RefreshCw,
-  ShoppingBag,
 } from 'lucide-react';
 import {
   Area,
@@ -49,6 +52,32 @@ interface DashboardSummary {
   publishedBlogPosts: number;
   newLeads: number;
   lowStockCount: number;
+  catalogStats?: {
+    draftProducts: number;
+    outOfStockProducts: number;
+    activeBrands: number;
+    totalBrands: number;
+    activeCategories: number;
+    totalCategories: number;
+    activeDevices: number;
+    totalDevices: number;
+  };
+  productsByDeviceType?: Array<{ type: string; count: number }>;
+  productsByBrand?: Array<{ brand: string; count: number }>;
+  systemHealth?: {
+    logs24h: number;
+    failed24h: number;
+  };
+  recentLogs?: Array<{
+    id: string;
+    operation: string;
+    action: string | null;
+    key: string;
+    user_email: string | null;
+    success: boolean;
+    message: string | null;
+    created_at: string;
+  }>;
   topProducts: Array<{ _id: string; name: string; units: number; revenue: number }>;
   ordersByStatus: Record<OrderStatus, number>;
   recentOrders: Array<{
@@ -87,6 +116,12 @@ const LEAD_TONE: Record<'new' | 'contacted' | 'closed', 'warning' | 'info' | 'su
   new: 'warning',
   contacted: 'info',
   closed: 'success',
+};
+
+const DEVICE_TYPE_COLORS: Record<string, { label: string; color: string }> = {
+  laptop: { label: 'Laptop', color: '#2D4DE0' },
+  tablet: { label: 'Tablet', color: '#6366F1' },
+  mobile: { label: 'Mobile', color: '#0EA5E9' },
 };
 
 function shortDate(isoDate: string): string {
@@ -137,6 +172,26 @@ export default function DashboardRoute() {
     revenue: tp.revenue,
   }));
 
+  const deviceTypeChart = (s?.productsByDeviceType || [])
+    .filter((d) => d.count > 0)
+    .map((d) => {
+      const meta = DEVICE_TYPE_COLORS[d.type] || {
+        label: d.type.charAt(0).toUpperCase() + d.type.slice(1),
+        color: '#64748B',
+      };
+      return {
+        name: meta.label,
+        value: d.count,
+        color: meta.color,
+      };
+    });
+
+  const brandDistributionChart = (s?.productsByBrand || []).map((b) => ({
+    brand: b.brand.length > 14 ? `${b.brand.slice(0, 14)}…` : b.brand,
+    fullBrand: b.brand,
+    count: b.count,
+  }));
+
   const handleRefresh = () => {
     void summaryQuery.refetch();
     void trendQuery.refetch();
@@ -147,7 +202,7 @@ export default function DashboardRoute() {
       <ListingHeader
         icon={<LayoutDashboard size={19} />}
         title="Dashboard"
-        subtitle="Live overview of Lapshield orders, payments, products, and enquiries"
+        subtitle="Live overview of Lapshield orders, payments, catalog, enquiries, and system health"
         actions={
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 p-0.5">
@@ -185,15 +240,23 @@ export default function DashboardRoute() {
       {summaryQuery.error && <Alert tone="error" message={(summaryQuery.error as Error).message} />}
       {trendQuery.error && <Alert tone="error" message={(trendQuery.error as Error).message} />}
 
-      {/* KPI Snapshot Grid */}
+      {/* Primary KPI Row (4 essential metrics) */}
       {summaryQuery.isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28 w-full rounded-2xl" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <KpiCard
+            label="Verified Revenue"
+            value={`₹${Number(s?.totalRevenue || 0).toLocaleString('en-IN')}`}
+            hint={`${s?.totalOrders ?? 0} total orders · ${s?.todayOrders ?? 0} today`}
+            icon={<IndianRupee size={20} />}
+            to="/orders?status=payment_verified"
+            tone="success"
+          />
           <KpiCard
             label="Pending Payments"
             value={s?.pendingPaymentsCount ?? 0}
@@ -203,40 +266,16 @@ export default function DashboardRoute() {
             tone="warning"
           />
           <KpiCard
-            label="Verified Revenue"
-            value={`₹${Number(s?.totalRevenue || 0).toLocaleString('en-IN')}`}
-            hint="Verified, shipped & delivered"
-            icon={<IndianRupee size={20} />}
-            to="/orders?status=payment_verified"
-            tone="success"
-          />
-          <KpiCard
-            label="Total Orders"
-            value={s?.totalOrders ?? 0}
-            hint={`${s?.todayOrders ?? 0} placed today`}
-            icon={<ShoppingBag size={20} />}
-            to="/orders"
-            tone="primary"
-          />
-          <KpiCard
-            label="Today's Orders"
-            value={s?.todayOrders ?? 0}
-            hint="Since midnight"
-            icon={<Clock size={20} />}
-            to="/orders"
-            tone="info"
-          />
-          <KpiCard
             label="Published Products"
             value={s?.publishedProducts ?? 0}
             hint={
-              s?.lowStockCount
-                ? `${s.lowStockCount} low stock`
+              s?.catalogStats
+                ? `${s.catalogStats.draftProducts} draft · ${s.catalogStats.outOfStockProducts} out of stock`
                 : `${s?.publishedBlogPosts ?? 0} published blog post(s)`
             }
             icon={<Package size={20} />}
             to="/products"
-            tone="neutral"
+            tone="primary"
           />
           <KpiCard
             label="New Enquiries"
@@ -246,6 +285,124 @@ export default function DashboardRoute() {
             to="/leads"
             tone={s?.newLeads ? 'danger' : 'neutral'}
           />
+        </div>
+      )}
+
+      {/* Compact Catalog & System Health Strip */}
+      {summaryQuery.isLoading ? (
+        <Skeleton className="h-16 w-full rounded-2xl" />
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+          <Link
+            to="/brands"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/80 transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                <Award size={17} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Brands
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">
+                  {s?.catalogStats?.activeBrands ?? 0}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {' '}
+                    active / {s?.catalogStats?.totalBrands ?? 0} total
+                  </span>
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={15} className="shrink-0 text-slate-400" />
+          </Link>
+
+          <Link
+            to="/categories"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/80 transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <FolderTree size={17} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Categories
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">
+                  {s?.catalogStats?.activeCategories ?? 0}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {' '}
+                    active / {s?.catalogStats?.totalCategories ?? 0} total
+                  </span>
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={15} className="shrink-0 text-slate-400" />
+          </Link>
+
+          <Link
+            to="/devices"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/80 transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <Laptop size={17} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Devices
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">
+                  {s?.catalogStats?.activeDevices ?? 0}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {' '}
+                    active / {s?.catalogStats?.totalDevices ?? 0} models
+                  </span>
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={15} className="shrink-0 text-slate-400" />
+          </Link>
+
+          <Link
+            to="/system-logs"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/80 transition-colors"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  (s?.systemHealth?.failed24h ?? 0) > 0
+                    ? 'bg-red-50 text-destructive'
+                    : 'bg-emerald-50 text-emerald-600'
+                }`}
+              >
+                <Activity size={17} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  System Logs (24h)
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">
+                  {s?.systemHealth?.logs24h ?? 0}
+                  <span
+                    className={`text-xs font-normal ${
+                      (s?.systemHealth?.failed24h ?? 0) > 0
+                        ? 'text-destructive font-medium'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {' '}
+                    ·{' '}
+                    {(s?.systemHealth?.failed24h ?? 0) > 0
+                      ? `${s?.systemHealth?.failed24h} failed`
+                      : 'Healthy'}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <ChevronRight size={15} className="shrink-0 text-slate-400" />
+          </Link>
         </div>
       )}
 
@@ -394,13 +551,13 @@ export default function DashboardRoute() {
         )}
       </div>
 
-      {/* Snapshots Row */}
+      {/* Catalog Analytics Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {summaryQuery.isLoading ? (
           <>
-            <ListCardSkeleton rows={4} />
-            <ListCardSkeleton rows={4} />
-            <ListCardSkeleton rows={4} />
+            <ChartSkeleton height="h-56" />
+            <ChartSkeleton height="h-56" />
+            <ChartSkeleton height="h-56" />
           </>
         ) : (
           <>
@@ -459,9 +616,146 @@ export default function DashboardRoute() {
               )}
             </div>
 
-            {/* Recent Orders Snapshot */}
+            {/* Catalog by Brand */}
             <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-foreground">
+                    Catalog by Brand
+                  </h2>
+                  <p className="text-xs text-muted-foreground">Published products per brand</p>
+                </div>
+                <Link to="/brands" className="text-xs font-semibold text-primary hover:underline">
+                  Manage
+                </Link>
+              </div>
+              {brandDistributionChart.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  No published products assigned to brands yet.
+                </p>
+              ) : (
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={brandDistributionChart}
+                      layout="vertical"
+                      margin={{ top: 0, right: 16, left: 0, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                      <XAxis type="number" allowDecimals={false} hide />
+                      <YAxis
+                        type="category"
+                        dataKey="brand"
+                        width={96}
+                        tick={{ fontSize: 11, fill: '#334155' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0B172A',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: '10px',
+                          color: '#fff',
+                          fontSize: '12px',
+                        }}
+                        formatter={(value: any, _name: any, props: any) => [
+                          `${value} product(s)`,
+                          props?.payload?.fullBrand || 'Brand',
+                        ]}
+                      />
+                      <Bar dataKey="count" fill="#4C2CE8" radius={[0, 6, 6, 0]} barSize={18} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+
+            {/* Catalog by Device Type */}
+            <div className="rounded-2xl border border-border bg-white p-5 shadow-sm flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-foreground">
+                    Catalog by Device Type
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Laptop, Tablet &amp; Mobile coverage
+                  </p>
+                </div>
+                <Link to="/devices" className="text-xs font-semibold text-primary hover:underline">
+                  Devices
+                </Link>
+              </div>
+              {deviceTypeChart.length === 0 ? (
+                <div className="flex flex-1 min-h-[200px] items-center justify-center text-sm text-muted-foreground">
+                  No published products yet.
+                </div>
+              ) : (
+                <>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={deviceTypeChart}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={44}
+                          outerRadius={68}
+                          paddingAngle={3}
+                        >
+                          {deviceTypeChart.map((entry, idx) => (
+                            <Cell key={`dev-${idx}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#0B172A',
+                            border: '1px solid rgba(255,255,255,0.12)',
+                            borderRadius: '10px',
+                            color: '#fff',
+                            fontSize: '12px',
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                    {deviceTypeChart.map((item) => (
+                      <div
+                        key={item.name}
+                        className="flex items-center justify-between gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground truncate">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="truncate">{item.name}</span>
+                        </span>
+                        <span className="font-semibold text-foreground">{item.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Live Activity Snapshots Row (fixed height with internal scroll) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {summaryQuery.isLoading ? (
+          <>
+            <ListCardSkeleton rows={4} />
+            <ListCardSkeleton rows={4} />
+            <ListCardSkeleton rows={4} />
+          </>
+        ) : (
+          <>
+            {/* Recent Orders Snapshot */}
+            <div className="flex h-[320px] flex-col rounded-2xl border border-border bg-white p-5 shadow-sm">
+              <div className="flex shrink-0 items-center justify-between mb-3">
                 <div>
                   <h2 className="font-display text-base font-semibold text-foreground">
                     Recent Orders
@@ -473,11 +767,11 @@ export default function DashboardRoute() {
                 </Link>
               </div>
               {!s?.recentOrders?.length ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">
+                <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
                   No orders placed yet.
-                </p>
+                </div>
               ) : (
-                <div className="space-y-3">
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
                   {s.recentOrders.map((order) => (
                     <Link
                       key={order.id}
@@ -509,8 +803,8 @@ export default function DashboardRoute() {
             </div>
 
             {/* Recent Enquiries Snapshot */}
-            <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
+            <div className="flex h-[320px] flex-col rounded-2xl border border-border bg-white p-5 shadow-sm">
+              <div className="flex shrink-0 items-center justify-between mb-3">
                 <div>
                   <h2 className="font-display text-base font-semibold text-foreground">
                     Recent Enquiries
@@ -522,9 +816,11 @@ export default function DashboardRoute() {
                 </Link>
               </div>
               {!s?.recentLeads?.length ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">No enquiries yet.</p>
+                <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+                  No enquiries yet.
+                </div>
               ) : (
-                <div className="space-y-3">
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
                   {s.recentLeads.map((lead) => (
                     <Link
                       key={lead.id}
@@ -540,6 +836,58 @@ export default function DashboardRoute() {
                         </p>
                       </div>
                       <StatusBadge label={lead.status} tone={LEAD_TONE[lead.status]} />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Recent System Logs Snapshot */}
+            <div className="flex h-[320px] flex-col rounded-2xl border border-border bg-white p-5 shadow-sm">
+              <div className="flex shrink-0 items-center justify-between mb-3">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-foreground">
+                    Recent System Logs
+                  </h2>
+                  <p className="text-xs text-muted-foreground">Latest 5 audit events</p>
+                </div>
+                <Link
+                  to="/system-logs"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  View all
+                </Link>
+              </div>
+              {!s?.recentLogs?.length ? (
+                <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+                  No audit activity recorded yet.
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
+                  {s.recentLogs.map((log) => (
+                    <Link
+                      key={log.id}
+                      to="/system-logs"
+                      className="flex items-center justify-between gap-3 border-b border-border/60 pb-2.5 last:border-0 last:pb-0 hover:bg-slate-50/70 rounded-lg px-1.5 py-1 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                            {log.operation}
+                          </span>
+                          <span className="text-xs font-semibold text-foreground truncate">
+                            {log.key}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground truncate">
+                          {log.user_email || 'system'} ·{' '}
+                          <DateText value={log.created_at} showTime inline />
+                        </p>
+                      </div>
+                      <StatusBadge
+                        label={log.success ? 'Success' : 'Failed'}
+                        tone={log.success ? 'success' : 'danger'}
+                      />
                     </Link>
                   ))}
                 </div>

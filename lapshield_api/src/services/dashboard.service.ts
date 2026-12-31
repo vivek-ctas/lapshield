@@ -3,10 +3,15 @@ import { Order } from '../models/order.model.js';
 import { Product } from '../models/product.model.js';
 import { Lead } from '../models/lead.model.js';
 import { BlogPost } from '../models/blog-post.model.js';
+import { Brand } from '../models/brand.model.js';
+import { Category } from '../models/category.model.js';
+import { Device } from '../models/device.model.js';
+import { SystemLog } from '../models/system-log.model.js';
 
 export const getDashboardSummary = async () => {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   const [
     totalOrders,
@@ -14,9 +19,22 @@ export const getDashboardSummary = async () => {
     revenueAgg,
     todayOrders,
     publishedProducts,
+    draftProducts,
+    outOfStockProducts,
     publishedBlogPosts,
     newLeads,
     lowStockCount,
+    activeBrands,
+    totalBrands,
+    activeCategories,
+    totalCategories,
+    activeDevices,
+    totalDevices,
+    productsByDeviceTypeRaw,
+    productsByBrandRaw,
+    logs24h,
+    failed24h,
+    recentLogsRaw,
     topProducts,
     statusAgg,
     recentOrdersRaw,
@@ -33,9 +51,35 @@ export const getDashboardSummary = async () => {
     ]),
     Order.countDocuments({ created_at: { $gte: startOfToday } }),
     Product.countDocuments({ status: 1 }),
+    Product.countDocuments({ status: 0 }),
+    Product.countDocuments({ status: 1, is_available: false }),
     BlogPost.countDocuments({ status: 1 }),
     Lead.countDocuments({ status: 'new' }),
     Product.countDocuments({ status: 1, track_stock: true, stock_quantity: { $lte: 5 } }),
+    Brand.countDocuments({ status: 1 }),
+    Brand.countDocuments({ status: { $ne: 2 } }),
+    Category.countDocuments({ status: 1 }),
+    Category.countDocuments({ status: { $ne: 2 } }),
+    Device.countDocuments({ status: 1 }),
+    Device.countDocuments({ status: { $ne: 2 } }),
+    Product.aggregate([
+      { $match: { status: 1 } },
+      { $group: { _id: '$device_type', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+    ]),
+    Product.aggregate([
+      { $match: { status: 1, brand: { $nin: ['', null] } } },
+      { $group: { _id: '$brand', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 6 },
+    ]),
+    SystemLog.countDocuments({ created_at: { $gte: since24h } }),
+    SystemLog.countDocuments({ created_at: { $gte: since24h }, success: false }),
+    SystemLog.find({})
+      .sort({ created_at: -1 })
+      .limit(5)
+      .select('operation action key user_email success message created_at')
+      .lean(),
     Order.aggregate([
       { $match: { status: { $ne: 'cancelled' } } },
       { $unwind: '$items' },
@@ -85,6 +129,38 @@ export const getDashboardSummary = async () => {
       publishedBlogPosts,
       newLeads,
       lowStockCount,
+      catalogStats: {
+        draftProducts,
+        outOfStockProducts,
+        activeBrands,
+        totalBrands,
+        activeCategories,
+        totalCategories,
+        activeDevices,
+        totalDevices,
+      },
+      productsByDeviceType: productsByDeviceTypeRaw.map((row: any) => ({
+        type: String(row._id || 'laptop'),
+        count: Number(row.count || 0),
+      })),
+      productsByBrand: productsByBrandRaw.map((row: any) => ({
+        brand: String(row._id || 'Other'),
+        count: Number(row.count || 0),
+      })),
+      systemHealth: {
+        logs24h,
+        failed24h,
+      },
+      recentLogs: recentLogsRaw.map((log: any) => ({
+        id: String(log._id),
+        operation: String(log.operation || 'UPDATE'),
+        action: log.action || null,
+        key: String(log.key || 'system'),
+        user_email: log.user_email || null,
+        success: log.success !== false,
+        message: log.message || null,
+        created_at: log.created_at,
+      })),
       topProducts,
       ordersByStatus,
       recentOrders: recentOrdersRaw.map((o: any) => ({

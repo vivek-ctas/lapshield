@@ -33,16 +33,24 @@ export async function fetchProducts(): Promise<{
 
 export async function fetchProductBySlug(slug: string): Promise<{
   product: Product | null;
+  similarProducts: Product[];
   error: string | null;
 }> {
-  const { data, error } = await apiFetch<ApiEnvelope<{ product?: any } | any>>(
-    `/public/products/${encodeURIComponent(slug)}`,
-  );
+  const { data, error } = await apiFetch<
+    ApiEnvelope<{ product?: any; similar_products?: any[] } | any>
+  >(`/public/products/${encodeURIComponent(slug)}`);
   if (error || !data) {
-    return { product: null, error: error ?? 'Failed to load product' };
+    return { product: null, similarProducts: [], error: error ?? 'Failed to load product' };
   }
   const raw = (data.data as any)?.product ?? data.data;
-  return { product: raw ? mapApiProduct(raw, 0) : null, error: null };
+  const rawSimilar = Array.isArray((data.data as any)?.similar_products)
+    ? (data.data as any).similar_products
+    : [];
+  return {
+    product: raw ? mapApiProduct(raw, 0) : null,
+    similarProducts: rawSimilar.map((p: any, idx: number) => mapApiProduct(p, idx)),
+    error: null,
+  };
 }
 
 export async function searchProducts(

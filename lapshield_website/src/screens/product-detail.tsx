@@ -18,13 +18,15 @@ import {
   Star,
   Truck,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import { useCart } from '@/cart';
 import { useProductDetail } from '@/hooks/use-products';
 import { useWhatsAppUrl } from '@/components/site-settings/SiteSettingsProvider';
 import { apiFetch } from '@/lib/api';
 import FaqSection from '@/components/ui/faq-section';
-import { PageSection } from '@/components/ui/section';
+import { ProductCard } from '@/components/ui/product-card';
+import { PageSection, SectionHeader } from '@/components/ui/section';
 import type { ApiEnvelope, Product } from '@/types';
 import { mapApiProduct } from '@/services/products.service';
 
@@ -37,6 +39,14 @@ interface DeviceCheckMatch {
   model_years: number[];
   screen_size: number;
   aspect_ratio?: string;
+}
+
+/** Hover zoom is desktop-only (touch devices can fire mouseenter without mouseleave). */
+function isDesktopHoverZoom(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches
+  );
 }
 
 const PDP_FAQS = [
@@ -57,15 +67,23 @@ const PDP_FAQS = [
 export default function ProductDetailScreen({
   slug,
   initialProduct = null,
+  initialSimilarProducts,
 }: {
   slug: string;
   initialProduct?: Product | null;
+  initialSimilarProducts?: Product[];
 }) {
-  const { product, loading, error } = useProductDetail(slug, initialProduct);
+  const { product, similarProducts, loading, error } = useProductDetail(
+    slug,
+    initialProduct,
+    initialSimilarProducts,
+  );
   const { addToCart } = useCart();
   const buildWhatsAppUrl = useWhatsAppUrl();
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [zoomActive, setZoomActive] = useState(false);
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
   const [qty, setQty] = useState(1);
   const [compatQuery, setCompatQuery] = useState('');
   const [compatLoading, setCompatLoading] = useState(false);
@@ -205,22 +223,61 @@ export default function ProductDetailScreen({
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
           <div className="space-y-3 lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
             <div className="relative rounded-3xl bg-white border border-border p-4 shadow-sm">
-              <div className="relative aspect-[16/11] rounded-2xl overflow-hidden bg-slate-50/80 flex items-center justify-center">
+              <div
+                className={`relative aspect-[16/11] rounded-2xl overflow-hidden bg-slate-50/80 flex items-center justify-center ${
+                  activeImg?.url ? 'lg:cursor-zoom-in' : ''
+                }`}
+                onMouseEnter={() => {
+                  if (activeImg?.url && isDesktopHoverZoom()) setZoomActive(true);
+                }}
+                onMouseLeave={() => setZoomActive(false)}
+                onMouseMove={(e) => {
+                  if (!activeImg?.url || !isDesktopHoverZoom()) {
+                    setZoomActive(false);
+                    return;
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = Math.max(
+                    0,
+                    Math.min(100, ((e.clientX - rect.left) / rect.width) * 100),
+                  );
+                  const y = Math.max(
+                    0,
+                    Math.min(100, ((e.clientY - rect.top) / rect.height) * 100),
+                  );
+                  setZoomPos({ x, y });
+                }}
+              >
                 {activeImg?.url ? (
                   <img
                     src={activeImg.url}
                     alt={activeImg.alt || product.name}
-                    className="w-full h-full object-contain p-3"
+                    style={
+                      zoomActive
+                        ? {
+                            transform: 'scale(2.25)',
+                            transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                          }
+                        : undefined
+                    }
+                    className={`w-full h-full object-contain p-3 select-none transition-transform duration-150 ease-out ${
+                      zoomActive ? 'lg:bg-white' : ''
+                    }`}
                   />
                 ) : (
                   <ShieldCheck size={48} className="text-muted-foreground/40" />
                 )}
-                {product.ribbon && (
+                {product.ribbon && !zoomActive && (
                   <span className="absolute top-3 left-3 rounded-full bg-white/95 border border-border px-3 py-1 text-[11px] font-bold text-primary shadow-sm">
                     {product.ribbon}
                   </span>
                 )}
-                {product.size && (
+                {activeImg?.url && (
+                  <span className="hidden lg:inline-flex items-center gap-1 absolute bottom-3 left-3 rounded-lg bg-white/90 border border-border px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm pointer-events-none">
+                    <ZoomIn size={12} /> {zoomActive ? 'Move cursor to inspect' : 'Hover to zoom'}
+                  </span>
+                )}
+                {product.size && !zoomActive && (
                   <span className="absolute bottom-3 right-3 rounded-lg bg-[#0B172A]/85 px-2.5 py-1 text-xs font-bold text-white">
                     {product.size}&quot;
                   </span>
@@ -234,7 +291,10 @@ export default function ProductDetailScreen({
                   <button
                     key={`${img.url}-${idx}`}
                     type="button"
-                    onClick={() => setSelectedImageIdx(idx)}
+                    onClick={() => {
+                      setSelectedImageIdx(idx);
+                      setZoomActive(false);
+                    }}
                     className={`h-16 w-20 rounded-xl border overflow-hidden bg-white p-1 transition-all ${
                       idx === selectedImageIdx
                         ? 'border-primary ring-2 ring-primary/20'
@@ -659,6 +719,35 @@ export default function ProductDetailScreen({
           </div>
         </div>
       </PageSection>
+
+      {/* Similar Products */}
+      {similarProducts.length > 0 && (
+        <PageSection tone="tint" compact>
+          <div className="space-y-6">
+            <SectionHeader
+              eyebrow="RECOMMENDED FOR YOU"
+              title="Similar"
+              highlight="Screen Guards"
+              description="Precision guards matching your device type, brand, or screen size."
+              actionLabel="View all"
+              actionHref={
+                product.device_type
+                  ? `/products?device_type=${encodeURIComponent(product.device_type)}`
+                  : '/products'
+              }
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {similarProducts.map((sim) => (
+                <ProductCard
+                  key={sim.id || sim.slug}
+                  product={sim}
+                  onAdd={(p) => addToCart(p, 1)}
+                />
+              ))}
+            </div>
+          </div>
+        </PageSection>
+      )}
 
       {/* Product FAQs */}
       <PageSection tone="white" compact>

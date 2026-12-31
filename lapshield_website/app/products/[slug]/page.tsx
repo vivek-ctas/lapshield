@@ -35,7 +35,7 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { product } = await fetchProductBySlug(slug);
+  const { product, similarProducts } = await fetchProductBySlug(slug);
   if (!product) notFound();
 
   const productUrl = `${SITE_URL}/products/${product.slug}`;
@@ -86,7 +86,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailScreen slug={slug} initialProduct={product} />
+      <ProductDetailScreen
+        slug={slug}
+        initialProduct={product}
+        initialSimilarProducts={similarProducts}
+      />
     </>
   );
 }

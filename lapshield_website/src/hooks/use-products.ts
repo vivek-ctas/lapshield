@@ -44,8 +44,13 @@ export function useProductsList(initialProducts?: Product[]) {
   return { products, loading, error, refetch };
 }
 
-export function useProductDetail(slug: string, initialProduct?: Product | null) {
+export function useProductDetail(
+  slug: string,
+  initialProduct?: Product | null,
+  initialSimilarProducts?: Product[],
+) {
   const [product, setProduct] = useState<Product | null>(initialProduct ?? null);
+  const [similarProducts, setSimilarProducts] = useState<Product[]>(initialSimilarProducts ?? []);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(initialProduct === undefined);
   const [error, setError] = useState<string | null>(null);
@@ -66,10 +71,12 @@ export function useProductDetail(slug: string, initialProduct?: Product | null) 
       if (detailRes.error && !detailRes.product) {
         if (!isInitial) {
           setProduct(null);
+          setSimilarProducts([]);
           setError(detailRes.error);
         }
       } else {
         setProduct(detailRes.product);
+        setSimilarProducts(detailRes.similarProducts);
       }
       setAllProducts(listRes.products);
       setLoading(false);
@@ -80,5 +87,5 @@ export function useProductDetail(slug: string, initialProduct?: Product | null) 
   }, [slug, reloadKey]);
 
   const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
-  return { product, allProducts, loading, error, refetch };
+  return { product, similarProducts, allProducts, loading, error, refetch };
 }
