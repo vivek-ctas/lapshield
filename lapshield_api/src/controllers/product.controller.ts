@@ -9,6 +9,10 @@ export const getProducts = catchAsync(async (req: Request, res: Response) => {
     'size',
     'search',
     'brand',
+    'category_id',
+    'device_type',
+    'product_type',
+    'is_available',
     'needs_details',
   ]);
   const options = pick(req.query as Record<string, any>, ['sortBy', 'limit', 'page']);

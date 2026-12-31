@@ -26,6 +26,7 @@ import {
   EmptyState,
   KpiCard,
   ListingHeader,
+  Select,
   Skeleton,
   SortableHeader,
   StatusBadge,
@@ -446,98 +447,85 @@ export default function SystemLogsRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by operation"
-                value={operation}
-                onChange={(e) => {
-                  setOperation(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="">All Operations</option>
-                <option value="CREATE">CREATE</option>
-                <option value="UPDATE">UPDATE</option>
-                <option value="DELETE">DELETE</option>
-                <option value="LOGIN">LOGIN</option>
-                <option value="LOGOUT">LOGOUT</option>
-                <option value="CRON">CRON</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by operation"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={operation}
+              onChange={(val) => {
+                setOperation(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Operations' },
+                { value: 'CREATE', label: 'CREATE' },
+                { value: 'UPDATE', label: 'UPDATE' },
+                { value: 'DELETE', label: 'DELETE' },
+                { value: 'LOGIN', label: 'LOGIN' },
+                { value: 'LOGOUT', label: 'LOGOUT' },
+                { value: 'CRON', label: 'CRON' },
+              ]}
+            />
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <select
-                aria-label="Filter by module"
-                value={moduleKey}
-                onChange={(e) => {
-                  setModuleKey(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="">All Modules</option>
-                {(keysQuery.data || []).map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by module"
+              value={moduleKey}
+              onChange={(val) => {
+                setModuleKey(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Modules' },
+                ...(keysQuery.data || []).map((k) => ({ value: k, label: k })),
+              ]}
+            />
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <select
-                aria-label="Filter by action"
-                value={action}
-                onChange={(e) => {
-                  setAction(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="">All Actions</option>
-                {ACTION_OPTIONS.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by action"
+              value={action}
+              onChange={(val) => {
+                setAction(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Actions' },
+                ...ACTION_OPTIONS.map((a) => ({ value: a, label: a })),
+              ]}
+            />
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <select
-                aria-label="Filter by method"
-                value={method}
-                onChange={(e) => {
-                  setMethod(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="">All Methods</option>
-                <option value="POST">POST</option>
-                <option value="PATCH">PATCH</option>
-                <option value="PUT">PUT</option>
-                <option value="DELETE">DELETE</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by method"
+              value={method}
+              onChange={(val) => {
+                setMethod(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Methods' },
+                { value: 'POST', label: 'POST' },
+                { value: 'PATCH', label: 'PATCH' },
+                { value: 'PUT', label: 'PUT' },
+                { value: 'DELETE', label: 'DELETE' },
+              ]}
+            />
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <select
-                aria-label="Filter by result"
-                value={successFilter}
-                onChange={(e) => {
-                  setSuccessFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="">All Results</option>
-                <option value="true">Success</option>
-                <option value="false">Failed</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by result"
+              value={successFilter}
+              onChange={(val) => {
+                setSuccessFilter(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: 'All Results' },
+                { value: 'true', label: 'Success' },
+                { value: 'false', label: 'Failed' },
+              ]}
+            />
 
             <input
               type="date"

@@ -11,6 +11,7 @@ export {
 } from './Skeleton';
 export { KpiCard } from './KpiCard';
 export { FormField, inputClass } from './FormField';
+export { Select, type SelectOption, type SelectProps } from './Select';
 export { Drawer } from './Drawer';
 export { ConfirmDialog } from './ConfirmDialog';
 export { ListingHeader } from './ListingHeader';

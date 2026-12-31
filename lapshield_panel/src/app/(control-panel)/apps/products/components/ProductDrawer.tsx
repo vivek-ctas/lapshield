@@ -8,6 +8,7 @@ import {
   Drawer,
   DrawerSection,
   FormField,
+  Select,
   StatusBadge,
   Switch,
   Tabs,
@@ -863,13 +864,11 @@ export function ProductDrawer({
                   : 'Privacy filter: No (derived)'
               }
             >
-              <select
-                aria-label="Product type"
+              <Select
+                ariaLabel="Product type"
                 value={productType}
-                onChange={(e) => setProductType(e.target.value)}
-                className={controlClass()}
-              >
-                {(
+                onChange={setProductType}
+                options={(
                   optionsQuery.data?.product_types || [
                     'PRIVACY',
                     'SCREEN_PROTECTOR',
@@ -878,12 +877,8 @@ export function ProductDrawer({
                     'BLUE_LIGHT',
                     'CLEAR',
                   ]
-                ).map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+                ).map((t) => ({ value: t, label: t }))}
+              />
             </FormField>
             <FormField label="Ribbon Tag" error={show('ribbon') ? ribbonError : undefined}>
               <input
@@ -1132,41 +1127,39 @@ export function ProductDrawer({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField label="Device Type">
-                  <select
-                    aria-label="Device type"
+                  <Select
+                    ariaLabel="Device type"
                     value={deviceType}
-                    onChange={(e) =>
-                      setDeviceType(e.target.value as 'laptop' | 'tablet' | 'mobile')
-                    }
-                    className={controlClass()}
-                  >
-                    <option value="laptop">Laptop</option>
-                    <option value="tablet">Tablet</option>
-                    <option value="mobile">Mobile</option>
-                  </select>
+                    onChange={(val) => setDeviceType(val as 'laptop' | 'tablet' | 'mobile')}
+                    options={[
+                      { value: 'laptop', label: 'Laptop' },
+                      { value: 'tablet', label: 'Tablet' },
+                      { value: 'mobile', label: 'Mobile' },
+                    ]}
+                  />
                 </FormField>
                 <FormField label="Brand" error={show('brand') ? brandError : undefined}>
-                  <select
-                    aria-label="Product brand"
+                  <Select
+                    ariaLabel="Product brand"
                     value={brand}
-                    onChange={(e) => {
-                      setBrand(e.target.value);
+                    placeholder="Select Brand"
+                    invalid={show('brand') && !!brandError}
+                    onChange={(val) => {
+                      setBrand(val);
+                      setTouched((t) => ({ ...t, brand: true }));
                       if (error) setError('');
                     }}
-                    onBlur={() => setTouched((t) => ({ ...t, brand: true }))}
-                    aria-invalid={(show('brand') && !!brandError) || undefined}
-                    className={controlClass(show('brand') && !!brandError)}
-                  >
-                    <option value="">Select Brand</option>
-                    {(optionsQuery.data?.brands || []).map((b) => (
-                      <option key={b.id} value={b.name}>
-                        {b.name}
-                      </option>
-                    ))}
-                    {brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand) && (
-                      <option value={brand}>{brand}</option>
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select Brand' },
+                      ...(optionsQuery.data?.brands || []).map((b) => ({
+                        value: b.name,
+                        label: b.name,
+                      })),
+                      ...(brand && !(optionsQuery.data?.brands || []).some((b) => b.name === brand)
+                        ? [{ value: brand, label: brand }]
+                        : []),
+                    ]}
+                  />
                 </FormField>
               </div>
 
@@ -1175,33 +1168,31 @@ export function ProductDrawer({
                 hint={`Select a device from the dropdown to link it and auto-fill model numbers, years & specs (${selectedDeviceIds.length}/200 linked).`}
                 error={show('devices') ? devicesError : undefined}
               >
-                <select
-                  aria-label="Add compatible device"
+                <Select
+                  ariaLabel="Add compatible device"
                   value=""
-                  onChange={(e) => {
-                    const id = e.target.value;
+                  searchable
+                  invalid={show('devices') && !!devicesError}
+                  disabled={devicesQuery.isLoading}
+                  placeholder={
+                    devicesQuery.isLoading
+                      ? 'Loading devices...'
+                      : availableDevices.length === 0
+                        ? 'No devices found for selected brand/type'
+                        : '+ Select device to link...'
+                  }
+                  onChange={(id) => {
                     if (!id || selectedDeviceIds.includes(id)) return;
                     setTouched((t) => ({ ...t, devices: true }));
                     applySelectedDevices([...selectedDeviceIds, id]);
                   }}
-                  className={controlClass(show('devices') && !!devicesError)}
-                  disabled={devicesQuery.isLoading}
-                >
-                  <option value="">
-                    {devicesQuery.isLoading
-                      ? 'Loading devices...'
-                      : availableDevices.length === 0
-                        ? 'No devices found for selected brand/type'
-                        : '+ Select device to link...'}
-                  </option>
-                  {availableDevices
+                  options={availableDevices
                     .filter((d) => !selectedDeviceIds.includes(d.id))
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.device_name} ({d.model_number}) — {d.screen_size}&quot;
-                      </option>
-                    ))}
-                </select>
+                    .map((d) => ({
+                      value: d.id,
+                      label: `${d.device_name} (${d.model_number}) — ${d.screen_size}"`,
+                    }))}
+                />
 
                 {selectedDevices.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1260,50 +1251,44 @@ export function ProductDrawer({
                   label="Aspect Ratio"
                   error={show('aspectRatio') ? aspectRatioError : undefined}
                 >
-                  <select
-                    aria-label="Aspect ratio"
+                  <Select
+                    ariaLabel="Aspect ratio"
                     value={aspectRatio}
-                    onChange={(e) => {
-                      setAspectRatio(e.target.value);
+                    placeholder="Select Ratio"
+                    invalid={show('aspectRatio') && !!aspectRatioError}
+                    onChange={(val) => {
+                      setAspectRatio(val);
+                      setTouched((t) => ({ ...t, aspectRatio: true }));
                       if (error) setError('');
                     }}
-                    onBlur={() => setTouched((t) => ({ ...t, aspectRatio: true }))}
-                    aria-invalid={(show('aspectRatio') && !!aspectRatioError) || undefined}
-                    className={controlClass(show('aspectRatio') && !!aspectRatioError)}
-                  >
-                    <option value="">Select Ratio</option>
-                    {aspectRatioOptions.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                    {aspectRatio && !aspectRatioOptions.includes(aspectRatio) && (
-                      <option value={aspectRatio}>{aspectRatio}</option>
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select Ratio' },
+                      ...aspectRatioOptions.map((r) => ({ value: r, label: r })),
+                      ...(aspectRatio && !aspectRatioOptions.includes(aspectRatio)
+                        ? [{ value: aspectRatio, label: aspectRatio }]
+                        : []),
+                    ]}
+                  />
                 </FormField>
                 <FormField label="Finish" error={show('finish') ? finishError : undefined}>
-                  <select
-                    aria-label="Finish"
+                  <Select
+                    ariaLabel="Finish"
                     value={finish}
-                    onChange={(e) => {
-                      setFinish(e.target.value);
+                    placeholder="Select Finish"
+                    invalid={show('finish') && !!finishError}
+                    onChange={(val) => {
+                      setFinish(val);
+                      setTouched((t) => ({ ...t, finish: true }));
                       if (error) setError('');
                     }}
-                    onBlur={() => setTouched((t) => ({ ...t, finish: true }))}
-                    aria-invalid={(show('finish') && !!finishError) || undefined}
-                    className={controlClass(show('finish') && !!finishError)}
-                  >
-                    <option value="">Select Finish</option>
-                    {finishOptions.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                    {finish && !finishOptions.includes(finish) && (
-                      <option value={finish}>{finish}</option>
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select Finish' },
+                      ...finishOptions.map((f) => ({ value: f, label: f })),
+                      ...(finish && !finishOptions.includes(finish)
+                        ? [{ value: finish, label: finish }]
+                        : []),
+                    ]}
+                  />
                 </FormField>
               </div>
 
@@ -1434,15 +1419,14 @@ export function ProductDrawer({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-border bg-white p-4">
             <Switch checked={isAvailable} onChange={setIsAvailable} label="In Stock / Available" />
             <FormField label="Publish Status">
-              <select
-                aria-label="Publish status"
-                value={status}
-                onChange={(e) => setStatus(Number(e.target.value))}
-                className={controlClass()}
-              >
-                <option value={1}>Published</option>
-                <option value={0}>Draft</option>
-              </select>
+              <div className="pt-1">
+                <Switch
+                  checked={status === 1}
+                  onChange={(checked) => setStatus(checked ? 1 : 0)}
+                  label={status === 1 ? 'Published' : 'Draft'}
+                  ariaLabel="Publish status"
+                />
+              </div>
             </FormField>
           </div>
         </form>

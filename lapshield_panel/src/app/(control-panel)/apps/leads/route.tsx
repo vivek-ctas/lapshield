@@ -23,6 +23,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  Select,
   SortableHeader,
   StatusBadge,
   TableShell,
@@ -192,23 +193,22 @@ export default function LeadsRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by enquiry status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as 'all' | LeadStatus);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="new">New</option>
-                <option value="contacted">Contacted</option>
-                <option value="closed">Closed</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by enquiry status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as 'all' | LeadStatus);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: 'new', label: 'New' },
+                { value: 'contacted', label: 'Contacted' },
+                { value: 'closed', label: 'Closed' },
+              ]}
+            />
           </div>
         }
         actions={
@@ -433,18 +433,19 @@ export default function LeadsRoute() {
             <DrawerSection title="Status & Notes">
               <div className="space-y-3.5">
                 <FormField label="Status">
-                  <select
+                  <Select
+                    ariaLabel="Enquiry status"
                     value={editStatus}
-                    onChange={(e) => {
-                      setEditStatus(e.target.value as LeadStatus);
+                    onChange={(val) => {
+                      setEditStatus(val as LeadStatus);
                       if (formError) setFormError('');
                     }}
-                    className={controlClass()}
-                  >
-                    <option value="new">New</option>
-                    <option value="contacted">Contacted</option>
-                    <option value="closed">Closed</option>
-                  </select>
+                    options={[
+                      { value: 'new', label: 'New' },
+                      { value: 'contacted', label: 'Contacted' },
+                      { value: 'closed', label: 'Closed' },
+                    ]}
+                  />
                 </FormField>
                 <FormField
                   label="Admin Note"

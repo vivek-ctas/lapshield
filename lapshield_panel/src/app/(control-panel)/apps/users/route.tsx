@@ -13,6 +13,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  Select,
   SortableHeader,
   StatusBadge,
   Switch,
@@ -290,41 +291,38 @@ export default function UsersRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by role"
-                value={roleFilter}
-                onChange={(e) => {
-                  setRoleFilter(e.target.value as 'all' | UserRole);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Roles</option>
-                {ROLE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.value === 'ADMIN' ? 'Admin' : 'Staff'}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as 'all' | '1' | '0');
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="1">Active</option>
-                <option value="0">Inactive</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by role"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={roleFilter}
+              onChange={(val) => {
+                setRoleFilter(val as 'all' | UserRole);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Roles' },
+                ...ROLE_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.value === 'ADMIN' ? 'Admin' : 'Staff',
+                })),
+              ]}
+            />
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as 'all' | '1' | '0');
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: '1', label: 'Active' },
+                { value: '0', label: 'Inactive' },
+              ]}
+            />
           </div>
         }
       />
@@ -644,19 +642,16 @@ export default function UsersRoute() {
                   required
                   hint={editingSelf ? 'Your own role cannot be changed.' : undefined}
                 >
-                  <select
+                  <Select
+                    ariaLabel="Role"
                     value={role}
-                    onChange={(e) => setRole(e.target.value as UserRole)}
-                    aria-label="Role"
+                    onChange={(val) => setRole(val as UserRole)}
                     disabled={editingSelf}
-                    className={controlClass()}
-                  >
-                    {ROLE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={ROLE_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                  />
                 </FormField>
               </div>
             </DrawerSection>

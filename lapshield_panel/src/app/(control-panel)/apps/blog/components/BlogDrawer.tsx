@@ -7,6 +7,7 @@ import {
   Drawer,
   DrawerSection,
   FormField,
+  Select,
   StatusBadge,
   Tabs,
   inputClass,
@@ -424,14 +425,15 @@ export function BlogDrawer({
               />
             </FormField>
             <FormField label="Status">
-              <select
-                value={status}
-                onChange={(e) => setStatus(Number(e.target.value))}
-                className={controlClass()}
-              >
-                <option value={1}>Published</option>
-                <option value={0}>Draft</option>
-              </select>
+              <Select
+                ariaLabel="Blog status"
+                value={String(status)}
+                onChange={(val) => setStatus(Number(val))}
+                options={[
+                  { value: '1', label: 'Published' },
+                  { value: '0', label: 'Draft' },
+                ]}
+              />
             </FormField>
           </div>
         </form>

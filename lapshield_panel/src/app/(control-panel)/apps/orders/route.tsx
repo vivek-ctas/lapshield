@@ -9,6 +9,7 @@ import {
   DateText,
   EmptyState,
   ListingHeader,
+  Select,
   SortableHeader,
   StatusBadge,
   TableShell,
@@ -107,30 +108,24 @@ export default function OrdersRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by order status"
-                value={statusFilter}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setStatusFilter(next);
-                  setPage(1);
-                  setSearchParams(next === 'all' ? {} : { status: next });
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                {STATUS_OPTIONS.map((opt) => {
-                  const count = opt.id === 'all' ? undefined : counts[opt.id];
-                  return (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                      {count !== undefined && count > 0 ? ` (${count})` : ''}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by order status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(next) => {
+                setStatusFilter(next);
+                setPage(1);
+                setSearchParams(next === 'all' ? {} : { status: next });
+              }}
+              options={STATUS_OPTIONS.map((opt) => {
+                const count = opt.id === 'all' ? undefined : counts[opt.id];
+                return {
+                  value: opt.id,
+                  label: `${opt.label}${count !== undefined && count > 0 ? ` (${count})` : ''}`,
+                };
+              })}
+            />
           </div>
         }
       />

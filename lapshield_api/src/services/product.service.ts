@@ -130,9 +130,22 @@ async function syncCompatibleDevices(
 
 export const queryProducts = async (filter: Record<string, any>, options: PaginateOptions) => {
   const query: Record<string, any> = { status: { $ne: 2 } };
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (filter.status !== undefined) query.status = Number(filter.status);
   if (filter.size) query.size = filter.size;
-  if (filter.brand) query.brand = filter.brand;
+  if (filter.brand) query.brand = new RegExp(`^${esc(String(filter.brand).trim())}$`, 'i');
+  if (filter.category_id && mongoose.Types.ObjectId.isValid(String(filter.category_id))) {
+    query.category_ids = new mongoose.Types.ObjectId(String(filter.category_id));
+  }
+  if (filter.device_type) query.device_type = String(filter.device_type).trim().toLowerCase();
+  if (filter.product_type) {
+    query.product_type = new RegExp(`^${esc(String(filter.product_type).trim())}$`, 'i');
+  }
+  if (filter.is_available === 'true' || filter.is_available === true) {
+    query.is_available = true;
+  } else if (filter.is_available === 'false' || filter.is_available === false) {
+    query.is_available = false;
+  }
   const needsDetailsOr: Record<string, any>[] = [
     { brand: { $in: ['', null] } },
     { brand: { $exists: false } },

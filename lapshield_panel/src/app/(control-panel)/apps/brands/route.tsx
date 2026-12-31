@@ -11,6 +11,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  Select,
   SortableHeader,
   Switch,
   TableShell,
@@ -239,22 +240,21 @@ export default function BrandsRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as 'all' | '1' | '0');
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="1">Active</option>
-                <option value="0">Inactive</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as 'all' | '1' | '0');
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: '1', label: 'Active' },
+                { value: '0', label: 'Inactive' },
+              ]}
+            />
           </div>
         }
       />

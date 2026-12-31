@@ -46,6 +46,11 @@ export interface AdminProduct {
 export async function listProducts(params: {
   search?: string;
   status?: string;
+  brand?: string;
+  category_id?: string;
+  device_type?: string;
+  product_type?: string;
+  is_available?: string;
   needs_details?: boolean;
   sortBy?: string;
   page?: number;
@@ -54,6 +59,13 @@ export async function listProducts(params: {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
   if (params.status !== undefined && params.status !== 'all') qs.set('status', params.status);
+  if (params.brand) qs.set('brand', params.brand);
+  if (params.category_id) qs.set('category_id', params.category_id);
+  if (params.device_type) qs.set('device_type', params.device_type);
+  if (params.product_type) qs.set('product_type', params.product_type);
+  if (params.is_available === 'true' || params.is_available === 'false') {
+    qs.set('is_available', params.is_available);
+  }
   if (params.needs_details) qs.set('needs_details', 'true');
   if (params.sortBy) qs.set('sortBy', params.sortBy);
   if (params.page) qs.set('page', String(params.page));

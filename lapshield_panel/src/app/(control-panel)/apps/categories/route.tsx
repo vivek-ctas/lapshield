@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { CatalogTabs } from '../products/components/CatalogTabs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  Select,
   SortableHeader,
   StatusBadge,
   Switch,
@@ -515,22 +517,21 @@ export default function CategoriesRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as any);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="1">Active</option>
-                <option value="0">Inactive</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as any);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: '1', label: 'Active' },
+                { value: '0', label: 'Inactive' },
+              ]}
+            />
           </div>
         }
       />
@@ -657,7 +658,17 @@ export default function CategoriesRoute() {
                         .join(' · ') || '—'}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">
-                      {cat.product_count ?? 0}
+                      {(cat.product_count ?? 0) > 0 ? (
+                        <Link
+                          to={`/products?category_id=${cat.id}`}
+                          className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/20 transition-colors"
+                          title={`View ${cat.product_count} product(s) in ${cat.name}`}
+                        >
+                          {cat.product_count}
+                        </Link>
+                      ) : (
+                        <span>0</span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">
                       <Switch
@@ -910,36 +921,33 @@ export default function CategoriesRoute() {
               description="Products matching this rule are auto-assigned (plus manual overrides on products)."
             >
               <FormField label="Device Type">
-                <select
+                <Select
+                  ariaLabel="Device type"
                   value={ruleDevice}
-                  onChange={(e) => setRuleDevice(e.target.value)}
-                  className={controlClass()}
-                >
-                  <option value="">Any</option>
-                  <option value="laptop">Laptop</option>
-                  <option value="tablet">Tablet</option>
-                  <option value="mobile">Mobile</option>
-                </select>
+                  onChange={setRuleDevice}
+                  options={[
+                    { value: '', label: 'Any' },
+                    { value: 'laptop', label: 'Laptop' },
+                    { value: 'tablet', label: 'Tablet' },
+                    { value: 'mobile', label: 'Mobile' },
+                  ]}
+                />
               </FormField>
               <FormField label="Brand (exact match)">
-                <select
-                  aria-label="Brand rule"
+                <Select
+                  ariaLabel="Brand rule"
                   value={ruleBrand}
-                  onChange={(e) => setRuleBrand(e.target.value)}
-                  className={controlClass()}
+                  onChange={setRuleBrand}
                   disabled={ruleOther}
-                >
-                  <option value="">Any Brand</option>
-                  {activeBrands.map((b) => (
-                    <option key={b.id} value={b.name}>
-                      {b.name}
-                    </option>
-                  ))}
-                  {ruleBrand &&
-                    !activeBrands.some((b) => b.name.toLowerCase() === ruleBrand.toLowerCase()) && (
-                      <option value={ruleBrand}>{ruleBrand}</option>
-                    )}
-                </select>
+                  options={[
+                    { value: '', label: 'Any Brand' },
+                    ...activeBrands.map((b) => ({ value: b.name, label: b.name })),
+                    ...(ruleBrand &&
+                    !activeBrands.some((b) => b.name.toLowerCase() === ruleBrand.toLowerCase())
+                      ? [{ value: ruleBrand, label: ruleBrand }]
+                      : []),
+                  ]}
+                />
               </FormField>
               <label className="flex items-center gap-2 text-xs text-foreground">
                 <input
@@ -951,15 +959,16 @@ export default function CategoriesRoute() {
                 “Other brands” bucket (matches brands outside named brand categories)
               </label>
               <FormField label="Privacy">
-                <select
+                <Select
+                  ariaLabel="Privacy rule"
                   value={rulePrivacy}
-                  onChange={(e) => setRulePrivacy(e.target.value)}
-                  className={controlClass()}
-                >
-                  <option value="any">Any</option>
-                  <option value="true">Privacy only</option>
-                  <option value="false">Non-privacy only</option>
-                </select>
+                  onChange={setRulePrivacy}
+                  options={[
+                    { value: 'any', label: 'Any' },
+                    { value: 'true', label: 'Privacy only' },
+                    { value: 'false', label: 'Non-privacy only' },
+                  ]}
+                />
               </FormField>
             </DrawerSection>
             <div className="flex justify-end gap-2 pt-4 border-t border-border">

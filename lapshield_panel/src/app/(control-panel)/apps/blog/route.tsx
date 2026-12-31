@@ -8,6 +8,7 @@ import {
   DateText,
   EmptyState,
   ListingHeader,
+  Select,
   SortableHeader,
   Switch,
   TableShell,
@@ -138,22 +139,21 @@ export default function BlogRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by blog status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as 'all' | '1' | '0');
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="1">Published</option>
-                <option value="0">Drafts</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by blog status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as 'all' | '1' | '0');
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: '1', label: 'Published' },
+                { value: '0', label: 'Drafts' },
+              ]}
+            />
           </div>
         }
       />

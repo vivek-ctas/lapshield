@@ -1,4 +1,5 @@
 import React from 'react';
+import { Select } from './Select';
 
 export function TableShell({
   children,
@@ -42,18 +43,18 @@ export function TableShell({
 
           <div className="flex items-center gap-2">
             {onLimitChange && (
-              <select
-                aria-label="Rows per page"
-                value={limit}
-                onChange={(e) => onLimitChange(Number(e.target.value))}
-                className="h-9 rounded-lg border border-border bg-white px-2.5 text-xs text-foreground outline-none focus:border-primary/40"
-              >
-                {[10, 20, 50, 100].map((sz) => (
-                  <option key={sz} value={sz}>
-                    {sz} / page
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Rows per page"
+                size="sm"
+                searchable={false}
+                value={String(limit)}
+                onChange={(val) => onLimitChange(Number(val))}
+                className="w-[106px]"
+                options={[10, 20, 50, 100].map((sz) => ({
+                  value: String(sz),
+                  label: `${sz} / page`,
+                }))}
+              />
             )}
             <button
               type="button"

@@ -14,6 +14,7 @@ import {
   EmptyState,
   FormField,
   ListingHeader,
+  Select,
   SortableHeader,
   StatusBadge,
   Switch,
@@ -392,39 +393,37 @@ export default function DevicesRoute() {
         }
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by device type"
-                value={deviceTypeFilter}
-                onChange={(e) => {
-                  setDeviceTypeFilter(e.target.value as any);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Types</option>
-                <option value="laptop">Laptop</option>
-                <option value="tablet">Tablet</option>
-                <option value="mobile">Mobile</option>
-              </select>
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs text-white">
-              <Filter size={13} className="text-blue-300" />
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as any);
-                  setPage(1);
-                }}
-                className="bg-transparent text-xs font-medium text-white outline-none [&>option]:bg-[#0B172A] [&>option]:text-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="1">Active</option>
-                <option value="0">Inactive</option>
-              </select>
-            </div>
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by device type"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={deviceTypeFilter}
+              onChange={(val) => {
+                setDeviceTypeFilter(val as any);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Types' },
+                { value: 'laptop', label: 'Laptop' },
+                { value: 'tablet', label: 'Tablet' },
+                { value: 'mobile', label: 'Mobile' },
+              ]}
+            />
+            <Select
+              variant="toolbar"
+              ariaLabel="Filter by status"
+              icon={<Filter size={13} className="text-blue-300" />}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as any);
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: '1', label: 'Active' },
+                { value: '0', label: 'Inactive' },
+              ]}
+            />
           </div>
         }
       />
@@ -686,28 +685,25 @@ export default function DevicesRoute() {
             {formError && <Alert tone="error" message={formError} />}
             <DrawerSection title="Identity">
               <FormField label="Brand" required error={show('brand') ? brandError : undefined}>
-                <select
-                  aria-label="Device brand"
+                <Select
+                  ariaLabel="Device brand"
                   value={brand}
-                  onChange={(e) => {
-                    setBrand(e.target.value);
+                  placeholder="Select brand..."
+                  invalid={show('brand') && !!brandError}
+                  onChange={(val) => {
+                    setBrand(val);
+                    setTouched((t) => ({ ...t, brand: true }));
                     if (formError) setFormError('');
                   }}
-                  onBlur={() => setTouched((t) => ({ ...t, brand: true }))}
-                  aria-invalid={(show('brand') && !!brandError) || undefined}
-                  className={controlClass(show('brand') && !!brandError)}
-                >
-                  <option value="">Select brand...</option>
-                  {activeBrands.map((b) => (
-                    <option key={b.id} value={b.name}>
-                      {b.name}
-                    </option>
-                  ))}
-                  {brand &&
-                    !activeBrands.some((b) => b.name.toLowerCase() === brand.toLowerCase()) && (
-                      <option value={brand}>{brand}</option>
-                    )}
-                </select>
+                  options={[
+                    { value: '', label: 'Select brand...' },
+                    ...activeBrands.map((b) => ({ value: b.name, label: b.name })),
+                    ...(brand &&
+                    !activeBrands.some((b) => b.name.toLowerCase() === brand.toLowerCase())
+                      ? [{ value: brand, label: brand }]
+                      : []),
+                  ]}
+                />
               </FormField>
               <FormField
                 label="Device Name"
@@ -803,38 +799,37 @@ export default function DevicesRoute() {
                   label="Aspect Ratio"
                   error={show('aspectRatio') ? aspectRatioError : undefined}
                 >
-                  <select
+                  <Select
+                    ariaLabel="Aspect ratio"
                     value={aspectRatio}
-                    onChange={(e) => {
-                      setAspectRatio(e.target.value);
+                    placeholder="Not specified"
+                    invalid={show('aspectRatio') && !!aspectRatioError}
+                    onChange={(val) => {
+                      setAspectRatio(val);
+                      setTouched((t) => ({ ...t, aspectRatio: true }));
                       if (formError) setFormError('');
                     }}
-                    onBlur={() => setTouched((t) => ({ ...t, aspectRatio: true }))}
-                    aria-invalid={(show('aspectRatio') && !!aspectRatioError) || undefined}
-                    className={controlClass(show('aspectRatio') && !!aspectRatioError)}
-                  >
-                    <option value="">Not specified</option>
-                    {ASPECT_RATIOS.map((ratio) => (
-                      <option key={ratio} value={ratio}>
-                        {ratio}
-                      </option>
-                    ))}
-                    {aspectRatio && !ASPECT_RATIOS.includes(aspectRatio) && (
-                      <option value={aspectRatio}>{aspectRatio}</option>
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Not specified' },
+                      ...ASPECT_RATIOS.map((ratio) => ({ value: ratio, label: ratio })),
+                      ...(aspectRatio && !ASPECT_RATIOS.includes(aspectRatio)
+                        ? [{ value: aspectRatio, label: aspectRatio }]
+                        : []),
+                    ]}
+                  />
                 </FormField>
               </div>
               <FormField label="Device Type">
-                <select
+                <Select
+                  ariaLabel="Device type"
                   value={deviceType}
-                  onChange={(e) => setDeviceType(e.target.value as any)}
-                  className={controlClass()}
-                >
-                  <option value="laptop">Laptop</option>
-                  <option value="tablet">Tablet</option>
-                  <option value="mobile">Mobile</option>
-                </select>
+                  onChange={(val) => setDeviceType(val as any)}
+                  options={[
+                    { value: 'laptop', label: 'Laptop' },
+                    { value: 'tablet', label: 'Tablet' },
+                    { value: 'mobile', label: 'Mobile' },
+                  ]}
+                />
               </FormField>
             </DrawerSection>
             <DrawerSection
